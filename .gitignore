@@ -10,3 +10,8 @@ out/
 # IDE
 .idea/
 *.iml
+
+# 비밀값 (커밋 금지, 예시 파일만 올린다)
+.env
+.env.*
+!.env.example
