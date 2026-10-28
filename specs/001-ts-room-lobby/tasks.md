@@ -84,7 +84,7 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 
 ### 시험 먼저
 
-- [ ] T008 [P] `common/src/test/java/chiikawa/common/protocol/MessageCodecTest.java`에 시험을 쓴다: contracts/protocol.md의 모든 예시 줄(`HELLO version=1|nickname=태식`, `SELECT character=USAGI`, `READY`, `WELCOME nickname=태식`, `ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT`, `GAME_START ...`, `REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입니다`)을 해석→다시 문자열로 만들었을 때 같은지, `\r\n` 줄 끝을 받는지, 모르는 키를 무시하는지, 빈 `players=`가 빈 목록이 되는지, 1024바이트 초과·빈 줄·소문자 종류가 형식 오류인지 [@mj]
+- [X] T008 [P] `common/src/test/java/chiikawa/common/protocol/MessageCodecTest.java`에 시험을 쓴다: contracts/protocol.md의 모든 예시 줄(`HELLO version=1|nickname=태식`, `SELECT character=USAGI`, `READY`, `WELCOME nickname=태식`, `ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT`, `GAME_START ...`, `REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입니다`)을 해석→다시 문자열로 만들었을 때 같은지, `\r\n` 줄 끝을 받는지, 모르는 키를 무시하는지, 빈 `players=`가 빈 목록이 되는지, 1024바이트 초과·빈 줄·소문자 종류가 형식 오류인지 [@mj]
 - [X] T009 [P] `common/src/test/java/chiikawa/common/protocol/ProtocolTest.java`에 닉네임 규칙 시험을 쓴다: 앞뒤 공백 제거 후 1~12자, 한글·영문·숫자·`_`만 허용. `""`, `" "`, 13자, `a|b`, `a=b`, `a,b`, `a:b`, 줄바꿈 포함은 거절 / `태식`, `ts_01`, 12자는 허용 [@ts]
 
 ### 구현
@@ -95,7 +95,7 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 - [X] T013 [P] `common/src/main/java/chiikawa/common/protocol/RejectCode.java`에 enum을 만든다. contracts/protocol.md 거절 코드 표의 13개 코드와 각 기본 안내 문구를 그대로 넣는다 (`BAD_FORMAT` "메시지 형식이 올바르지 않습니다" … `NO_CHARACTER` "캐릭터를 먼저 선택하세요") [@ts]
 - [X] T014 [P] `common/src/main/java/chiikawa/common/protocol/PlayerEntry.java`에 record `(String nickname, Character character /*null 가능*/, boolean ready)`를 만들고, `닉네임:캐릭터:준비` 형식(캐릭터 없으면 `-`, 준비는 `READY`/`WAIT`)으로 바꾸는 `encode()`, 해석하는 `decode(String)`, 목록을 `,`로 잇고 나누는 `encodeList`/`decodeList`를 둔다 [@ts]
 - [X] T015 `common/src/main/java/chiikawa/common/protocol/Message.java`에 record `(MessageType type, Map<String,String> fields)`와 각 메시지를 만드는 정적 메서드(`hello(nickname)`, `select(character)`, `ready()`, `unready()`, `leave()`, `welcome(nickname)`, `roomState(phase, players)`, `gameStart(players)`, `reject(request, code, message)`)를 만든다. 항목 순서를 유지하도록 `LinkedHashMap`을 쓴다 (T012, T014에 의존) [@ts]
-- [ ] T016 `common/src/main/java/chiikawa/common/protocol/MessageCodec.java`에 `String encode(Message)`와 `Message decode(String line)`(형식 오류 시 `MessageFormatException`)를 만든다. 규칙: `종류` 또는 `종류 키=값|키=값`, 종류와 첫 항목 사이 공백 한 칸, 항목은 `|`로, 키와 값은 첫 번째 `=`로 나눔, 끝의 `\r` 제거, UTF-8 기준 1024바이트 초과는 오류, 모르는 종류는 `UnknownCommandException`. 같은 패키지에 두 예외 클래스도 만든다 (T008 통과) [@mj]
+- [X] T016 `common/src/main/java/chiikawa/common/protocol/MessageCodec.java`에 `String encode(Message)`와 `Message decode(String line)`(형식 오류 시 `MessageFormatException`)를 만든다. 규칙: `종류` 또는 `종류 키=값|키=값`, 종류와 첫 항목 사이 공백 한 칸, 항목은 `|`로, 키와 값은 첫 번째 `=`로 나눔, 끝의 `\r` 제거, UTF-8 기준 1024바이트 초과는 오류, 모르는 종류는 `UnknownCommandException`. 같은 패키지에 두 예외 클래스도 만든다 (T008 통과) [@mj]
 - [X] T017 [P] `server/src/main/java/chiikawa/server/room/RoomPhase.java`에 enum `WAITING`, `IN_GAME`을 만든다 [@ts]
 - [X] T018 [P] `server/src/main/java/chiikawa/server/room/Player.java`에 플레이어 상태(`nickname`, `character`(없을 수 있음), `ready`, `joinOrder`)를 만들고 `toEntry()`로 `PlayerEntry`를 돌려준다 [@ts]
 - [X] T019 `server/src/main/java/chiikawa/server/room/RoomResult.java`에 처리 결과 타입을 만든다: 거절(`RejectCode`, 연결을 닫을지 여부) 또는 성공(방송할 메시지 목록 — `ROOM_STATE`, 필요하면 이어서 `GAME_START` — 와 요청자 본인에게만 보낼 메시지 목록, 예: `WELCOME`) [@ts]
@@ -104,8 +104,8 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 - [X] T022 `server/src/main/java/chiikawa/server/GameLoop.java`를 만든다: 작업 큐(`LinkedBlockingQueue`)에서 하나씩 꺼내 `Room`의 해당 메서드를 부르고, `RoomResult`가 거절이면 요청자에게만 `REJECT request=<종류>|code=<코드>|message=<기본 문구>`를 보내고(연결을 닫는 코드면 보낸 뒤 닫음), 성공이면 본인용 메시지를 먼저 보내고 방송 메시지를 방에 입장한 모든 세션에 보낸다. 입장한 세션 목록(닉네임 → 세션)은 이 클래스가 관리하고, 게임 스레드에서만 만진다 (T020, T021에 의존) [@ts]
 - [ ] T023 `server/src/main/java/chiikawa/server/GameServer.java`를 만든다: 생성자에서 포트를 받고(`0`이면 빈 포트 — 시험용), `start()`에서 `ServerSocket`을 열고 게임 루프 스레드와 접속 받기 스레드를 시작, 실제 포트를 돌려주는 `getPort()`, 모든 연결과 스레드를 정리하는 `stop()` (T022에 의존) [@ts]
 - [ ] T024 `server/src/main/java/chiikawa/server/ServerMain.java`를 만든다: 첫 번째 인자가 있으면 포트로, 없으면 `Protocol.DEFAULT_PORT`(5000). 시작하면 `서버 시작: 포트 5000` 출력 (T023에 의존) [@ts]
-- [ ] T025 [P] `client/src/main/java/chiikawa/client/RoomView.java`를 만든다: 서버가 보낸 `ROOM_STATE`를 해석해 `phase`, 플레이어 목록(`PlayerEntry`, 순서 유지), 내 닉네임을 보관한다. 클라이언트는 이 값만 보고 화면을 그린다(직접 계산 금지) [@mj]
-- [ ] T026 `client/src/main/java/chiikawa/client/ServerConnection.java`를 만든다 (화면과 무관한 통신 부분): `connect(host, port)`, `send(Message)`, 받기 스레드가 한 줄씩 `decode`해서 등록된 리스너(`Consumer<Message>`)에 넘김, 연결이 끊기면 끊김 리스너 호출, `close()` (T016에 의존) [@mj]
+- [X] T025 [P] `client/src/main/java/chiikawa/client/RoomView.java`를 만든다: 서버가 보낸 `ROOM_STATE`를 해석해 `phase`, 플레이어 목록(`PlayerEntry`, 순서 유지), 내 닉네임을 보관한다. 클라이언트는 이 값만 보고 화면을 그린다(직접 계산 금지) [@mj]
+- [X] T026 `client/src/main/java/chiikawa/client/ServerConnection.java`를 만든다 (화면과 무관한 통신 부분): `connect(host, port)`, `send(Message)`, 받기 스레드가 한 줄씩 `decode`해서 등록된 리스너(`Consumer<Message>`)에 넘김, 연결이 끊기면 끊김 리스너 호출, `close()` (T016에 의존) [@mj]
 
 **Checkpoint**: `./gradlew test` 에서 T008·T009 통과, 서버가 실행되고 접속을 받는다
 
