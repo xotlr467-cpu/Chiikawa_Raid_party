@@ -1,0 +1,91 @@
+package chiikawa.common.protocol;
+
+import chiikawa.common.model.Character;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * 메시지 하나. 종류와 {@code 키=값} 항목들로 이루어진다. 항목 순서는 넣은 순서대로 유지한다.
+ * 한 줄 문자열과의 변환은 MessageCodec이 맡는다.
+ */
+public record Message(MessageType type, Map<String, String> fields) {
+
+    // 항목 키 (contracts/protocol.md)
+    public static final String VERSION = "version";
+    public static final String NICKNAME = "nickname";
+    public static final String CHARACTER = "character";
+    public static final String PHASE = "phase";
+    public static final String PLAYERS = "players";
+    public static final String REQUEST = "request";
+    public static final String CODE = "code";
+    public static final String MESSAGE = "message";
+
+    public Message {
+        fields = Collections.unmodifiableMap(new LinkedHashMap<>(fields));
+    }
+
+    public Message(MessageType type) {
+        this(type, Map.of());
+    }
+
+    public Optional<String> field(String key) {
+        return Optional.ofNullable(fields.get(key));
+    }
+
+    // 클라이언트 → 서버
+
+    public static Message hello(String nickname) {
+        return of(MessageType.HELLO, VERSION, String.valueOf(Protocol.VERSION), NICKNAME, nickname);
+    }
+
+    public static Message select(Character character) {
+        return of(MessageType.SELECT, CHARACTER, character.name());
+    }
+
+    public static Message ready() {
+        return new Message(MessageType.READY);
+    }
+
+    public static Message unready() {
+        return new Message(MessageType.UNREADY);
+    }
+
+    public static Message leave() {
+        return new Message(MessageType.LEAVE);
+    }
+
+    // 서버 → 클라이언트
+
+    public static Message welcome(String nickname) {
+        return of(MessageType.WELCOME, NICKNAME, nickname);
+    }
+
+    /** @param phase {@code WAITING} 또는 {@code IN_GAME} */
+    public static Message roomState(String phase, List<PlayerEntry> players) {
+        return of(MessageType.ROOM_STATE, PHASE, phase, PLAYERS, PlayerEntry.encodeList(players));
+    }
+
+    public static Message gameStart(List<PlayerEntry> players) {
+        return of(MessageType.GAME_START, PLAYERS, PlayerEntry.encodeList(players));
+    }
+
+    public static Message reject(MessageType request, RejectCode code, String message) {
+        return of(MessageType.REJECT, REQUEST, request.name(), CODE, code.name(), MESSAGE, message);
+    }
+
+    /** 코드의 기본 안내 문구로 거절 메시지를 만든다. */
+    public static Message reject(MessageType request, RejectCode code) {
+        return reject(request, code, code.defaultMessage());
+    }
+
+    private static Message of(MessageType type, String... keyValues) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) {
+            fields.put(keyValues[i], keyValues[i + 1]);
+        }
+        return new Message(type, fields);
+    }
+}
