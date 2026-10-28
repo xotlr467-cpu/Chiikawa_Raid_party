@@ -23,6 +23,9 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String CODE = "code";
     public static final String MESSAGE = "message";
 
+    /** 거절한 요청의 종류를 읽을 수 없을 때 request 항목에 넣는 값. */
+    public static final String UNKNOWN_REQUEST = "UNKNOWN";
+
     public Message {
         fields = Collections.unmodifiableMap(new LinkedHashMap<>(fields));
     }
@@ -73,7 +76,19 @@ public record Message(MessageType type, Map<String, String> fields) {
     }
 
     public static Message reject(MessageType request, RejectCode code, String message) {
-        return of(MessageType.REJECT, REQUEST, request.name(), CODE, code.name(), MESSAGE, message);
+        return reject(request.name(), code, message);
+    }
+
+    /**
+     * 종류를 알 수 없는 요청(BAD_FORMAT, UNKNOWN_COMMAND)의 거절. request에는 받은 줄의 종류 단어를,
+     * 읽을 수 없으면 {@link #UNKNOWN_REQUEST}를 넣는다.
+     */
+    public static Message reject(String request, RejectCode code) {
+        return reject(request, code, code.defaultMessage());
+    }
+
+    private static Message reject(String request, RejectCode code, String message) {
+        return of(MessageType.REJECT, REQUEST, request, CODE, code.name(), MESSAGE, message);
     }
 
     /** 코드의 기본 안내 문구로 거절 메시지를 만든다. */

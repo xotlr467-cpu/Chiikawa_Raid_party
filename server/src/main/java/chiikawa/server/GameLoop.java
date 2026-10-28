@@ -2,14 +2,17 @@ package chiikawa.server;
 
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
+import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
 import chiikawa.server.room.Room;
 import chiikawa.server.room.RoomResult;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Consumer;
 
 /**
  * 게임 스레드. 작업 큐에서 하나씩 꺼내 방(Room)에 맡기고, 결과를 연결들에 나눠 보낸다.
@@ -29,11 +32,22 @@ public final class GameLoop {
         }
     }
 
+    private final Consumer<String> log;
     private final BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
     private final Room room = new Room();
     // 입장한 연결 → 닉네임. 넣은 순서와 관계없이 연결 객체 자체로 구분한다.
     private final Map<Connection, String> joined = new IdentityHashMap<>();
     private Thread thread;
+
+    /** 로그를 표준 출력에 쓴다. */
+    public GameLoop() {
+        this(System.out::println);
+    }
+
+    /** @param log 한 줄씩 받을 로그 출력처 */
+    public GameLoop(Consumer<String> log) {
+        this.log = log;
+    }
 
     // ---- 다른 스레드(읽기 스레드)에서 부르는 메서드 ----
 
@@ -86,19 +100,20 @@ public final class GameLoop {
 
     void handleMessage(Connection connection, Message message) {
         String nickname = joined.get(connection);
+        String who = nickname != null ? nickname : connection.describe();
         MessageType type = message.type();
         switch (type) {
             case HELLO -> handleHello(connection, message);
-            case SELECT -> apply(connection, type,
+            case SELECT -> apply(connection, who, type,
                     room.select(nickname, message.field(Message.CHARACTER).orElse(null)));
-            case READY -> apply(connection, type, room.ready(nickname));
-            case UNREADY -> apply(connection, type, room.unready(nickname));
+            case READY -> apply(connection, who, type, room.ready(nickname));
+            case UNREADY -> apply(connection, who, type, room.unready(nickname));
             case LEAVE -> {
                 removeAndLeave(connection);
                 connection.closeAfterFlush();
             }
-            case WELCOME, ROOM_STATE, GAME_START, REJECT ->
-                    connection.send(Message.reject(type, RejectCode.UNKNOWN_COMMAND));
+            case WELCOME, ROOM_STATE, GAME_START, REJECT -> apply(connection, who, type,
+                    new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
     }
 
@@ -111,12 +126,13 @@ public final class GameLoop {
                 joined.containsKey(connection),
                 message.field(Message.VERSION).orElse(null),
                 message.field(Message.NICKNAME).orElse(null));
+        String who = joined.containsKey(connection) ? joined.get(connection) : connection.describe();
         if (result instanceof RoomResult.Accepted accepted) {
             // 입장이 성공하면 WELCOME에 정리된 닉네임이 담겨 있다
-            String nickname = accepted.toRequester().get(0).field(Message.NICKNAME).orElseThrow();
-            joined.put(connection, nickname);
+            who = accepted.toRequester().get(0).field(Message.NICKNAME).orElseThrow();
+            joined.put(connection, who);
         }
-        apply(connection, MessageType.HELLO, result);
+        apply(connection, who, MessageType.HELLO, result);
     }
 
     /** 입장한 연결이면 목록에서 빼고 방에서 나가게 한 뒤 남은 사람들에게 알린다. 여러 번 불려도 한 번만 처리한다. */
@@ -125,22 +141,65 @@ public final class GameLoop {
         if (nickname == null) {
             return;
         }
-        apply(connection, MessageType.LEAVE, room.leave(nickname));
+        apply(connection, nickname, MessageType.LEAVE, room.leave(nickname));
     }
 
-    private void apply(Connection requester, MessageType request, RoomResult result) {
+    /** @param who 로그에 쓸 요청자 (닉네임, 입장 전이면 연결 이름) */
+    private void apply(Connection requester, String who, MessageType request, RoomResult result) {
         switch (result) {
             case RoomResult.Rejected rejected -> {
+                log.accept("[거절] " + who + " " + request + " " + rejected.code());
                 requester.send(Message.reject(request, rejected.code()));
                 if (rejected.closeConnection()) {
                     requester.closeAfterFlush();
                 }
             }
             case RoomResult.Accepted accepted -> {
+                logAccepted(who, request, accepted);
                 accepted.toRequester().forEach(requester::send);
                 broadcast(accepted.toAll());
             }
         }
+    }
+
+    /** 상태가 바뀐 요청만 남긴다 (같은 캐릭터 재선택 등 변화 없는 요청은 남기지 않는다). */
+    private void logAccepted(String who, MessageType request, RoomResult.Accepted accepted) {
+        if (accepted.toAll().isEmpty()) {
+            return;
+        }
+        String count = " (" + room.players().size() + "/" + Room.MAX_PLAYERS + ")";
+        switch (request) {
+            case HELLO -> log.accept("[입장] " + who + count);
+            case LEAVE -> log.accept("[퇴장] " + who + count);
+            case SELECT -> log.accept("[선택] " + who + " " + characterOf(who));
+            case READY -> log.accept("[준비] " + who);
+            case UNREADY -> log.accept("[준비 취소] " + who);
+            default -> {
+            }
+        }
+        for (Message message : accepted.toAll()) {
+            if (message.type() == MessageType.GAME_START) {
+                log.accept("[시작] " + describePlayers(room.players()));
+            }
+        }
+    }
+
+    private String characterOf(String nickname) {
+        for (PlayerEntry player : room.players()) {
+            if (player.nickname().equals(nickname) && player.character() != null) {
+                return player.character().displayName();
+            }
+        }
+        return "-";
+    }
+
+    private static String describePlayers(List<PlayerEntry> players) {
+        StringJoiner joiner = new StringJoiner(", ");
+        for (int i = 0; i < players.size(); i++) {
+            PlayerEntry player = players.get(i);
+            joiner.add("P" + (i + 1) + " " + player.nickname() + "-" + player.character().displayName());
+        }
+        return joiner.toString();
     }
 
     private void broadcast(List<Message> messages) {

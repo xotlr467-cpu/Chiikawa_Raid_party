@@ -13,4 +13,9 @@ public interface Connection {
 
     /** 이미 큐에 넣은 메시지를 다 보낸 뒤 연결을 닫는다. */
     void closeAfterFlush();
+
+    /** 로그에 쓸 연결 이름 (예: 상대 주소). */
+    default String describe() {
+        return "연결";
+    }
 }

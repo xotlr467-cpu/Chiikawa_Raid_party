@@ -48,11 +48,12 @@ class GameLoopTest {
         }
     }
 
+    private final List<String> logs = new ArrayList<>();
     private GameLoop loop;
 
     @BeforeEach
     void setUp() {
-        loop = new GameLoop();
+        loop = new GameLoop(logs::add);
     }
 
     private FakeConnection joined(String nickname) {
@@ -259,6 +260,40 @@ class GameLoopTest {
         loop.handleDisconnect(a);
 
         assertTrue(b.sent.isEmpty());
+    }
+
+    @Test
+    void 상태가_바뀐_요청과_거절을_로그로_남긴다() {
+        FakeConnection a = joined("태식");
+        FakeConnection b = joined("지용");
+        loop.handleMessage(a, Message.select(Character.USAGI));
+        loop.handleMessage(a, Message.select(Character.USAGI)); // 변화 없음 → 로그 없음
+        loop.handleMessage(b, Message.select(Character.USAGI));
+        loop.handleMessage(b, Message.select(Character.CHIIKAWA));
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(a, Message.unready());
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        loop.handleMessage(b, Message.leave());
+
+        assertEquals(List.of(
+                "[입장] 태식 (1/3)",
+                "[입장] 지용 (2/3)",
+                "[선택] 태식 우사기",
+                "[거절] 지용 SELECT CHARACTER_TAKEN",
+                "[선택] 지용 치이카와",
+                "[준비] 태식",
+                "[준비 취소] 태식",
+                "[준비] 태식",
+                "[준비] 지용",
+                "[시작] P1 태식-우사기, P2 지용-치이카와",
+                "[퇴장] 지용 (1/3)"), logs);
+    }
+
+    @Test
+    void 입장_전_거절은_연결_이름으로_남긴다() {
+        loop.handleMessage(new FakeConnection(), Message.ready());
+        assertEquals(List.of("[거절] 연결 READY NOT_JOINED"), logs);
     }
 
     @Test
