@@ -64,13 +64,13 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 
 **Purpose**: Gradle 멀티 모듈 프로젝트를 만들어 `./gradlew test`가 돌아가게 한다.
 
-- [ ] T001 저장소 루트에 Gradle Wrapper(`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle/wrapper/gradle-wrapper.properties`)를 만든다. Gradle이 설치되어 있지 않으므로 Gradle 8.14.3 배포판(`https://services.gradle.org/distributions/gradle-8.14.3-bin.zip`)을 저장소 밖 임시 폴더에 내려받아 그 안의 `bin/gradle wrapper --gradle-version 8.14.3`을 저장소 루트에서 실행한다. 내려받은 배포판은 커밋하지 않는다 [@ts]
-- [ ] T002 `settings.gradle`에 `rootProject.name = 'chiikawa-raid-party'`와 모듈 `common`, `server`, `client`를 등록한다 [@ts]
-- [ ] T003 루트 `build.gradle`에 모든 하위 모듈 공통 설정을 넣는다: `java` 플러그인, Java 툴체인 21, 소스 인코딩 UTF-8, `mavenCentral()`, 시험 전용 의존성 JUnit 5(`org.junit:junit-bom`, `junit-jupiter`, `junit-platform-launcher`), `test { useJUnitPlatform() }`. 게임 코드(`implementation`)에는 외부 의존성을 넣지 않는다 [@ts]
-- [ ] T004 [P] `common/build.gradle`을 만든다 (공통 설정만, 추가 의존성 없음) [@ts]
-- [ ] T005 [P] `server/build.gradle`을 만든다: `application` 플러그인, `mainClass = 'chiikawa.server.ServerMain'`, `implementation project(':common')`, `run` 작업의 표준 입력 연결 [@ts]
-- [ ] T006 [P] `client/build.gradle`을 만든다: `application` 플러그인, `mainClass = 'chiikawa.client.ClientMain'`, `implementation project(':common')`, `run { standardInput = System.in }`(콘솔 입력용) [@ts]
-- [ ] T007 `.gitignore`에 `build/`, `.gradle/`, `*.class`, `out/`, `.idea/`, `*.iml`을 추가하고, 빈 모듈 상태에서 `./gradlew build`가 성공하는지 확인한다 [@ts]
+- [X] T001 저장소 루트에 Gradle Wrapper(`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle/wrapper/gradle-wrapper.properties`)를 만든다. Gradle이 설치되어 있지 않으므로 Gradle 8.14.3 배포판(`https://services.gradle.org/distributions/gradle-8.14.3-bin.zip`)을 저장소 밖 임시 폴더에 내려받아 그 안의 `bin/gradle wrapper --gradle-version 8.14.3`을 저장소 루트에서 실행한다. 내려받은 배포판은 커밋하지 않는다 [@ts]
+- [X] T002 `settings.gradle`에 `rootProject.name = 'chiikawa-raid-party'`와 모듈 `common`, `server`, `client`를 등록한다 [@ts]
+- [X] T003 루트 `build.gradle`에 모든 하위 모듈 공통 설정을 넣는다: `java` 플러그인, Java 툴체인 21, 소스 인코딩 UTF-8, `mavenCentral()`, 시험 전용 의존성 JUnit 5(`org.junit:junit-bom`, `junit-jupiter`, `junit-platform-launcher`), `test { useJUnitPlatform() }`. 게임 코드(`implementation`)에는 외부 의존성을 넣지 않는다 [@ts]
+- [X] T004 [P] `common/build.gradle`을 만든다 (공통 설정만, 추가 의존성 없음) [@ts]
+- [X] T005 [P] `server/build.gradle`을 만든다: `application` 플러그인, `mainClass = 'chiikawa.server.ServerMain'`, `implementation project(':common')`, `run` 작업의 표준 입력 연결 [@ts]
+- [X] T006 [P] `client/build.gradle`을 만든다: `application` 플러그인, `mainClass = 'chiikawa.client.ClientMain'`, `implementation project(':common')`, `run { standardInput = System.in }`(콘솔 입력용) [@ts]
+- [X] T007 `.gitignore`에 `build/`, `.gradle/`, `*.class`, `out/`, `.idea/`, `*.iml`을 추가하고, 빈 모듈 상태에서 `./gradlew build`가 성공하는지 확인한다 [@ts]
 
 **Checkpoint**: `./gradlew build` 성공
 
@@ -85,16 +85,16 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 ### 시험 먼저
 
 - [ ] T008 [P] `common/src/test/java/chiikawa/common/protocol/MessageCodecTest.java`에 시험을 쓴다: contracts/protocol.md의 모든 예시 줄(`HELLO version=1|nickname=태식`, `SELECT character=USAGI`, `READY`, `WELCOME nickname=태식`, `ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT`, `GAME_START ...`, `REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입니다`)을 해석→다시 문자열로 만들었을 때 같은지, `\r\n` 줄 끝을 받는지, 모르는 키를 무시하는지, 빈 `players=`가 빈 목록이 되는지, 1024바이트 초과·빈 줄·소문자 종류가 형식 오류인지 [@mj]
-- [ ] T009 [P] `common/src/test/java/chiikawa/common/protocol/ProtocolTest.java`에 닉네임 규칙 시험을 쓴다: 앞뒤 공백 제거 후 1~12자, 한글·영문·숫자·`_`만 허용. `""`, `" "`, 13자, `a|b`, `a=b`, `a,b`, `a:b`, 줄바꿈 포함은 거절 / `태식`, `ts_01`, 12자는 허용 [@ts]
+- [X] T009 [P] `common/src/test/java/chiikawa/common/protocol/ProtocolTest.java`에 닉네임 규칙 시험을 쓴다: 앞뒤 공백 제거 후 1~12자, 한글·영문·숫자·`_`만 허용. `""`, `" "`, 13자, `a|b`, `a=b`, `a,b`, `a:b`, 줄바꿈 포함은 거절 / `태식`, `ts_01`, 12자는 허용 [@ts]
 
 ### 구현
 
-- [ ] T010 [P] `common/src/main/java/chiikawa/common/model/Character.java`에 enum `CHIIKAWA`(치이카와, 방어 · 회복), `HACHIWARE`(하치와레, 균형 · 강화), `USAGI`(우사기, 공격 · 연타)를 만든다. 화면 이름·유형 필드와, 대소문자를 구분하지 않고 이름으로 찾는 `fromName(String)`(없으면 `Optional.empty()`)을 둔다 [@ts]
-- [ ] T011 [P] `common/src/main/java/chiikawa/common/protocol/Protocol.java`에 상수 `VERSION = 1`, `DEFAULT_PORT = 5000`, `MAX_LINE_BYTES = 1024`와 닉네임 검사 `normalizeNickname(String)`(앞뒤 공백 제거 후 1~12자, 한글·영문·숫자·`_`만 → 통과하면 정리된 닉네임, 아니면 `Optional.empty()`)을 만든다 (T009 통과) [@ts]
-- [ ] T012 [P] `common/src/main/java/chiikawa/common/protocol/MessageType.java`에 enum을 만든다. 클라이언트→서버: `HELLO`, `SELECT`, `READY`, `UNREADY`, `LEAVE` / 서버→클라이언트: `WELCOME`, `ROOM_STATE`, `GAME_START`, `REJECT` [@ts]
-- [ ] T013 [P] `common/src/main/java/chiikawa/common/protocol/RejectCode.java`에 enum을 만든다. contracts/protocol.md 거절 코드 표의 13개 코드와 각 기본 안내 문구를 그대로 넣는다 (`BAD_FORMAT` "메시지 형식이 올바르지 않습니다" … `NO_CHARACTER` "캐릭터를 먼저 선택하세요") [@ts]
-- [ ] T014 [P] `common/src/main/java/chiikawa/common/protocol/PlayerEntry.java`에 record `(String nickname, Character character /*null 가능*/, boolean ready)`를 만들고, `닉네임:캐릭터:준비` 형식(캐릭터 없으면 `-`, 준비는 `READY`/`WAIT`)으로 바꾸는 `encode()`, 해석하는 `decode(String)`, 목록을 `,`로 잇고 나누는 `encodeList`/`decodeList`를 둔다 [@ts]
-- [ ] T015 `common/src/main/java/chiikawa/common/protocol/Message.java`에 record `(MessageType type, Map<String,String> fields)`와 각 메시지를 만드는 정적 메서드(`hello(nickname)`, `select(character)`, `ready()`, `unready()`, `leave()`, `welcome(nickname)`, `roomState(phase, players)`, `gameStart(players)`, `reject(request, code, message)`)를 만든다. 항목 순서를 유지하도록 `LinkedHashMap`을 쓴다 (T012, T014에 의존) [@ts]
+- [X] T010 [P] `common/src/main/java/chiikawa/common/model/Character.java`에 enum `CHIIKAWA`(치이카와, 방어 · 회복), `HACHIWARE`(하치와레, 균형 · 강화), `USAGI`(우사기, 공격 · 연타)를 만든다. 화면 이름·유형 필드와, 대소문자를 구분하지 않고 이름으로 찾는 `fromName(String)`(없으면 `Optional.empty()`)을 둔다 [@ts]
+- [X] T011 [P] `common/src/main/java/chiikawa/common/protocol/Protocol.java`에 상수 `VERSION = 1`, `DEFAULT_PORT = 5000`, `MAX_LINE_BYTES = 1024`와 닉네임 검사 `normalizeNickname(String)`(앞뒤 공백 제거 후 1~12자, 한글·영문·숫자·`_`만 → 통과하면 정리된 닉네임, 아니면 `Optional.empty()`)을 만든다 (T009 통과) [@ts]
+- [X] T012 [P] `common/src/main/java/chiikawa/common/protocol/MessageType.java`에 enum을 만든다. 클라이언트→서버: `HELLO`, `SELECT`, `READY`, `UNREADY`, `LEAVE` / 서버→클라이언트: `WELCOME`, `ROOM_STATE`, `GAME_START`, `REJECT` [@ts]
+- [X] T013 [P] `common/src/main/java/chiikawa/common/protocol/RejectCode.java`에 enum을 만든다. contracts/protocol.md 거절 코드 표의 13개 코드와 각 기본 안내 문구를 그대로 넣는다 (`BAD_FORMAT` "메시지 형식이 올바르지 않습니다" … `NO_CHARACTER` "캐릭터를 먼저 선택하세요") [@ts]
+- [X] T014 [P] `common/src/main/java/chiikawa/common/protocol/PlayerEntry.java`에 record `(String nickname, Character character /*null 가능*/, boolean ready)`를 만들고, `닉네임:캐릭터:준비` 형식(캐릭터 없으면 `-`, 준비는 `READY`/`WAIT`)으로 바꾸는 `encode()`, 해석하는 `decode(String)`, 목록을 `,`로 잇고 나누는 `encodeList`/`decodeList`를 둔다 [@ts]
+- [X] T015 `common/src/main/java/chiikawa/common/protocol/Message.java`에 record `(MessageType type, Map<String,String> fields)`와 각 메시지를 만드는 정적 메서드(`hello(nickname)`, `select(character)`, `ready()`, `unready()`, `leave()`, `welcome(nickname)`, `roomState(phase, players)`, `gameStart(players)`, `reject(request, code, message)`)를 만든다. 항목 순서를 유지하도록 `LinkedHashMap`을 쓴다 (T012, T014에 의존) [@ts]
 - [ ] T016 `common/src/main/java/chiikawa/common/protocol/MessageCodec.java`에 `String encode(Message)`와 `Message decode(String line)`(형식 오류 시 `MessageFormatException`)를 만든다. 규칙: `종류` 또는 `종류 키=값|키=값`, 종류와 첫 항목 사이 공백 한 칸, 항목은 `|`로, 키와 값은 첫 번째 `=`로 나눔, 끝의 `\r` 제거, UTF-8 기준 1024바이트 초과는 오류, 모르는 종류는 `UnknownCommandException`. 같은 패키지에 두 예외 클래스도 만든다 (T008 통과) [@mj]
 - [ ] T017 [P] `server/src/main/java/chiikawa/server/room/RoomPhase.java`에 enum `WAITING`, `IN_GAME`을 만든다 [@ts]
 - [ ] T018 [P] `server/src/main/java/chiikawa/server/room/Player.java`에 플레이어 상태(`nickname`, `character`(없을 수 있음), `ready`, `joinOrder`)를 만들고 `toEntry()`로 `PlayerEntry`를 돌려준다 [@ts]

@@ -1,0 +1,17 @@
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation project(':common')
+}
+
+application {
+    mainClass = 'chiikawa.client.ClientMain'
+    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstdin.encoding=UTF-8']
+}
+
+// 콘솔 클라이언트가 키보드 입력을 받을 수 있게 한다.
+run {
+    standardInput = System.in
+}
