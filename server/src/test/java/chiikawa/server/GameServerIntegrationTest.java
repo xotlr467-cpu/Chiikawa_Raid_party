@@ -1,0 +1,101 @@
+package chiikawa.server;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** 통신 규약의 입장 시나리오를 실제 서버와 소켓으로 검증한다(T028). */
+@Timeout(10)
+class GameServerIntegrationTest {
+    private GameServer server;
+    private final List<Peer> peers = new ArrayList<>();
+
+    private static final class Peer implements AutoCloseable {
+        final Socket socket;
+        final BufferedReader reader;
+        Peer(int port) throws Exception {
+            socket = new Socket("localhost", port);
+            socket.setSoTimeout(2000);
+            reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+        }
+        void send(String line) throws Exception {
+            socket.getOutputStream().write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            socket.getOutputStream().flush();
+        }
+        String read() throws Exception { return reader.readLine(); }
+        @Override public void close() throws Exception { socket.close(); }
+    }
+
+    @BeforeEach void start() throws Exception {
+        server = new GameServer(0, line -> {});
+        server.start();
+    }
+    @AfterEach void stop() throws Exception {
+        for (Peer peer : peers) { peer.close(); }
+        server.stop();
+    }
+    private Peer connect() throws Exception {
+        Peer peer = new Peer(server.getPort());
+        peers.add(peer);
+        return peer;
+    }
+    private Peer join(String nickname) throws Exception {
+        Peer peer = connect();
+        peer.send("HELLO version=1|nickname=" + nickname);
+        assertEquals("WELCOME nickname=" + nickname, peer.read());
+        return peer;
+    }
+
+    @Test void threeClientsSeeIdenticalRosterAndFourthIsRejectedThenDisconnectUpdatesBoth() throws Exception {
+        Peer a = join("ts");
+        assertEquals("ROOM_STATE phase=WAITING|players=ts:-:WAIT", a.read());
+        Peer b = join("jy");
+        String two = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT";
+        assertEquals(two, a.read());
+        assertEquals(two, b.read());
+        Peer c = join("guest");
+        String three = two + ",guest:-:WAIT";
+        for (Peer peer : List.of(a, b, c)) { assertEquals(three, peer.read()); }
+        Peer fourth = joinRejected("extra", "ROOM_FULL", "방이 가득 찼습니다");
+        assertNull(fourth.read());
+        c.close();
+        assertEquals(two, a.read());
+        assertEquals(two, b.read());
+    }
+
+    private Peer joinRejected(String nickname, String code, String message) throws Exception {
+        Peer peer = connect();
+        peer.send("HELLO version=1|nickname=" + nickname);
+        assertEquals("REJECT request=HELLO|code=" + code + "|message=" + message, peer.read());
+        return peer;
+    }
+
+    @Test void malformedRequestDoesNotChangeOtherClientsAndSenderCanContinue() throws Exception {
+        Peer a = join("ts"); a.read();
+        Peer b = join("jy"); b.read(); a.read();
+        b.send("HELLO version=1|");
+        assertEquals("REJECT request=HELLO|code=BAD_FORMAT|message=메시지 형식이 올바르지 않습니다", b.read());
+        b.send("LEAVE");
+        // 다음 알림이 퇴장 상태인지 확인해 다른 사람에게 불필요한 알림이 없었는지도 검사한다.
+        assertEquals("ROOM_STATE phase=WAITING|players=ts:-:WAIT", a.read());
+        assertNull(b.read());
+    }
+
+    @Test void duplicateNicknameCanRetryOnSameConnection() throws Exception {
+        Peer a = join("ts"); a.read();
+        Peer b = joinRejected("ts", "NICKNAME_TAKEN", "이미 사용 중인 닉네임입니다");
+        b.send("HELLO version=1|nickname=jy");
+        assertEquals("WELCOME nickname=jy", b.read());
+        String state = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT";
+        assertEquals(state, a.read());
+        assertEquals(state, b.read());
+    }
+}

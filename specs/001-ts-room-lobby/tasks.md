@@ -120,15 +120,15 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 ### 시험 먼저
 
 - [X] T027 [P] [US1] `server/src/test/java/chiikawa/server/room/RoomTest.java`에 입장·퇴장 시험을 쓴다 (data-model.md "입장 (`HELLO`)" 검사 순서를 그대로): 정상 입장 시 `joinOrder` 1·2·3 부여와 `WELCOME`+`ROOM_STATE` 결과, 버전 다름 `VERSION_MISMATCH`(닫음), 닉네임 규칙 위반 `NICKNAME_INVALID`(유지), 게임 중 `GAME_IN_PROGRESS`(닫음), 4번째 `ROOM_FULL`(닫음), 같은 닉네임 `NICKNAME_TAKEN`(유지), 이미 입장한 연결의 재요청 `ALREADY_JOINED`, 퇴장 시 목록에서 빠지고 남은 사람 `joinOrder`가 1부터 다시 매겨짐, 마지막 사람이 나가면 `phase`가 `WAITING`으로 초기화 [@ts]
-- [ ] T028 [P] [US1] `server/src/test/java/chiikawa/server/GameServerIntegrationTest.java`에 실제 소켓 시험을 쓴다: `new GameServer(0)`으로 띄우고 소켓 3개로 접속해 `HELLO` → 세 소켓 모두 3명이 담긴 `ROOM_STATE`를 받음, 4번째 소켓은 `REJECT code=ROOM_FULL` 뒤 서버가 연결을 닫음, 1개 소켓을 강제로 닫으면 남은 2개가 2명짜리 `ROOM_STATE`를 받음, 형식이 틀린 줄을 보내면 `BAD_FORMAT`을 받고 다른 소켓에는 영향 없음. 응답 대기는 최대 2초로 제한한다 [@jy]
+- [X] T028 [P] [US1] `server/src/test/java/chiikawa/server/GameServerIntegrationTest.java`에 실제 소켓 시험을 쓴다: `new GameServer(0)`으로 띄우고 소켓 3개로 접속해 `HELLO` → 세 소켓 모두 3명이 담긴 `ROOM_STATE`를 받음, 4번째 소켓은 `REJECT code=ROOM_FULL` 뒤 서버가 연결을 닫음, 1개 소켓을 강제로 닫으면 남은 2개가 2명짜리 `ROOM_STATE`를 받음, 형식이 틀린 줄을 보내면 `BAD_FORMAT`을 받고 다른 소켓에는 영향 없음. 응답 대기는 최대 2초로 제한한다 [@jy]
 
 ### 구현
 
 - [X] T029 [US1] `server/src/main/java/chiikawa/server/room/Room.java`의 `join(이미 입장 여부, version, nickname)`을 data-model.md 검사 순서 1~7대로 구현한다. 통과하면 목록 맨 뒤에 추가하고 `joinOrder`를 부여, 결과는 본인에게 `WELCOME nickname=<정리된 닉네임>`, 모두에게 `ROOM_STATE` (T027 통과) [@ts]
 - [X] T030 [US1] `server/src/main/java/chiikawa/server/room/Room.java`의 `leave(nickname)`을 구현한다: 목록에서 빼고(캐릭터·준비도 함께 사라짐) 남은 사람 `joinOrder`를 1부터 다시 매김, 방이 비면 `phase = WAITING`, 결과는 모두에게 `ROOM_STATE` [@ts]
 - [X] T031 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `HELLO` 성공 시 세션에 닉네임을 설정하고 입장 세션 목록에 넣고, `LEAVE`와 끊김 시 `Room.leave`를 부른 뒤 세션을 목록에서 빼고 연결을 닫도록 연결한다. 입장 전 세션의 끊김은 방 상태를 바꾸지 않는다 [@ts]
-- [ ] T032 [US1] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 접속 흐름을 만든다: 닉네임 입력 → `HELLO` 전송 → `WELCOME`이면 입장 완료, `NICKNAME_INVALID`/`NICKNAME_TAKEN`이면 안내를 보여주고 닉네임을 다시 입력, 연결을 닫는 거절이면 안내 후 종료. `ROOM_STATE`를 받을 때마다 참가자 목록을 `P1 태식 [우사기] 준비완료` 형태로 다시 출력. `leave` 명령, `help` 명령. 서버 연결이 끊기면 "서버와 연결이 끊겼습니다" 출력 후 종료 [@jy]
-- [ ] T033 [US1] `client/src/main/java/chiikawa/client/ClientMain.java`를 만든다: 인자 `<주소> <포트>`(없으면 `localhost`, `5000`), 접속 실패 시 "서버에 연결할 수 없습니다" 출력 후 다시 시도할지 묻기, 성공하면 `ConsoleClient` 시작 (T026, T032에 의존) [@jy]
+- [X] T032 [US1] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 접속 흐름을 만든다: 닉네임 입력 → `HELLO` 전송 → `WELCOME`이면 입장 완료, `NICKNAME_INVALID`/`NICKNAME_TAKEN`이면 안내를 보여주고 닉네임을 다시 입력, 연결을 닫는 거절이면 안내 후 종료. `ROOM_STATE`를 받을 때마다 참가자 목록을 `P1 태식 [우사기] 준비완료` 형태로 다시 출력. `leave` 명령, `help` 명령. 서버 연결이 끊기면 "서버와 연결이 끊겼습니다" 출력 후 종료 [@jy]
+- [X] T033 [US1] `client/src/main/java/chiikawa/client/ClientMain.java`를 만든다: 인자 `<주소> <포트>`(없으면 `localhost`, `5000`), 접속 실패 시 "서버에 연결할 수 없습니다" 출력 후 다시 시도할지 묻기, 성공하면 `ConsoleClient` 시작 (T026, T032에 의존) [@jy]
 
 **Checkpoint**: T027·T028 통과, quickstart.md 시나리오 A의 1번과 B의 4·5번, C의 3·4번 확인
 
