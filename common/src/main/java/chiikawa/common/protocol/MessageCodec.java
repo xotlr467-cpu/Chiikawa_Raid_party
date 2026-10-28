@@ -1,0 +1,99 @@
+package chiikawa.common.protocol;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.StringJoiner;
+
+/** UTF-8 한 줄 메시지 변환. 입장·캐릭터 등의 게임 규칙 검사는 서버가 맡는다. */
+public final class MessageCodec {
+    public String encode(Message message) {
+        if (message == null || message.type() == null) {
+            throw invalid();
+        }
+        StringJoiner fields = new StringJoiner("|");
+        for (var entry : message.fields().entrySet()) {
+            if (!validKey(entry.getKey()) || entry.getValue() == null
+                    || entry.getValue().indexOf('|') >= 0 || hasLineBreak(entry.getValue())) {
+                throw invalid();
+            }
+            fields.add(entry.getKey() + "=" + entry.getValue());
+        }
+        String line = message.type().name() + (message.fields().isEmpty() ? "" : " " + fields);
+        checkLength(line);
+        return line;
+    }
+
+    public Message decode(String line) {
+        if (line == null) {
+            throw invalid();
+        }
+        if (line.endsWith("\n")) {
+            line = line.substring(0, line.length() - 1);
+        }
+        if (line.endsWith("\r")) {
+            line = line.substring(0, line.length() - 1);
+        }
+        checkLength(line);
+        if (line.isEmpty() || hasLineBreak(line)) {
+            throw invalid();
+        }
+        int space = line.indexOf(' ');
+        String command = space < 0 ? line : line.substring(0, space);
+        if (!command.matches("[A-Z][A-Z_]*")) {
+            throw invalid();
+        }
+        Map<String, String> fields = new LinkedHashMap<>();
+        Set<String> seen = new HashSet<>();
+        if (space >= 0) {
+            for (String field : line.substring(space + 1).split("\\|", -1)) {
+                int equals = field.indexOf('=');
+                if (equals <= 0 || !validKey(field.substring(0, equals))) {
+                    throw invalid();
+                }
+                String key = field.substring(0, equals);
+                if (!seen.add(key)) {
+                    throw invalid();
+                }
+                fields.put(key, field.substring(equals + 1));
+            }
+        }
+        MessageType type;
+        try {
+            type = MessageType.valueOf(command);
+        } catch (IllegalArgumentException exception) {
+            throw new UnknownCommandException(command);
+        }
+        Set<String> knownKeys = switch (type) {
+            case HELLO -> Set.of(Message.VERSION, Message.NICKNAME);
+            case SELECT -> Set.of(Message.CHARACTER);
+            case READY, UNREADY, LEAVE -> Set.of();
+            case WELCOME -> Set.of(Message.NICKNAME);
+            case ROOM_STATE -> Set.of(Message.PHASE, Message.PLAYERS);
+            case GAME_START -> Set.of(Message.PLAYERS);
+            case REJECT -> Set.of(Message.REQUEST, Message.CODE, Message.MESSAGE);
+        };
+        fields.keySet().retainAll(knownKeys);
+        return new Message(type, fields);
+    }
+
+    private static boolean validKey(String key) {
+        return key != null && key.matches("[A-Za-z_][A-Za-z0-9_]*");
+    }
+
+    private static boolean hasLineBreak(String value) {
+        return value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0;
+    }
+
+    private static void checkLength(String line) {
+        if (line.getBytes(StandardCharsets.UTF_8).length > Protocol.MAX_LINE_BYTES) {
+            throw invalid();
+        }
+    }
+
+    private static MessageFormatException invalid() {
+        return new MessageFormatException("메시지 형식이 올바르지 않습니다");
+    }
+}
