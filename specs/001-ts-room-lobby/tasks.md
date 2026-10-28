@@ -100,8 +100,8 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 - [X] T018 [P] `server/src/main/java/chiikawa/server/room/Player.java`에 플레이어 상태(`nickname`, `character`(없을 수 있음), `ready`, `joinOrder`)를 만들고 `toEntry()`로 `PlayerEntry`를 돌려준다 [@ts]
 - [X] T019 `server/src/main/java/chiikawa/server/room/RoomResult.java`에 처리 결과 타입을 만든다: 거절(`RejectCode`, 연결을 닫을지 여부) 또는 성공(방송할 메시지 목록 — `ROOM_STATE`, 필요하면 이어서 `GAME_START` — 와 요청자 본인에게만 보낼 메시지 목록, 예: `WELCOME`) [@ts]
 - [X] T020 `server/src/main/java/chiikawa/server/room/Room.java`에 방의 기본 틀을 만든다: `phase`(처음 `WAITING`), 들어온 순서대로 정렬된 `players`(최대 3명), 현재 상태로 `ROOM_STATE` 메시지를 만드는 `snapshot()`. 요청 처리 메서드(`join`, `select`, `ready`, `unready`, `leave`)는 이 단계에서는 선언만 하고, 각 사용자 이야기에서 채운다 (T017~T019에 의존) [@ts]
-- [ ] T021 `server/src/main/java/chiikawa/server/ClientSession.java`를 만든다: 소켓 하나당 세션 하나, 보낼 큐(`LinkedBlockingQueue<Message>`), 읽기 스레드(한 줄 읽기 → `MessageCodec.decode` → 게임 루프 작업 큐에 `(세션, 메시지)` 넣기 / 형식 오류는 그 자리에서 `REJECT code=BAD_FORMAT` 또는 `UNKNOWN_COMMAND`를 본인 큐에 넣음 / `readLine()`이 `null`이거나 `IOException`이면 `(세션, 끊김)`을 넣고 종료), 쓰기 스레드(큐에서 꺼내 `encode` 후 `\n`을 붙여 쓰고 `flush`, 실패하면 끊김 처리), `send(Message)`, `closeAfterFlush()`, 입장 후 설정되는 `nickname` [@ts]
-- [ ] T022 `server/src/main/java/chiikawa/server/GameLoop.java`를 만든다: 작업 큐(`LinkedBlockingQueue`)에서 하나씩 꺼내 `Room`의 해당 메서드를 부르고, `RoomResult`가 거절이면 요청자에게만 `REJECT request=<종류>|code=<코드>|message=<기본 문구>`를 보내고(연결을 닫는 코드면 보낸 뒤 닫음), 성공이면 본인용 메시지를 먼저 보내고 방송 메시지를 방에 입장한 모든 세션에 보낸다. 입장한 세션 목록(닉네임 → 세션)은 이 클래스가 관리하고, 게임 스레드에서만 만진다 (T020, T021에 의존) [@ts]
+- [ ] T021 `server/src/main/java/chiikawa/server/ClientSession.java`를 만든다: 소켓 하나당 세션 하나, 보낼 큐(`LinkedBlockingQueue<Message>`), 읽기 스레드(한 줄 읽기 → `MessageCodec.decode` → 게임 루프 작업 큐에 `(세션, 메시지)` 넣기 / 형식 오류는 그 자리에서 `REJECT code=BAD_FORMAT` 또는 `UNKNOWN_COMMAND`를 본인 큐에 넣음 / `readLine()`이 `null`이거나 `IOException`이면 `(세션, 끊김)`을 넣고 종료), 쓰기 스레드(큐에서 꺼내 `encode` 후 `\n`을 붙여 쓰고 `flush`, 실패하면 끊김 처리), `send(Message)`, `closeAfterFlush()`, 입장 후 설정되는 `nickname`. 세션은 `server/src/main/java/chiikawa/server/Connection.java` 인터페이스(`send`, `closeAfterFlush`)를 구현하고, 입장한 닉네임은 GameLoop가 연결별로 관리한다 [@ts]
+- [X] T022 `server/src/main/java/chiikawa/server/GameLoop.java`를 만든다: 작업 큐(`LinkedBlockingQueue`)에서 하나씩 꺼내 `Room`의 해당 메서드를 부르고, `RoomResult`가 거절이면 요청자에게만 `REJECT request=<종류>|code=<코드>|message=<기본 문구>`를 보내고(연결을 닫는 코드면 보낸 뒤 닫음), 성공이면 본인용 메시지를 먼저 보내고 방송 메시지를 방에 입장한 모든 세션에 보낸다. 입장한 세션 목록(닉네임 → 세션)은 이 클래스가 관리하고, 게임 스레드에서만 만진다 (T020, T021에 의존) [@ts]
 - [ ] T023 `server/src/main/java/chiikawa/server/GameServer.java`를 만든다: 생성자에서 포트를 받고(`0`이면 빈 포트 — 시험용), `start()`에서 `ServerSocket`을 열고 게임 루프 스레드와 접속 받기 스레드를 시작, 실제 포트를 돌려주는 `getPort()`, 모든 연결과 스레드를 정리하는 `stop()` (T022에 의존) [@ts]
 - [ ] T024 `server/src/main/java/chiikawa/server/ServerMain.java`를 만든다: 첫 번째 인자가 있으면 포트로, 없으면 `Protocol.DEFAULT_PORT`(5000). 시작하면 `서버 시작: 포트 5000` 출력 (T023에 의존) [@ts]
 - [ ] T025 [P] `client/src/main/java/chiikawa/client/RoomView.java`를 만든다: 서버가 보낸 `ROOM_STATE`를 해석해 `phase`, 플레이어 목록(`PlayerEntry`, 순서 유지), 내 닉네임을 보관한다. 클라이언트는 이 값만 보고 화면을 그린다(직접 계산 금지) [@mj]
@@ -126,7 +126,7 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 
 - [X] T029 [US1] `server/src/main/java/chiikawa/server/room/Room.java`의 `join(이미 입장 여부, version, nickname)`을 data-model.md 검사 순서 1~7대로 구현한다. 통과하면 목록 맨 뒤에 추가하고 `joinOrder`를 부여, 결과는 본인에게 `WELCOME nickname=<정리된 닉네임>`, 모두에게 `ROOM_STATE` (T027 통과) [@ts]
 - [X] T030 [US1] `server/src/main/java/chiikawa/server/room/Room.java`의 `leave(nickname)`을 구현한다: 목록에서 빼고(캐릭터·준비도 함께 사라짐) 남은 사람 `joinOrder`를 1부터 다시 매김, 방이 비면 `phase = WAITING`, 결과는 모두에게 `ROOM_STATE` [@ts]
-- [ ] T031 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `HELLO` 성공 시 세션에 닉네임을 설정하고 입장 세션 목록에 넣고, `LEAVE`와 끊김 시 `Room.leave`를 부른 뒤 세션을 목록에서 빼고 연결을 닫도록 연결한다. 입장 전 세션의 끊김은 방 상태를 바꾸지 않는다 [@ts]
+- [X] T031 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `HELLO` 성공 시 세션에 닉네임을 설정하고 입장 세션 목록에 넣고, `LEAVE`와 끊김 시 `Room.leave`를 부른 뒤 세션을 목록에서 빼고 연결을 닫도록 연결한다. 입장 전 세션의 끊김은 방 상태를 바꾸지 않는다 [@ts]
 - [ ] T032 [US1] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 접속 흐름을 만든다: 닉네임 입력 → `HELLO` 전송 → `WELCOME`이면 입장 완료, `NICKNAME_INVALID`/`NICKNAME_TAKEN`이면 안내를 보여주고 닉네임을 다시 입력, 연결을 닫는 거절이면 안내 후 종료. `ROOM_STATE`를 받을 때마다 참가자 목록을 `P1 태식 [우사기] 준비완료` 형태로 다시 출력. `leave` 명령, `help` 명령. 서버 연결이 끊기면 "서버와 연결이 끊겼습니다" 출력 후 종료 [@mj]
 - [ ] T033 [US1] `client/src/main/java/chiikawa/client/ClientMain.java`를 만든다: 인자 `<주소> <포트>`(없으면 `localhost`, `5000`), 접속 실패 시 "서버에 연결할 수 없습니다" 출력 후 다시 시도할지 묻기, 성공하면 `ConsoleClient` 시작 (T026, T032에 의존) [@mj]
 
@@ -148,7 +148,7 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 ### 구현
 
 - [X] T036 [US2] `server/src/main/java/chiikawa/server/room/Room.java`의 `select(nickname, characterName)`을 검사 순서 1~6대로 구현한다. 성공하면 모두에게 `ROOM_STATE` (T034 통과) [@ts]
-- [ ] T037 [US2] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `SELECT`를 `Room.select`로 연결한다. 입장 전 세션의 요청은 `NOT_JOINED`로 거절한다 (T035 통과) [@ts]
+- [X] T037 [US2] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `SELECT`를 `Room.select`로 연결한다. 입장 전 세션의 요청은 `NOT_JOINED`로 거절한다 (T035 통과) [@ts]
 - [ ] T038 [US2] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 `select <chiikawa|hachiware|usagi>` 명령을 추가한다. 참가자 목록 아래에 캐릭터별 상태(`치이카와 (방어 · 회복) - 선택 가능` / `- 태식 선택`)를 출력하고, 거절을 받으면 서버가 보낸 `message`를 그대로 보여준다 [@mj]
 
 **Checkpoint**: T034·T035 통과, quickstart.md 시나리오 A의 2번과 B의 1번 확인
@@ -170,7 +170,7 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 
 - [X] T041 [US3] `server/src/main/java/chiikawa/server/room/Room.java`의 `ready(nickname)`, `unready(nickname)`을 검사 순서대로 구현한다 (T039 통과) [@ts]
 - [X] T042 [US3] `server/src/main/java/chiikawa/server/room/Room.java`에 게임 시작 검사(`phase == WAITING` 이고 플레이어 1명 이상이고 모두 `ready == true`)를 넣고, `join`·`select`·`ready`·`unready`·`leave` 성공 뒤마다 부르게 한다. 조건을 만족하면 `phase = IN_GAME`으로 바꾸고 방송 메시지에 `ROOM_STATE` 다음 `GAME_START players=<목록>`을 붙인다 [@ts]
-- [ ] T043 [US3] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `READY`, `UNREADY`를 연결한다 (T040 통과) [@ts]
+- [X] T043 [US3] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `READY`, `UNREADY`를 연결한다 (T040 통과) [@ts]
 - [ ] T044 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 `ready`, `unready` 명령을 추가하고, `GAME_START`를 받으면 "게임 시작!"과 `P1 태식 - 우사기` 형태의 참가자·캐릭터 목록을 출력한다. 게임 시작 후에는 로비 명령 대신 "다음 기능에서 전투가 시작됩니다" 안내를 보여준다 [@mj]
 
 **Checkpoint**: T039·T040 통과, quickstart.md 시나리오 A 전체, B의 2·3·6번, C의 1·2번, D 확인
