@@ -4,6 +4,7 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageCodec;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.Protocol;
+import chiikawa.common.protocol.UnknownCommandException;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -70,7 +71,7 @@ public final class ServerConnection implements AutoCloseable {
                 writer.flush();
             }
         } catch (IOException exception) {
-            close();
+            disconnect();
             throw exception;
         }
     }
@@ -79,12 +80,22 @@ public final class ServerConnection implements AutoCloseable {
         try {
             String line;
             while ((line = readBoundedLine(reader)) != null) {
-                messageListener.accept(codec.decode(line));
+                Message message;
+                try {
+                    message = codec.decode(line);
+                } catch (UnknownCommandException exception) {
+                    // 서버가 나중에 추가한 종류는 건너뛴다. 클라이언트를 먼저 업데이트하지 않아도 끊기지 않는다.
+                    continue;
+                }
+                messageListener.accept(message);
             }
-        } catch (IOException | RuntimeException exception) {
-            // EOF, 통신 실패, 잘못된 서버 메시지는 모두 연결 종료로 화면에 알린다.
+        } catch (IOException exception) {
+            // EOF나 통신 실패는 연결 종료로 화면에 알린다. 직접 닫은 경우에는 알리지 않는다.
+        } catch (RuntimeException exception) {
+            // 잘못된 서버 메시지나 화면 코드의 오류. 원인을 알 수 있게 남기고 연결을 끊는다.
+            System.err.println("서버 메시지 처리 중 오류로 연결을 끊습니다: " + exception);
         } finally {
-            close();
+            disconnect();
         }
     }
 
@@ -105,23 +116,35 @@ public final class ServerConnection implements AutoCloseable {
         return null;
     }
 
+    /** 직접 닫는다(예: leave). 끊김 리스너는 부르지 않는다. */
     @Override
     public void close() {
+        disconnectNotified.set(true);
+        closeSocket();
+    }
+
+    /** 서버 쪽 종료·통신 실패로 닫는다. 끊김 리스너는 처음 한 번만 부른다. */
+    private void disconnect() {
+        if (closeSocket() && disconnectNotified.compareAndSet(false, true)) {
+            disconnectListener.run();
+        }
+    }
+
+    /** 소켓을 닫는다. 연결된 적이 있으면 true. */
+    private boolean closeSocket() {
         Socket current;
         synchronized (this) {
             closed = true;
             current = socket;
         }
         if (current == null) {
-            return;
+            return false;
         }
         try {
             current.close();
         } catch (IOException ignored) {
-            // 연결 종료 시에도 알림은 반드시 한 번 전달한다.
+            // 이미 닫힌 소켓이어도 종료 처리는 계속한다.
         }
-        if (disconnectNotified.compareAndSet(false, true)) {
-            disconnectListener.run();
-        }
+        return true;
     }
 }
