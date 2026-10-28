@@ -1,0 +1,28 @@
+package chiikawa.common.protocol;
+
+/** 서버가 요청을 거절할 때 쓰는 코드와 기본 안내 문구. 클라이언트는 코드로 판단하고 문구는 보여주기만 한다. */
+public enum RejectCode {
+    BAD_FORMAT("메시지 형식이 올바르지 않습니다"),
+    UNKNOWN_COMMAND("알 수 없는 요청입니다"),
+    VERSION_MISMATCH("서버와 버전이 다릅니다"),
+    ALREADY_JOINED("이미 방에 들어와 있습니다"),
+    NICKNAME_INVALID("닉네임은 1~12자의 한글·영문·숫자·_만 쓸 수 있습니다"),
+    NICKNAME_TAKEN("이미 사용 중인 닉네임입니다"),
+    ROOM_FULL("방이 가득 찼습니다"),
+    GAME_IN_PROGRESS("게임이 진행 중입니다"),
+    NOT_JOINED("먼저 방에 들어와야 합니다"),
+    CHARACTER_INVALID("없는 캐릭터입니다"),
+    CHARACTER_TAKEN("이미 선택된 캐릭터입니다"),
+    ALREADY_READY("준비를 취소한 뒤 캐릭터를 바꿀 수 있습니다"),
+    NO_CHARACTER("캐릭터를 먼저 선택하세요");
+
+    private final String defaultMessage;
+
+    RejectCode(String defaultMessage) {
+        this.defaultMessage = defaultMessage;
+    }
+
+    public String defaultMessage() {
+        return defaultMessage;
+    }
+}

@@ -1,0 +1,28 @@
+package chiikawa.common.protocol;
+
+/** 메시지 종류. 한 줄의 맨 앞 단어이다. */
+public enum MessageType {
+    // 클라이언트 → 서버
+    HELLO(true),
+    SELECT(true),
+    READY(true),
+    UNREADY(true),
+    LEAVE(true),
+
+    // 서버 → 클라이언트
+    WELCOME(false),
+    ROOM_STATE(false),
+    GAME_START(false),
+    REJECT(false);
+
+    private final boolean fromClient;
+
+    MessageType(boolean fromClient) {
+        this.fromClient = fromClient;
+    }
+
+    /** 클라이언트가 서버에 보내는 종류인지. */
+    public boolean isFromClient() {
+        return fromClient;
+    }
+}
