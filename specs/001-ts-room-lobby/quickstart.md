@@ -38,7 +38,7 @@
 
 ### 시나리오 A — 3인 정상 진행 (SC-004)
 
-1. 터미널 3개에서 각각 닉네임 `ts`, `mj`, `guest`로 접속
+1. 터미널 3개에서 각각 닉네임 `ts`, `jy`, `guest`로 접속
    → 세 화면 모두 참가자 3명이 보인다
 2. 각자 `select usagi`, `select chiikawa`, `select hachiware`
    → 세 화면 모두 캐릭터가 반영된다(1초 안, SC-002)

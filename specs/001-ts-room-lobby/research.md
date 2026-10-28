@@ -12,7 +12,7 @@
 ## 2. 빌드 도구
 
 - **결정**: Gradle + Gradle Wrapper(`gradlew`), 모듈 3개(`common`, `server`, `client`)
-- **이유**: 래퍼를 저장소에 넣으면 ts·mj 컴퓨터에 Gradle을 따로 설치하지 않아도 같은 버전으로 빌드된다.
+- **이유**: 래퍼를 저장소에 넣으면 ts·jy 컴퓨터에 Gradle을 따로 설치하지 않아도 같은 버전으로 빌드된다.
   다음 기능에서 JavaFX를 붙일 때도 공식 Gradle 플러그인이 있어 쉽다.
 - **검토한 다른 방법**:
   - Maven — 가능하지만 여러 모듈 설정이 Gradle보다 길다.

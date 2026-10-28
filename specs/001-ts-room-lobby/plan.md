@@ -4,7 +4,9 @@
 
 **Input**: Feature specification from `specs/001-ts-room-lobby/spec.md`
 
-**담당자**: ts (유태식)
+**설계 담당자**: ts (유태식)
+
+**구현 분담**: ts (유태식) — 서버 / jy (맹지용) — 메시지 변환·클라이언트·통합 시험. 세부 담당은 tasks.md를 따른다.
 
 ## Summary
 
@@ -30,7 +32,7 @@
 
 **Testing**: JUnit 5 — `Room`·`MessageCodec` 단위 시험, 실제 소켓을 쓰는 서버 통합 시험
 
-**Target Platform**: Windows 10/11 (ts·mj 개발 환경), 같은 컴퓨터 또는 같은 네트워크(실습실)
+**Target Platform**: Windows 10/11 (ts·jy 개발 환경), 같은 컴퓨터 또는 같은 네트워크(실습실)
 
 **Project Type**: 데스크톱 클라이언트–서버 게임 (Gradle 멀티 모듈: `common`, `server`, `client`)
 
@@ -53,7 +55,7 @@
 | V. 동시성 안전 | ✅ 통과 | 단일 게임 스레드 + `BlockingQueue`. 클라이언트별 쓰기 스레드로 느린 클라이언트가 전체를 막지 않는다 |
 | VI. 우선순위 순서대로 단계 개발 | ✅ 통과 | 개발 순서 1단계. 하트비트·재접속 복구·JavaFX 화면은 필요해질 때로 미룬다 |
 | 추가 제약: 화면과 로직 분리 | ✅ 통과 | 클라이언트 통신(`ServerConnection`)과 화면(콘솔, 나중에 JavaFX) 분리 |
-| 협업 규칙 | ✅ 통과 | 기능 이름 `001-ts-...`, 통신 규약 변경 시 ts·mj 확인 |
+| 협업 규칙 | ✅ 통과 | 기능 이름 `001-ts-...`, 통신 규약 변경 시 ts·jy 확인 |
 
 **설계 후 다시 확인 (Phase 1 이후)**: 위 판단은 data-model.md, contracts/protocol.md 작성 후에도 그대로다. 위반 없음.
 
