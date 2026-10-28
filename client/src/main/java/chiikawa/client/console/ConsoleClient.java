@@ -1,0 +1,187 @@
+package chiikawa.client.console;
+
+import chiikawa.client.RoomView;
+import chiikawa.client.ServerConnection;
+import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.PlayerEntry;
+import chiikawa.common.protocol.Protocol;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.Reader;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+/** 키보드와 서버 알림을 한 화면 스레드에서 처리하는 확인용 콘솔. */
+public final class ConsoleClient {
+    private sealed interface Event {}
+    private record Input(String line) implements Event {}
+    private record Received(Message message) implements Event {}
+    private record Disconnected() implements Event {}
+    private enum Stage { NICKNAME, WAITING, JOINED, RETRY }
+
+    private final BufferedReader input;
+    private final PrintWriter output;
+    private final LinkedBlockingQueue<Event> events = new LinkedBlockingQueue<>();
+    private final Deque<Event> pendingInput = new ArrayDeque<>();
+    private final RoomView view = new RoomView();
+    private ServerConnection connection;
+    private Stage stage;
+    private volatile boolean running;
+
+    public ConsoleClient(Reader input, PrintWriter output) {
+        this.input = input instanceof BufferedReader buffered ? buffered : new BufferedReader(input);
+        this.output = output;
+    }
+
+    public void run(String host, int port) throws InterruptedException {
+        running = true;
+        Thread keyboard = new Thread(this::readKeyboard, "console-keyboard");
+        keyboard.setDaemon(true);
+        keyboard.start();
+        try {
+            connect(host, port);
+            while (running) {
+                Event event;
+                if (stage != Stage.WAITING && !pendingInput.isEmpty()) {
+                    event = pendingInput.removeFirst();
+                } else if (stage == Stage.WAITING) {
+                    event = events.poll(2, TimeUnit.SECONDS);
+                    if (event == null) {
+                        output.println("서버 응답을 기다리는 시간이 초과되었습니다");
+                        break;
+                    }
+                } else {
+                    event = events.take();
+                }
+                if (event instanceof Input line) {
+                    if (stage == Stage.WAITING) {
+                        pendingInput.addLast(line);
+                    } else {
+                        handleInput(line.line(), host, port);
+                    }
+                } else if (event instanceof Received received) {
+                    handleMessage(received.message());
+                } else {
+                    output.println("서버와 연결이 끊겼습니다");
+                    running = false;
+                }
+            }
+        } catch (IOException exception) {
+            output.println("서버와 연결이 끊겼습니다");
+        } finally {
+            running = false;
+            if (connection != null) { connection.close(); }
+            keyboard.interrupt();
+            output.flush();
+        }
+    }
+
+    private void connect(String host, int port) {
+        connection = new ServerConnection();
+        connection.setMessageListener(message -> events.add(new Received(message)));
+        connection.setDisconnectListener(() -> events.add(new Disconnected()));
+        try {
+            connection.connect(host, port);
+            stage = Stage.NICKNAME;
+            promptNickname();
+        } catch (IOException | IllegalArgumentException exception) {
+            connection.close();
+            stage = Stage.RETRY;
+            output.println("서버에 연결할 수 없습니다");
+            output.println("다시 시도하시겠습니까? (y/n)");
+        }
+    }
+
+    private void readKeyboard() {
+        try {
+            while (running) {
+                String line = input.readLine();
+                if (!running) { return; }
+                events.add(new Input(line));
+                if (line == null) { return; }
+            }
+        } catch (IOException exception) {
+            if (running) { events.add(new Input(null)); }
+        }
+    }
+
+    private void handleInput(String line, String host, int port) throws IOException {
+        if (line == null) {
+            if (stage == Stage.JOINED) { connection.send(Message.leave()); }
+            running = false;
+            return;
+        }
+        if (stage == Stage.RETRY) {
+            if (line.trim().equalsIgnoreCase("y")) { connect(host, port); }
+            else { running = false; }
+        } else if (stage == Stage.NICKNAME) {
+            var nickname = Protocol.normalizeNickname(line);
+            if (nickname.isEmpty()) {
+                output.println("닉네임은 1~12자의 한글·영문·숫자·_만 쓸 수 있습니다");
+                promptNickname();
+            } else {
+                stage = Stage.WAITING;
+                connection.send(Message.hello(nickname.get()));
+            }
+        } else {
+            switch (line.trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "leave" -> {
+                    connection.send(Message.leave());
+                    running = false;
+                    output.println("방에서 나갔습니다");
+                }
+                case "help" -> output.println("명령: help (도움말), leave (나가기)");
+                default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
+            }
+        }
+    }
+
+    private void handleMessage(Message message) {
+        switch (message.type()) {
+            case WELCOME -> {
+                view.accept(message);
+                output.println("입장 완료: " + view.nickname());
+                // WELCOME 다음의 전체 상태를 받은 뒤 대기 중인 키보드 입력을 처리한다.
+            }
+            case ROOM_STATE -> {
+                view.accept(message);
+                stage = Stage.JOINED;
+                output.println("참가자 목록 (" + view.players().size() + "/3)");
+                int order = 1;
+                for (PlayerEntry player : view.players()) {
+                    String character = player.character() == null ? "미선택" : player.character().displayName();
+                    output.println("P" + order++ + " " + player.nickname() + " [" + character + "] "
+                            + (player.ready() ? "준비완료" : "준비안됨"));
+                }
+                output.println("명령 안내: help / leave");
+            }
+            case REJECT -> {
+                output.println(message.field(Message.MESSAGE).orElse("요청이 거절되었습니다"));
+                String code = message.field(Message.CODE).orElse("");
+                if (message.field(Message.REQUEST).orElse("").equals("HELLO")) {
+                    switch (code) {
+                        case "NICKNAME_INVALID", "NICKNAME_TAKEN" -> {
+                            stage = Stage.NICKNAME;
+                            promptNickname();
+                        }
+                        case "ROOM_FULL", "GAME_IN_PROGRESS", "VERSION_MISMATCH" -> running = false;
+                        default -> {
+                            stage = Stage.NICKNAME;
+                            promptNickname();
+                        }
+                    }
+                }
+            }
+            default -> { /* 다음 사용자 이야기에서 선택·준비·시작 화면을 확장한다. */ }
+        }
+        output.flush();
+    }
+
+    private void promptNickname() {
+        output.println("닉네임을 입력하세요 (1~12자)");
+        output.flush();
+    }
+}
