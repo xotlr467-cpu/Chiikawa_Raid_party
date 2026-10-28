@@ -63,13 +63,33 @@
 | mj | 맹지용 |
 
 - **기능 이름:** `/speckit-specify`로 기능을 만들 때 이름 앞에 담당자 약어를 붙인다.
-  - 예: `ts-room-lobby` → 폴더 `specs/001-ts-room-lobby/`, 작업 가지 `001-ts-room-lobby`
+  - 예: `ts-room-lobby` → 명세 폴더 `specs/001-ts-room-lobby/`
   - 번호는 두 사람이 함께 이어서 쓴다.
+- **작업 가지 이름:** `feature/<약어>-<작업 이름>` 형식으로 만든다. 명세 폴더 이름과 달라도 된다.
+  - 예: `feature/ts-room-lobby`, `feature/mj-turn-manager`
+- **커밋 메시지:** `<종류>: <내용>` 형식으로 쓴다.
+  - `feat`: 기능 추가 / `fix`: 버그 수정 / `docs`: 문서(명세·설계 포함) / `test`: 시험 코드
+  - `refactor`: 동작은 같고 구조만 바꿈 / `chore`: 설정·빌드 등 기타
+  - 예: `feat: 캐릭터 중복 선택 거절 추가`
 - **커밋 작성자:** 각자 자기 컴퓨터에서 `git config user.name`과 `user.email`을 본인 것으로 설정한다.
 - **할 일 담당:** `tasks.md`의 각 할 일에 `[@ts]` 또는 `[@mj]`를 붙여 담당자를 표시한다.
   두 사람이 함께 하는 일은 `[@ts @mj]`로 표시한다.
-- **합치기:** 기능 작업은 각자의 작업 가지에서 하고, GitHub 검토 요청(PR)으로 `main`에 합친다.
-  `main`에 바로 올리는 것은 Spec Kit 설정이나 문서 수정처럼 작은 변경만 허용한다.
+- **작업 순서:** 모든 변경은 아래 순서로 PR을 거쳐 `main`에 합친다. `main`에 바로 올리지 않는다.
+
+  ```text
+  git pull origin main                  # 1. 최신 main 받기
+  git checkout -b feature/<약어>-<이름>  # 2. 작업 가지 만들기
+  (수정)
+  git add .
+  git commit -m "<종류>: <내용>"         # 3. 커밋
+  git pull origin main                  # 4. 올리기 전에 main 변경 합치기 (충돌은 여기서 해결)
+  git push -u origin feature/<약어>-<이름>
+  (GitHub에서 PR 만들기 → 상대방 검토·승인 → 합치기)
+  git checkout main                     # 5. 합친 뒤 정리
+  git pull origin main
+  git branch -d feature/<약어>-<이름>
+  ```
+
 - **검토:** 상대방이 만든 검토 요청은 다른 한 명이 확인한 뒤 합친다.
   메시지 형식(원칙 II)을 바꾸는 변경은 반드시 두 사람 모두 확인한다.
 
@@ -83,4 +103,4 @@
   - PATCH: 문구 정리, 오타 수정
 - 검토 요청(PR)을 확인할 때는 이 문서의 원칙을 지켰는지도 함께 확인한다.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-28 | **Last Amended**: 2026-10-28
+**Version**: 1.1.0 | **Ratified**: 2026-10-28 | **Last Amended**: 2026-10-28
