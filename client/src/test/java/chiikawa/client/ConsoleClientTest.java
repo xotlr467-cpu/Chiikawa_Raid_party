@@ -11,6 +11,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.LinkedBlockingQueue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import static org.junit.jupiter.api.Assertions.*;
@@ -110,5 +111,73 @@ class ConsoleClientTest {
         StringWriter output = new StringWriter();
         ClientMain.run(new String[]{"localhost", "abc"}, new StringReader(""), new PrintWriter(output, true));
         assertTrue(output.toString().contains("포트"));
+    }
+
+    @Test void selectionIsSentAsRequestAndOnlyServerSnapshotsChangeDisplay() throws Exception {
+        try (var input = new java.io.PipedReader(); var keyboard = new java.io.PipedWriter(input);
+             ServerSocket server = new ServerSocket(0); var executor = Executors.newSingleThreadExecutor()) {
+            LinkedBlockingQueue<String> screen = new LinkedBlockingQueue<>();
+            java.io.Writer output = new java.io.Writer() {
+                private final StringBuilder line = new StringBuilder();
+                @Override public void write(char[] chars, int offset, int length) {
+                    for (int i = offset; i < offset + length; i++) {
+                        if (chars[i] == '\n') { screen.add(line.toString().replace("\r", "")); line.setLength(0); }
+                        else { line.append(chars[i]); }
+                    }
+                }
+                @Override public void flush() {}
+                @Override public void close() {}
+            };
+            var client = executor.submit(() -> {
+                new ConsoleClient(input, new PrintWriter(output, true)).run("localhost", server.getLocalPort());
+                return null;
+            });
+            server.setSoTimeout(2000);
+            try (Socket socket = server.accept()) {
+                socket.setSoTimeout(2000);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                PrintWriter writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+                keyboard.write("jy\n"); keyboard.flush();
+                assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+                writer.println("WELCOME nickname=jy");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:-:WAIT");
+                awaitLine(screen, "치이카와 (방어 · 회복) - ts 선택");
+                awaitLine(screen, "우사기 (공격 · 연타) - 선택 가능");
+                awaitLine(screen, "명령 안내:");
+                keyboard.write("select\nselect unknown\nselect usagi extra\nhelp\nselect UsAgI\n"); keyboard.flush();
+                assertEquals("SELECT character=USAGI", reader.readLine());
+                awaitLine(screen, "사용법: select <chiikawa|hachiware|usagi>");
+                awaitLine(screen, "사용법: select <chiikawa|hachiware|usagi>");
+                awaitLine(screen, "사용법: select <chiikawa|hachiware|usagi>");
+                awaitLine(screen, "select <chiikawa|hachiware|usagi>");
+                // 요청을 보냈다는 이유만으로 선택 상태를 미리 그리지 않는다.
+                assertNull(screen.poll());
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:USAGI:WAIT");
+                awaitLine(screen, "P2 jy [우사기] 준비안됨");
+                awaitLine(screen, "우사기 (공격 · 연타) - jy 선택");
+                keyboard.write("select chiikawa\n"); keyboard.flush();
+                assertEquals("SELECT character=CHIIKAWA", reader.readLine());
+                writer.println("REJECT request=SELECT|code=CHARACTER_TAKEN|message=태식이 먼저 선택했습니다");
+                awaitLine(screen, "태식이 먼저 선택했습니다");
+                keyboard.write("select hachiware\n"); keyboard.flush();
+                assertEquals("SELECT character=HACHIWARE", reader.readLine());
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT");
+                awaitLine(screen, "하치와레 (균형 · 강화) - jy 선택");
+                awaitLine(screen, "우사기 (공격 · 연타) - 선택 가능");
+                keyboard.write("leave\n"); keyboard.flush();
+                assertEquals("LEAVE", reader.readLine());
+            }
+            client.get(2, TimeUnit.SECONDS);
+        }
+    }
+
+    private static void awaitLine(LinkedBlockingQueue<String> screen, String text) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (System.nanoTime() < deadline) {
+            String line = screen.poll(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+            if (line == null) { break; }
+            if (line.contains(text)) { return; }
+        }
+        fail("화면에 표시되지 않았습니다: " + text);
     }
 }

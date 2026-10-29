@@ -10,6 +10,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.RepeatedTest;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.MessageCodec;
+import chiikawa.common.protocol.PlayerEntry;
+import chiikawa.common.model.Character;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** 통신 규약의 입장 시나리오를 실제 서버와 소켓으로 검증한다(T028). */
@@ -97,5 +105,61 @@ class GameServerIntegrationTest {
         String state = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT";
         assertEquals(state, a.read());
         assertEquals(state, b.read());
+    }
+
+    @RepeatedTest(20)
+    void concurrentSelectionHasExactlyOneWinnerAndIdenticalSnapshots() throws Exception {
+        Peer a = join("ts"); a.read();
+        Peer b = join("jy"); b.read(); a.read();
+        Peer c = join("guest"); c.read(); a.read(); b.read();
+        List<Peer> contenders = List.of(a, b, c);
+        CountDownLatch ready = new CountDownLatch(3);
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(3)) {
+            var sends = contenders.stream().map(peer -> executor.submit(() -> {
+                ready.countDown();
+                assertTrue(start.await(2, TimeUnit.SECONDS));
+                peer.send("SELECT character=USAGI");
+                return null;
+            })).toList();
+            try {
+                assertTrue(ready.await(2, TimeUnit.SECONDS));
+            } finally {
+                start.countDown();
+            }
+            for (var send : sends) { send.get(2, TimeUnit.SECONDS); }
+        }
+        MessageCodec codec = new MessageCodec();
+        List<String> snapshots = new ArrayList<>();
+        int rejected = 0;
+        String winner = null;
+        for (int i = 0; i < contenders.size(); i++) {
+            Peer peer = contenders.get(i);
+            Message first = codec.decode(peer.read());
+            Message snapshot;
+            if (first.type() == chiikawa.common.protocol.MessageType.REJECT) {
+                rejected++;
+                assertEquals("CHARACTER_TAKEN", first.field(Message.CODE).orElseThrow());
+                snapshot = codec.decode(peer.read());
+            } else {
+                snapshot = first;
+                List<PlayerEntry> entries = PlayerEntry.decodeList(snapshot.field(Message.PLAYERS).orElseThrow());
+                if (entries.get(i).character() == Character.USAGI) { winner = entries.get(i).nickname(); }
+                else {
+                    Message rejection = codec.decode(peer.read());
+                    assertEquals(chiikawa.common.protocol.MessageType.REJECT, rejection.type());
+                    assertEquals("CHARACTER_TAKEN", rejection.field(Message.CODE).orElseThrow());
+                    rejected++;
+                }
+            }
+            assertEquals(chiikawa.common.protocol.MessageType.ROOM_STATE, snapshot.type());
+            List<PlayerEntry> entries = PlayerEntry.decodeList(snapshot.field(Message.PLAYERS).orElseThrow());
+            assertEquals(1, entries.stream().filter(player -> player.character() == Character.USAGI).count());
+            snapshots.add(codec.encode(snapshot));
+        }
+        assertEquals(2, rejected);
+        assertNotNull(winner);
+        assertEquals(snapshots.get(0), snapshots.get(1));
+        assertEquals(snapshots.get(0), snapshots.get(2));
     }
 }
