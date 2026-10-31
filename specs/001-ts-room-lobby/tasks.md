@@ -143,13 +143,13 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 ### 시험 먼저
 
 - [X] T034 [P] [US2] `server/src/test/java/chiikawa/server/room/RoomTest.java`에 선택 시험을 추가한다 (data-model.md "캐릭터 선택 (`SELECT`)" 검사 순서를 그대로): 입장 전 `NOT_JOINED`, 게임 중 `GAME_IN_PROGRESS`, 없는 이름 `CHARACTER_INVALID`, 준비 완료 상태 `ALREADY_READY`, 남이 고른 캐릭터 `CHARACTER_TAKEN`, 다른 캐릭터로 바꾸면 이전 캐릭터가 다시 선택 가능, 같은 캐릭터 재선택은 변화 없이 성공, 이름 대소문자 무시(`usagi`) [@ts]
-- [ ] T035 [P] [US2] `server/src/test/java/chiikawa/server/GameServerIntegrationTest.java`에 동시 선택 시험을 추가한다 (SC-003): 3명 입장 후 세 소켓이 거의 동시에 `SELECT character=USAGI`를 보내는 것을 20번 반복(매번 새 서버 또는 선택 해제 후 반복)하고, 매번 성공 1명·`CHARACTER_TAKEN` 2명이며 마지막 `ROOM_STATE`에 우사기가 정확히 한 번만 있는지 확인한다. 동시에 보내기는 `CountDownLatch`로 맞춘다 [@jy]
+- [X] T035 [P] [US2] `server/src/test/java/chiikawa/server/GameServerIntegrationTest.java`에 동시 선택 시험을 추가한다 (SC-003): 3명 입장 후 세 소켓이 거의 동시에 `SELECT character=USAGI`를 보내는 것을 20번 반복(매번 새 서버 또는 선택 해제 후 반복)하고, 매번 성공 1명·`CHARACTER_TAKEN` 2명이며 마지막 `ROOM_STATE`에 우사기가 정확히 한 번만 있는지 확인한다. 동시에 보내기는 `CountDownLatch`로 맞춘다 [@jy]
 
 ### 구현
 
 - [X] T036 [US2] `server/src/main/java/chiikawa/server/room/Room.java`의 `select(nickname, characterName)`을 검사 순서 1~6대로 구현한다. 성공하면 모두에게 `ROOM_STATE` (T034 통과) [@ts]
 - [X] T037 [US2] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `SELECT`를 `Room.select`로 연결한다. 입장 전 세션의 요청은 `NOT_JOINED`로 거절한다 (T035 통과) [@ts]
-- [ ] T038 [US2] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 `select <chiikawa|hachiware|usagi>` 명령을 추가한다. 참가자 목록 아래에 캐릭터별 상태(`치이카와 (방어 · 회복) - 선택 가능` / `- 태식 선택`)를 출력하고, 거절을 받으면 서버가 보낸 `message`를 그대로 보여준다 [@jy]
+- [X] T038 [US2] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 `select <chiikawa|hachiware|usagi>` 명령을 추가한다. 참가자 목록 아래에 캐릭터별 상태(`치이카와 (방어 · 회복) - 선택 가능` / `- 태식 선택`)를 출력하고, 거절을 받으면 서버가 보낸 `message`를 그대로 보여준다 [@jy]
 
 **Checkpoint**: T034·T035 통과, quickstart.md 시나리오 A의 2번과 B의 1번 확인
 

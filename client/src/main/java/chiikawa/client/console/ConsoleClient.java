@@ -2,6 +2,7 @@ package chiikawa.client.console;
 
 import chiikawa.client.RoomView;
 import chiikawa.client.ServerConnection;
+import chiikawa.common.model.Character;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
@@ -127,13 +128,24 @@ public final class ConsoleClient {
                 connection.send(Message.hello(nickname.get()));
             }
         } else {
+            String[] command = line.trim().split("\\s+");
+            if (command[0].equalsIgnoreCase("select")) {
+                if (command.length != 2 || Character.fromName(command[1]).isEmpty()) {
+                    output.println("사용법: select <chiikawa|hachiware|usagi>");
+                } else {
+                    // 중복 선택 여부는 서버가 결정한다. 응답 전에는 화면 상태를 바꾸지 않는다.
+                    connection.send(Message.select(Character.fromName(command[1]).orElseThrow()));
+                }
+                return;
+            }
             switch (line.trim().toLowerCase(java.util.Locale.ROOT)) {
                 case "leave" -> {
                     connection.send(Message.leave());
                     running = false;
                     output.println("방에서 나갔습니다");
                 }
-                case "help" -> output.println("명령: help (도움말), leave (나가기)");
+                case "help" -> output.println("명령: select <chiikawa|hachiware|usagi> (캐릭터 선택), "
+                        + "help (도움말), leave (나가기)");
                 default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
             }
         }
@@ -156,7 +168,14 @@ public final class ConsoleClient {
                     output.println("P" + order++ + " " + player.nickname() + " [" + character + "] "
                             + (player.ready() ? "준비완료" : "준비안됨"));
                 }
-                output.println("명령 안내: help / leave");
+                for (Character character : Character.values()) {
+                    String selectedBy = view.players().stream()
+                            .filter(player -> player.character() == character)
+                            .map(PlayerEntry::nickname).findFirst().orElse(null);
+                    output.println(character.displayName() + " (" + character.role() + ") - "
+                            + (selectedBy == null ? "선택 가능" : selectedBy + " 선택"));
+                }
+                output.println("명령 안내: select <chiikawa|hachiware|usagi> / help / leave");
             }
             case REJECT -> {
                 output.println(message.field(Message.MESSAGE).orElse("요청이 거절되었습니다"));
