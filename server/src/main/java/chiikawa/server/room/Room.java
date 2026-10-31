@@ -17,8 +17,6 @@ import java.util.Optional;
  */
 public final class Room {
 
-    public static final int MAX_PLAYERS = 3;
-
     private RoomPhase phase = RoomPhase.WAITING;
     private final List<Player> players = new ArrayList<>();
 
@@ -64,7 +62,7 @@ public final class Room {
         if (phase == RoomPhase.IN_GAME) {
             return RoomResult.rejectAndClose(RejectCode.GAME_IN_PROGRESS);
         }
-        if (players.size() >= MAX_PLAYERS) {
+        if (players.size() >= Protocol.MAX_PLAYERS) {
             return RoomResult.rejectAndClose(RejectCode.ROOM_FULL);
         }
         String name = normalized.get();
