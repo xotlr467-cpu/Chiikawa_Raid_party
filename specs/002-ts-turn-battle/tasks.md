@@ -17,7 +17,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 **Organization**: 명세의 사용자 이야기(US1 턴 순서 → US2 카드 사용 → US3 몬스터·승패) 순서로 묶었다.
 
-**정한 것 (PR #13 "jy와 정할 것"의 ts 추천안)**
+**정한 것 (PR #13 "jy와 정할 것"의 ts 추천안, PR #14에서 확정)**
 
 - **전투 화면은 콘솔 먼저.** JavaFX 화면은 로비·전투를 함께 만드는 별도 기능으로 나눈다. 이번에는 `client`에 JavaFX를 넣지 않는다.
 - **분담은 001처럼**: ts는 서버(`server/battle` 패키지, 타이머, `GameLoop` 연결), jy는 공통 정의(`CardKind` 등)·메시지 변환(`MessageCodec`, `BattleEntries`)·클라이언트(`BattleView`, 콘솔 명령)·통합 시험을 맡는다.
@@ -111,7 +111,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 - [ ] T015 [P] `server/src/test/java/chiikawa/server/ScheduledTurnTimerTest.java`에 시험을 쓴다: 짧은 지연(예: 50ms)으로 예약하면 그 시간 뒤에 넘긴 작업이 `turnSeq`와 함께 한 번 불리는지, `cancel()` 뒤에는 불리지 않는지, `close()` 뒤 스레드가 정리되는지. 기다림은 최대 2초 [@ts]
 - [ ] T016 `server/src/main/java/chiikawa/server/TurnTimer.java`에 인터페이스 `schedule(long turnSeq, long delayMs)`, `cancel()`, `close()`를 만들고, 같은 패키지 시험용 `server/src/test/java/chiikawa/server/FakeTurnTimer.java`(예약 내용만 기억하고, 시험이 `fire()`로 바로 터뜨림)를 만든다 [@ts]
-- [ ] T017 `server/src/main/java/chiikawa/server/ScheduledTurnTimer.java`를 만든다: `ScheduledExecutorService` 스레드 하나, 터지면 생성자로 받은 `LongConsumer`(실제로는 `GameLoop.submitTimeout(turnSeq)`)만 부른다. 새로 예약하면 이전 예약은 취소. 상태는 만지지 않는다 (T016에 의존, T015 통과) [@ts]
+- [ ] T017 `server/src/main/java/chiikawa/server/ScheduledTurnTimer.java`를 만든다: `ScheduledExecutorService` 스레드 하나, 터지면 생성자로 받은 `LongConsumer`(실제로는 `GameLoop.submitTimeout(turnSeq)`)만 부른다. 서로 먼저 만들어야 하는 문제를 피하려고 `GameLoop`는 타이머 대신 "타이머 만드는 함수"(`Function<LongConsumer, TurnTimer>`)를 받아 자기 `submitTimeout`을 넘긴다. 새로 예약하면 이전 예약은 취소. 상태는 만지지 않는다 (T016에 의존, T015 통과) [@ts]
 
 ### 전투 기본 틀 (ts, 0단계가 합쳐진 뒤)
 
@@ -144,7 +144,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 - [ ] T026 [US1] `server/src/main/java/chiikawa/server/battle/Battle.java`의 `start()`, `endTurn(nickname)`을 data-model.md "상태 전이"와 "요청별 검사 순서" 1~3대로 구현한다: 몬스터 HP 인원별 45/80/110, 첫 행동 예고 `CLAW`, P1 차례 시작. 차례가 바뀔 때마다 `turnSeq += 1`, 쓰러진(`DOWN`/`LEFT`) 사람은 건너뜀, 마지막 플레이어 다음은 몬스터 차례(이 단계에서는 몬스터가 아무것도 하지 않고 바로 `round += 1`, US3에서 행동을 채운다). 손패·기력은 US2에서 채운다 (T024 통과) [@ts]
 - [ ] T027 [US1] `server/src/main/java/chiikawa/server/battle/Battle.java`의 `timeout(turnSeq)`를 구현한다: `turnSeq`가 지금과 다르거나 전투가 끝났으면 변화 없는 `Accepted`, 같으면 `endTurn`과 같은 처리에 `BATTLE_LOG actor=<닉네임>|action=TIMEOUT|effects=`를 앞에 붙인다 (T024 통과) [@ts]
-- [ ] T028 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`에 전투를 연결한다: `Room` 결과에 `GAME_START`가 있으면 같은 작업 안에서 방 플레이어로 `Battle`을 만들고 `start()` 결과를 보냄, `END_TURN`을 `Battle.endTurn`에 넘김(전투 전이면 `NOT_IN_BATTLE`), 결과 보내는 순서는 T020대로, `BATTLE_STATE`의 `timeLeftMs`는 플레이어 차례면 차례 시작 시각 기준 남은 밀리초(`System.nanoTime` 사용, 시작 때 60000), 몬스터 차례·끝났으면 0. 생성자에 `TurnTimer`와 `Random`을 받는 형태를 추가하고 기존 생성자는 `ScheduledTurnTimer`·시간 기반 `Random`을 쓴다 [@ts]
+- [ ] T028 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`에 전투를 연결한다: `Room` 결과에 `GAME_START`가 있으면 같은 작업 안에서 방 플레이어로 `Battle`을 만들고 `start()` 결과를 보냄, `END_TURN`을 `Battle.endTurn`에 넘김(전투 전이면 `NOT_IN_BATTLE`), 결과 보내는 순서는 T020대로, `BATTLE_STATE`의 `timeLeftMs`는 플레이어 차례면 차례 시작 시각 기준 남은 밀리초(`System.nanoTime` 사용, 시작 때 60000), 몬스터 차례·끝났으면 0. 생성자에 타이머 만드는 함수(`Function<LongConsumer, TurnTimer>`, T017)와 `Random`을 받는 형태를 추가하고 기존 생성자는 `ScheduledTurnTimer::new`·시간 기반 `Random`을 쓴다. 입장하지 않은 연결의 `PLAY`·`END_TURN`은 `NOT_JOINED` [@ts]
 - [ ] T029 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`에 시간 초과를 연결한다: `submitTimeout(long turnSeq)`(큐에 작업을 넣기만 함), 차례가 바뀌어 `turnSeq`가 달라질 때마다 플레이어 차례면 `TurnTimer.schedule(turnSeq, 60000)`, 전투가 끝나면 `cancel()`, `GameServer.stop()`에서 `close()`. `server/src/test/java/chiikawa/server/GameLoopBattleTest.java`에 가짜 연결 + `FakeTurnTimer`로 시험: 시간 초과 → 모두에게 `TIMEOUT` 기록과 다음 차례, 지난 턴 타이머는 무시 (T025 통과) [@ts]
 - [ ] T030 [US1] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 전투 화면을 만든다: `GAME_START` 뒤 "다음 기능에서 전투가 시작됩니다" 안내를 지우고, `BATTLE_STATE`를 받을 때마다 `라운드 1 | 차례: 태식 (남은 시간 52초)`, 몬스터 줄, 플레이어별 `P1 태식 [우사기] HP 30/30 보호막 0 기력 3 손패 5` 줄을 출력. 명령 `end`(턴 종료), `status`(상태 다시 보기, 남은 시간 다시 계산). 거절은 서버 `message`를 그대로 보여준다. `help`에 전투 명령 추가 (T023에 의존) [@jy]
 
@@ -168,7 +168,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 - [ ] T034 [US2] `server/src/main/java/chiikawa/server/battle/StartingDecks.java`(캐릭터별 10장, spec "시작 덱" 표 그대로)와 `CardPile.java`(덱·손패·버린 더미, `draw(n)`, 모자라면 버린 더미를 `Random`으로 섞어 덱으로, `discardHand()`, `discard(card)`)를 만든다. `Battle` 생성 때 모든 카드에 `c1`, `c2` … 번호를 붙인다 (T031 통과) [@ts]
 - [ ] T035 [US2] `server/src/main/java/chiikawa/server/battle/EffectResolver.java`를 만든다: data-model.md "EffectKind" 표대로 효과를 적힌 순서대로 적용하고, 일어난 변화를 `EffectEntry` 목록(`DAMAGE`는 실제로 깎인 HP, `BLOCKED`는 보호막이 막은 양, `SHIELD`, `HEAL`은 실제로 오른 HP, `BUFF`, `ENERGY`, `LOSE_HP`)으로 돌려준다. `DAMAGE`는 횟수만큼 (피해량 + 사용자 강화), 한 번마다 보호막 먼저, 대상 HP 0이면 남은 타격 버림. 공격 카드를 쓰면 사용자 강화 0 [@ts]
-- [ ] T036 [US2] `server/src/main/java/chiikawa/server/battle/Battle.java`에 카드 사용을 채운다: 차례 시작(`energy = 3`, `shield = 0`, 5장 뽑기), 차례 끝(손패 → 버린 더미, `buff`가 있으면 `buffTurnsLeft -= 1`, 0이면 `buff = 0`), `play(nickname, cardId, target)` 검사 순서 1~7, 통과하면 기력 차감 → `EffectResolver` → 카드를 버린 더미로 → 결과에 `BATTLE_LOG actor=<닉네임>|action=<카드 키>|effects=...`, 본인 `HAND`, 모두 `BATTLE_STATE`. 차례가 바뀌면 이전 사람에게 빈 `HAND`, 새 사람에게 새 손패. `GameLoop`에서 `PLAY`를 넘기고 `card`가 없으면 `BAD_FORMAT` (T032·T033 통과) [@ts]
+- [ ] T036 [US2] `server/src/main/java/chiikawa/server/battle/Battle.java`에 카드 사용을 채운다: 차례 시작(`energy = 3`, `shield = 0`, 5장 뽑기), 차례 끝(손패 → 버린 더미, `energy = 0`, `buff`가 있으면 `buffTurnsLeft -= 1`, 0이면 `buff = 0`), `play(nickname, cardId, target)` 검사 순서 1~7, 통과하면 기력 차감 → `EffectResolver` → 카드를 버린 더미로 → 결과에 `BATTLE_LOG actor=<닉네임>|action=<카드 키>|effects=...`, 본인 `HAND`, 모두 `BATTLE_STATE`. 차례가 바뀌면 이전 사람에게 빈 `HAND`, 새 사람에게 새 손패. `GameLoop`에서 `PLAY`를 넘기고 `card`가 없으면 `BAD_FORMAT` (T032·T033 통과) [@ts]
 - [ ] T037 [US2] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 카드 명령을 추가한다: `hand`(내 손패를 `c7 연타 (기력 1) - 피해 3 × 2번` 형태로, 이름·설명은 `CardKind`에서), `play <번호>`, `play <번호> <닉네임>`(아군 한 명 카드). `BATTLE_LOG`를 받으면 `태식: 연타 → 큰괴물 피해 3, 3`처럼 한 줄로 출력하고, 내 차례가 되면 손패를 자동으로 보여준다. 클라이언트는 기력·대상을 미리 검사하지 않고 서버 거절을 그대로 보여준다(원칙 I) [@jy]
 
 **Checkpoint**: T031~T033 통과, quickstart.md 시나리오 A의 1~3번, B의 4번, C의 1~3번 확인
@@ -183,15 +183,15 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 ### 시험 먼저
 
-- [ ] T038 [P] [US3] `server/src/test/java/chiikawa/server/battle/BattleTest.java`에 몬스터·승패 시험을 추가한다 (고정 시드): 행동 순서 `CLAW` → `SWEEP` → `HUNKER` → `CLAW`, 예고(`intent`)대로 행동, `CLAW`는 살아 있는 사람 중 한 명에게 (8 + 몬스터 강화), `SWEEP`은 살아 있는 사람 모두에게 (5 + 몬스터 강화), `HUNKER`는 몬스터 보호막 10·강화 3, 몬스터 강화는 다음 공격 행동 한 번에 쓰이고 0, 몬스터 보호막은 몬스터 차례 시작 때 0, HP 0이 된 사람은 `DOWN`·차례 건너뜀·`CLAW` 대상 아님·아군 카드 대상이면 `TARGET_INVALID`, 여러 번 피해 도중 몬스터 HP 0 → 남은 타격 버리고 즉시 `VICTORY`, `우라!`로 자기 HP 0 → 쓰러지고 바로 다음 차례, `SWEEP`으로 모두 쓰러짐 → `DEFEAT`, 끝난 뒤 `PLAY`·`END_TURN` → `BATTLE_OVER`, 결과 메시지 끝에 `BATTLE_END`, `leave(nickname)` → `LEFT`와 `BATTLE_LOG action=LEFT`, 그 사람 차례였으면 바로 다음 차례, 마지막 한 명이 나가면 `DEFEAT` [@ts]
-- [ ] T039 [P] [US3] `server/src/test/java/chiikawa/server/BattleIntegrationTest.java`에 승패·끊김 시험을 추가한다: 1인으로 `END_TURN`만 반복 → 결국 `BATTLE_END result=DEFEAT`를 받고 이후 `END_TURN`은 `BATTLE_OVER`, 3인 전투 중 P2 차례에 P2 소켓을 강제로 닫음 → 남은 두 소켓이 `action=LEFT` 기록과 P3 차례를 받고 이후 P2 차례는 건너뜀, 이것을 10번 반복해 매번 남은 사람이 전투를 끝까지 진행(SC-009). 응답 대기는 최대 2초 [@jy]
+- [ ] T038 [P] [US3] `server/src/test/java/chiikawa/server/battle/BattleTest.java`에 몬스터·승패 시험을 추가한다 (고정 시드): 행동 순서 `CLAW` → `SWEEP` → `HUNKER` → `CLAW`, 예고(`intent`)대로 행동, `CLAW`는 살아 있는 사람 중 한 명에게 (8 + 몬스터 강화), `SWEEP`은 살아 있는 사람 모두에게 (5 + 몬스터 강화), `HUNKER`는 몬스터 보호막 10·강화 3, 몬스터 강화는 다음 공격 행동 한 번에 쓰이고 0, 몬스터 보호막은 몬스터 차례 시작 때 0, HP 0이 된 사람은 `DOWN`·차례 건너뜀·`CLAW` 대상 아님·아군 카드 대상이면 `TARGET_INVALID`, 여러 번 피해 도중 몬스터 HP 0 → 남은 타격 버리고 즉시 `VICTORY`, `우라!`로 자기 HP 0 → 쓰러지고 바로 다음 차례, `SWEEP`으로 모두 쓰러짐 → `DEFEAT`, 끝난 뒤 `PLAY`·`END_TURN` → `BATTLE_OVER`, 결과 메시지 끝에 `BATTLE_END`, `leave(nickname)` → `LEFT`와 `BATTLE_LOG action=LEFT`, 그 사람 차례였으면 바로 다음 차례, 마지막 한 명이 나가면 `DEFEAT`. 전투 한 판 끝까지(SC-001): 고정 시드 5개 × 1·2·3명으로, 차례마다 손패의 공격 카드를 기력이 허락하는 만큼 쓰고 `endTurn`하는 단순한 플레이로 200라운드 안에 `VICTORY` 또는 `DEFEAT`가 나는지 [@ts]
+- [ ] T039 [P] [US3] `server/src/test/java/chiikawa/server/BattleIntegrationTest.java`에 승패·끊김 시험을 추가한다: 1인으로 `END_TURN`만 반복 → 결국 `BATTLE_END result=DEFEAT`를 받고 이후 `PLAY`·`END_TURN`을 20번 보내도 매번 `BATTLE_OVER`이고 상태가 바뀌지 않음(SC-003), 3인 전투 중 P2 차례에 P2 소켓을 강제로 닫음 → 남은 두 소켓이 `action=LEFT` 기록과 P3 차례를 받고 이후 P2 차례는 건너뜀, 이것을 10번 반복해 매번 남은 사람이 전투를 끝까지 진행(SC-009). 응답 대기는 최대 2초 [@jy]
 
 ### 구현
 
 - [ ] T040 [US3] `server/src/main/java/chiikawa/server/battle/Monster.java`와 `Battle.java`에 몬스터 차례를 채운다: 차례 시작 때 보호막 0, `intent`대로 행동(`CLAW` 대상은 살아 있는 사람 중 `Random`), 결과에 `BATTLE_LOG actor=@MONSTER|action=<행동 키>|effects=...`, `patternIndex` 다음으로, 새 `intent` 예고, `round += 1`, 다음 살아 있는 P 차례 (T038 통과) [@ts]
 - [ ] T041 [US3] `server/src/main/java/chiikawa/server/battle/Battle.java`에 쓰러짐·승패 검사를 넣는다: 효과·몬스터 행동 뒤마다 HP 0인 사람을 `DOWN`으로 바꾸고 `BATTLE_LOG actor=<닉네임>|action=DOWN|effects=`, 몬스터 HP 0 → `VICTORY`, 살아 있는 사람 0 → `DEFEAT`, 끝나면 `turn` 빈 값·`timeLeftMs=0`·`BATTLE_END result=...`, 이후 모든 요청 `BATTLE_OVER`. 카드를 쓴 사람이 쓰러졌으면 바로 다음 차례 (T038 통과) [@ts]
 - [ ] T042 [US3] `server/src/main/java/chiikawa/server/battle/Battle.java`의 `leave(nickname)`을 구현한다: 그 사람을 `LEFT`로, `BATTLE_LOG action=LEFT`, 그 사람 차례였으면 다음 차례로, 승패 검사 (T038 통과) [@ts]
-- [ ] T043 [US3] `server/src/main/java/chiikawa/server/GameLoop.java`에서 전투 중 끊김·`LEAVE` 때 `Room.leave`와 함께 `Battle.leave`를 부르고 결과를 남은 사람에게 보낸다. 전투가 끝나면 타이머 `cancel()`. 모두 나가 방이 처음 상태로 돌아가면 `Battle`도 버린다 (T039 통과) [@ts]
+- [ ] T043 [US3] `server/src/main/java/chiikawa/server/GameLoop.java`에서 전투 중 끊김·`LEAVE` 때 `Room.leave`와 함께 `Battle.leave`를 부르고 결과를 남은 사람에게 보낸다. 순서는 `ROOM_STATE`(001) 먼저, 그다음 전투 메시지(contracts "보내는 순서"). 전투가 끝나면 타이머 `cancel()`. 모두 나가 방이 처음 상태로 돌아가면 `Battle`도 버린다 (T039 통과) [@ts]
 - [ ] T044 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 몬스터 예고와 결과 화면을 추가한다: 몬스터 줄에 `큰괴물 HP 80/80 보호막 0 | 다음 행동: 할퀴기 (한 명에게 피해 8)`(이름·설명은 `MonsterAction`에서), 쓰러진 사람은 `쓰러짐`, 끊긴 사람은 `연결 끊김(쓰러짐)`으로 표시, `BATTLE_END`를 받으면 "승리!" 또는 "패배…"와 마지막 상태를 출력하고 전투 명령 대신 `leave`만 안내 [@jy]
 
 **Checkpoint**: T038·T039 통과, quickstart.md 시나리오 A 전체, B의 5번, C의 4번, E 확인

@@ -9,6 +9,7 @@ public final class Protocol {
     public static final int VERSION = 1;
     public static final int DEFAULT_PORT = 5000;
     public static final int MAX_LINE_BYTES = 1024;
+    public static final int MAX_PLAYERS = 3;
     public static final int MAX_NICKNAME_LENGTH = 12;
 
     // 한글·영문·숫자·밑줄만 허용해서 메시지 구분 기호(| = , : 줄바꿈)가 닉네임에 들어가지 않게 한다.

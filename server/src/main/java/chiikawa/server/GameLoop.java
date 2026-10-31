@@ -3,6 +3,7 @@ package chiikawa.server;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
+import chiikawa.common.protocol.Protocol;
 import chiikawa.common.protocol.RejectCode;
 import chiikawa.server.room.Room;
 import chiikawa.server.room.RoomResult;
@@ -167,7 +168,7 @@ public final class GameLoop {
         if (accepted.toAll().isEmpty()) {
             return;
         }
-        String count = " (" + room.players().size() + "/" + Room.MAX_PLAYERS + ")";
+        String count = " (" + room.players().size() + "/" + Protocol.MAX_PLAYERS + ")";
         switch (request) {
             case HELLO -> log.accept("[입장] " + who + count);
             case LEAVE -> log.accept("[퇴장] " + who + count);
