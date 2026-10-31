@@ -18,14 +18,14 @@
 3. **60초 타이머는 "게임 스레드 큐에 넣기"만 한다**: 상태는 여전히 게임 스레드 하나만 바꾼다(원칙 V). 턴 번호로 지난 타이머를 무시한다.
 4. **통신 규약은 종류만 추가**(`PLAY`, `END_TURN`, `BATTLE_STATE`, `HAND`, `BATTLE_LOG`, `BATTLE_END`): 형식과 `version=1`은 그대로([contracts/battle-protocol.md](contracts/battle-protocol.md)).
 
-전투 화면 방식(콘솔 먼저 / JavaFX 바로)은 jy와 정할 결정으로 남긴다([research.md](research.md) 10번). 이 설계는 어느 쪽이든 되도록 화면과 무관한 `BattleView`를 둔다.
+전투 화면은 **콘솔 먼저**로 정했다(PR #14, [research.md](research.md) 10번). JavaFX로 옮기기 쉽도록 화면과 무관한 `BattleView`를 둔다.
 
 ## Technical Context
 
 **Language/Version**: Java 21 (LTS) — 001과 같음
 
 **Primary Dependencies**: 없음 (Java 표준 라이브러리만, `java.util.concurrent`의 `ScheduledExecutorService` 추가 사용). 시험에서만 JUnit 5.
-JavaFX를 이번에 쓰기로 하면 `client`에만 추가한다(결정 보류)
+JavaFX는 이번에 쓰지 않는다(콘솔 먼저, 별도 기능에서)
 
 **Storage**: 없음 (전투 상태는 서버 메모리에만)
 
@@ -54,7 +54,7 @@ JavaFX를 이번에 쓰기로 하면 `client`에만 추가한다(결정 보류)
 | V. 동시성 안전 | ✅ 통과 | 전투 상태는 게임 스레드만 바꾼다. 타이머 스레드는 큐에 작업을 넣기만 하고, 턴 번호로 지난 타이머를 무시 |
 | VI. 우선순위 순서대로 단계 개발 | ✅ 통과 (조건) | 001 확인(T047)이 끝난 뒤 구현을 시작한다. 다시 들어오기·몬스터 여러 마리·보상은 범위 밖 |
 | 추가 제약: 화면과 로직 분리 | ✅ 통과 | 클라이언트에 화면과 무관한 `BattleView`. 화면은 그 위에 |
-| 추가 제약: 외부 자료 | ⚠ 결정에 따라 | JavaFX를 이번에 쓰면 라이선스(GPL + 클래스패스 예외)와 출처를 README에 기록해야 한다 |
+| 추가 제약: 외부 자료 | ✅ 통과 | 콘솔 먼저로 정해 새 외부 자료 없음. JavaFX 기능에서 라이선스(GPL + 클래스패스 예외)와 출처를 README에 기록한다 |
 | 협업 규칙 | ✅ 통과 | 통신 규약 추가는 ts·jy 확인. 분담은 tasks.md에서 |
 
 **설계 후 다시 확인 (Phase 1 이후)**: data-model.md, contracts/battle-protocol.md 작성 후에도 위 판단은 그대로다. 위반 없음.
@@ -67,7 +67,7 @@ JavaFX를 이번에 쓰기로 하면 `client`에만 추가한다(결정 보류)
 specs/002-ts-turn-battle/
 ├── spec.md                  # 명세
 ├── plan.md                  # 이 문서
-├── research.md              # 기술 선택과 이유 (전투 화면 결정 보류 포함)
+├── research.md              # 기술 선택과 이유 (전투 화면: 콘솔 먼저)
 ├── data-model.md            # 카드·몬스터 정의, 전투 상태와 검사 순서
 ├── quickstart.md            # 확인 방법
 ├── contracts/
@@ -149,7 +149,7 @@ client/src/main/java/chiikawa/client/
 4. 연결이 끊기면 001처럼 `Room.leave`와 함께 `Battle.leave`도 부른다.
 5. 전투가 끝나면 이후 전투 요청은 `BATTLE_OVER`. 방은 `IN_GAME`으로 남고, 모두 나가면 001 규칙대로 처음 상태로 돌아간다.
 
-## jy와 정할 것
+## jy와 정한 것 (PR #14에서 추천안으로 확정)
 
 | 결정 | 선택지 | ts 추천 |
 |---|---|---|
