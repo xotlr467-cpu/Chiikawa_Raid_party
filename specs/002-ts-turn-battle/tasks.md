@@ -9,8 +9,8 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/battle-protocol.md, quickstart.md
 
-> ⛔ **구현 시작 조건**: 001의 **T046(quickstart 시나리오 A~D 함께 확인)이 끝나기 전에는 002 구현을 시작하지 않는다** (규칙 원칙 VI).
-> 이 할 일 목록 문서는 미리 합쳐 두어도 되지만, 아래 T001부터는 001 T046이 끝난 뒤에 시작한다.
+> ⛔ **구현 시작 조건**: 001의 **T047(quickstart 시나리오 A~D 함께 확인)이 끝나기 전에는 002 구현을 시작하지 않는다** (규칙 원칙 VI).
+> 이 할 일 목록 문서는 미리 합쳐 두어도 되지만, 아래 T001부터는 001 T047이 끝난 뒤에 시작한다.
 
 **Tests**: 포함한다. 시험을 먼저 쓰고, 실패하는 것을 확인한 뒤 구현한다.
 명세 SC-003(잘못된 요청 20번씩), SC-004(같은 상황 같은 결과), SC-008(시간 제한), SC-009(연결 끊김 10번)와 quickstart.md 1번(자동 시험)이 시험을 요구한다.
@@ -72,7 +72,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 **Purpose**: 002를 시작해도 되는 상태인지 확인한다. 새 모듈이나 외부 의존성은 없다.
 
-- [ ] T001 001 `specs/001-ts-room-lobby/tasks.md`의 T046이 체크되어 있는지, `main`에서 `./gradlew test`가 모두 통과하는지 확인한다. 둘 중 하나라도 아니면 002 구현을 시작하지 않는다 [@ts @jy]
+- [ ] T001 001 `specs/001-ts-room-lobby/tasks.md`의 T047이 체크되어 있는지, `main`에서 `./gradlew test`가 모두 통과하는지 확인한다. 둘 중 하나라도 아니면 002 구현을 시작하지 않는다 [@ts @jy]
 
 **Checkpoint**: 001 완료, `./gradlew test` 통과
 
@@ -212,7 +212,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 ### Phase Dependencies
 
-- **Setup (Phase 1)**: 001 T046 완료 후
+- **Setup (Phase 1)**: 001 T047 완료 후
 - **Foundational (Phase 2)**: Setup 이후. 0단계(T002~T014)와 타이머(T015~T017)는 동시에. 전투 기본 틀(T018~T021)은 0단계가 합쳐진 뒤. 모든 사용자 이야기를 막는다
 - **US1 (Phase 3)**: Foundational 이후
 - **US2 (Phase 4)**: US1 이후 (차례 시작·끝 위에서 손패·기력이 돈다)
