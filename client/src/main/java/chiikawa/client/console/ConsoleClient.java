@@ -30,6 +30,7 @@ public final class ConsoleClient {
     private final RoomView view = new RoomView();
     private ServerConnection connection;
     private Stage stage;
+    private boolean gameStarted;
     private volatile boolean running;
 
     public ConsoleClient(Reader input, PrintWriter output) {
@@ -128,6 +129,13 @@ public final class ConsoleClient {
                 connection.send(Message.hello(nickname.get()));
             }
         } else {
+            String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
+            if ((gameStarted || view.phase().equals("IN_GAME"))
+                    && !normalized.equals("leave")) {
+                output.println("다음 기능에서 전투가 시작됩니다. leave로 나갈 수 있습니다");
+                output.flush();
+                return;
+            }
             String[] command = line.trim().split("\\s+");
             if (command[0].equalsIgnoreCase("select")) {
                 if (command.length != 2 || Character.fromName(command[1]).isEmpty()) {
@@ -139,13 +147,15 @@ public final class ConsoleClient {
                 return;
             }
             switch (line.trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "ready" -> connection.send(Message.ready());
+                case "unready" -> connection.send(Message.unready());
                 case "leave" -> {
                     connection.send(Message.leave());
                     running = false;
                     output.println("방에서 나갔습니다");
                 }
                 case "help" -> output.println("명령: select <chiikawa|hachiware|usagi> (캐릭터 선택), "
-                        + "help (도움말), leave (나가기)");
+                        + "ready (준비 완료), unready (준비 취소), help (도움말), leave (나가기)");
                 default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
             }
         }
@@ -168,14 +178,30 @@ public final class ConsoleClient {
                     output.println("P" + order++ + " " + player.nickname() + " [" + character + "] "
                             + (player.ready() ? "준비완료" : "준비안됨"));
                 }
-                for (Character character : Character.values()) {
-                    String selectedBy = view.players().stream()
-                            .filter(player -> player.character() == character)
-                            .map(PlayerEntry::nickname).findFirst().orElse(null);
-                    output.println(character.displayName() + " (" + character.role() + ") - "
-                            + (selectedBy == null ? "선택 가능" : selectedBy + " 선택"));
+                if (!gameStarted && !view.phase().equals("IN_GAME")) {
+                    for (Character character : Character.values()) {
+                        String selectedBy = view.players().stream()
+                                .filter(player -> player.character() == character)
+                                .map(PlayerEntry::nickname).findFirst().orElse(null);
+                        output.println(character.displayName() + " (" + character.role() + ") - "
+                                + (selectedBy == null ? "선택 가능" : selectedBy + " 선택"));
+                    }
                 }
-                output.println("명령 안내: select <chiikawa|hachiware|usagi> / help / leave");
+                if (gameStarted || view.phase().equals("IN_GAME")) {
+                    output.println("다음 기능에서 전투가 시작됩니다. leave로 나갈 수 있습니다");
+                } else {
+                    output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / help / leave");
+                }
+            }
+            case GAME_START -> {
+                gameStarted = true;
+                stage = Stage.JOINED;
+                output.println("게임 시작!");
+                int order = 1;
+                for (PlayerEntry player : PlayerEntry.decodeList(message.field(Message.PLAYERS).orElseThrow())) {
+                    output.println("P" + order++ + " " + player.nickname() + " - " + player.character().displayName());
+                }
+                output.println("다음 기능에서 전투가 시작됩니다. leave로 나갈 수 있습니다");
             }
             case REJECT -> {
                 output.println(message.field(Message.MESSAGE).orElse("요청이 거절되었습니다"));
