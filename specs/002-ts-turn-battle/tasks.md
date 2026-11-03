@@ -109,9 +109,9 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 ### 턴 타이머 (ts, 0단계와 동시에)
 
-- [ ] T015 [P] `server/src/test/java/chiikawa/server/ScheduledTurnTimerTest.java`에 시험을 쓴다: 짧은 지연(예: 50ms)으로 예약하면 그 시간 뒤에 넘긴 작업이 `turnSeq`와 함께 한 번 불리는지, `cancel()` 뒤에는 불리지 않는지, `close()` 뒤 스레드가 정리되는지. 기다림은 최대 2초 [@ts]
-- [ ] T016 `server/src/main/java/chiikawa/server/TurnTimer.java`에 인터페이스 `schedule(long turnSeq, long delayMs)`, `cancel()`, `close()`를 만들고, 같은 패키지 시험용 `server/src/test/java/chiikawa/server/FakeTurnTimer.java`(예약 내용만 기억하고, 시험이 `fire()`로 바로 터뜨림)를 만든다 [@ts]
-- [ ] T017 `server/src/main/java/chiikawa/server/ScheduledTurnTimer.java`를 만든다: `ScheduledExecutorService` 스레드 하나, 터지면 생성자로 받은 `LongConsumer`(실제로는 `GameLoop.submitTimeout(turnSeq)`)만 부른다. 서로 먼저 만들어야 하는 문제를 피하려고 `GameLoop`는 타이머 대신 "타이머 만드는 함수"(`Function<LongConsumer, TurnTimer>`)를 받아 자기 `submitTimeout`을 넘긴다. 새로 예약하면 이전 예약은 취소. 상태는 만지지 않는다 (T016에 의존, T015 통과) [@ts]
+- [X] T015 [P] `server/src/test/java/chiikawa/server/ScheduledTurnTimerTest.java`에 시험을 쓴다: 짧은 지연(예: 50ms)으로 예약하면 그 시간 뒤에 넘긴 작업이 `turnSeq`와 함께 한 번 불리는지, `cancel()` 뒤에는 불리지 않는지, `close()` 뒤 스레드가 정리되는지. 기다림은 최대 2초 [@ts]
+- [X] T016 `server/src/main/java/chiikawa/server/TurnTimer.java`에 인터페이스 `schedule(long turnSeq, long delayMs)`, `cancel()`, `close()`를 만들고, 같은 패키지 시험용 `server/src/test/java/chiikawa/server/FakeTurnTimer.java`(예약 내용만 기억하고, 시험이 `fire()`로 바로 터뜨림)를 만든다 [@ts]
+- [X] T017 `server/src/main/java/chiikawa/server/ScheduledTurnTimer.java`를 만든다: `ScheduledExecutorService` 스레드 하나, 터지면 생성자로 받은 `LongConsumer`(실제로는 `GameLoop.submitTimeout(turnSeq)`)만 부른다. 서로 먼저 만들어야 하는 문제를 피하려고 `GameLoop`는 타이머 대신 "타이머 만드는 함수"(`Function<LongConsumer, TurnTimer>`)를 받아 자기 `submitTimeout`을 넘긴다. 새로 예약하면 이전 예약은 취소. 상태는 만지지 않는다 (T016에 의존, T015 통과) [@ts]
 
 ### 전투 기본 틀 (ts, 0단계가 합쳐진 뒤)
 
