@@ -25,3 +25,23 @@
 
 시험은 `CardKindTest`, `BattleEntriesTest`, `BattleMessageTest`와
 `GameServerIntegrationTest`에 있다. 기존 `MessageCodecTest`의 로비 시험도 유지한다.
+
+## 클라이언트 전투 상태 보관 (T022·T023)
+
+`client`의 `BattleView`는 화면이나 소켓에 의존하지 않는다. `accept(Message)`로
+`WELCOME`, `BATTLE_STATE`, `HAND`, `BATTLE_LOG`, `BATTLE_END`를 전달한다.
+
+- `nickname()`, `round()`, `turn()`, `result()`, `monster()`, `players()`, `hand()`로 서버 값을 읽는다.
+  첫 상태를 받기 전에는 `round=0`, `turn=""`, `monster=null`, 목록은 비어 있다.
+- `timeLeftMs()`는 `System.nanoTime`으로 수신 이후 경과 시간을 빼고 0 아래로 내려가지 않는다.
+  시간이 0이어도 차례는 서버가 변경할 때까지 그대로다.
+- `isMyTurn()`은 `WELCOME` 닉네임과 서버가 보낸 차례·진행 상태로 판단한다.
+- `logs()`는 최근 10개 `BATTLE_LOG` 메시지의 변경 불가능한 복사본이다.
+  플레이어·손패 목록도 변경할 수 없다.
+- `BATTLE_END`를 받으면 결과를 보관하고 차례 표시·카운트다운을 종료한다.
+  마지막 몬스터·플레이어 상태는 보존한다.
+- 잘못된 필수 항목이나 목록은 예외로 거절하며 기존 데이터를 일부만 덮어쓰지 않는다.
+  요청 전송·카운트다운으로 HP·기력·손패·차례를 예측해서 바꾸지 않는다.
+
+이 클래스는 아직 콘솔에 연결하지 않았다. 서버 기반(T015~T021)이 끝난 뒤
+US1의 콘솔 명령·화면(T030)과 실제 전투 통합 시험(T025)을 진행한다.

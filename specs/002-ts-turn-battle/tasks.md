@@ -122,8 +122,8 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 ### 클라이언트 전투 상태 보관 (jy, 0단계가 합쳐진 뒤)
 
-- [ ] T022 [P] `client/src/test/java/chiikawa/client/BattleViewTest.java`에 시험을 쓴다: contracts/battle-protocol.md 예시의 `BATTLE_STATE`를 넣으면 라운드·차례·결과·몬스터·플레이어 목록이 그대로 보관되는지, `timeLeftMs()`가 받은 시각부터 줄어들고 0 아래로 내려가지 않는지, `isMyTurn()`, `HAND`·`BATTLE_LOG`(최근 10줄만)·`BATTLE_END` 보관 [@jy]
-- [ ] T023 `client/src/main/java/chiikawa/client/BattleView.java`를 만든다 (화면과 무관, `RoomView`와 같은 방식): `BATTLE_STATE`를 `BattleEntries`로 해석해 보관, 받은 시각(`System.nanoTime`)과 `timeLeftMs`로 지금 남은 시간을 계산하는 `timeLeftMs()`, 내 차례인지 `isMyTurn()`, `HAND`는 내 손패, `BATTLE_LOG`는 최근 10줄, `BATTLE_END`는 결과. 클라이언트는 이 값만 보고 화면을 그린다(직접 계산 금지) (T022 통과) [@jy]
+- [X] T022 [P] `client/src/test/java/chiikawa/client/BattleViewTest.java`에 시험을 쓴다: contracts/battle-protocol.md 예시의 `BATTLE_STATE`를 넣으면 라운드·차례·결과·몬스터·플레이어 목록이 그대로 보관되는지, `timeLeftMs()`가 받은 시각부터 줄어들고 0 아래로 내려가지 않는지, `isMyTurn()`, `HAND`·`BATTLE_LOG`(최근 10줄만)·`BATTLE_END` 보관 [@jy]
+- [X] T023 `client/src/main/java/chiikawa/client/BattleView.java`를 만든다 (화면과 무관, `RoomView`와 같은 방식): `BATTLE_STATE`를 `BattleEntries`로 해석해 보관, 받은 시각(`System.nanoTime`)과 `timeLeftMs`로 지금 남은 시간을 계산하는 `timeLeftMs()`, 내 차례인지 `isMyTurn()`, `HAND`는 내 손패, `BATTLE_LOG`는 최근 10줄, `BATTLE_END`는 결과. 클라이언트는 이 값만 보고 화면을 그린다(직접 계산 금지) (T022 통과) [@jy]
 
 **Checkpoint**: `./gradlew test`에서 T002~T004·T015·T022 통과
 
