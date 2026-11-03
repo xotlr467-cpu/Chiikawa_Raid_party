@@ -8,12 +8,18 @@ public enum MessageType {
     READY(true),
     UNREADY(true),
     LEAVE(true),
+    PLAY(true),
+    END_TURN(true),
 
     // 서버 → 클라이언트
     WELCOME(false),
     ROOM_STATE(false),
     GAME_START(false),
-    REJECT(false);
+    REJECT(false),
+    BATTLE_STATE(false),
+    HAND(false),
+    BATTLE_LOG(false),
+    BATTLE_END(false);
 
     private final boolean fromClient;
 

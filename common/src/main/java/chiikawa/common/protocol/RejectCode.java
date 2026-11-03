@@ -14,7 +14,13 @@ public enum RejectCode {
     CHARACTER_INVALID("없는 캐릭터입니다"),
     CHARACTER_TAKEN("이미 선택된 캐릭터입니다"),
     ALREADY_READY("준비를 취소한 뒤 캐릭터를 바꿀 수 있습니다"),
-    NO_CHARACTER("캐릭터를 먼저 선택하세요");
+    NO_CHARACTER("캐릭터를 먼저 선택하세요"),
+    NOT_IN_BATTLE("아직 전투 중이 아닙니다"),
+    BATTLE_OVER("전투가 끝났습니다"),
+    NOT_YOUR_TURN("지금은 내 차례가 아닙니다"),
+    CARD_NOT_IN_HAND("손패에 없는 카드입니다"),
+    NOT_ENOUGH_ENERGY("기력이 부족합니다"),
+    TARGET_INVALID("대상을 다시 고르세요");
 
     private final String defaultMessage;
 

@@ -22,6 +22,17 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String REQUEST = "request";
     public static final String CODE = "code";
     public static final String MESSAGE = "message";
+    public static final String CARD = "card";
+    public static final String TARGET = "target";
+    public static final String ROUND = "round";
+    public static final String TURN = "turn";
+    public static final String TIME_LEFT_MS = "timeLeftMs";
+    public static final String RESULT = "result";
+    public static final String MONSTER = "monster";
+    public static final String CARDS = "cards";
+    public static final String ACTOR = "actor";
+    public static final String ACTION = "action";
+    public static final String EFFECTS = "effects";
 
     /** 거절한 요청의 종류를 읽을 수 없을 때 request 항목에 넣는 값. */
     public static final String UNKNOWN_REQUEST = "UNKNOWN";
@@ -61,6 +72,23 @@ public record Message(MessageType type, Map<String, String> fields) {
     }
 
     // 서버 → 클라이언트
+
+    public static Message play(String cardId) { return of(MessageType.PLAY, CARD, cardId); }
+    public static Message play(String cardId, String target) { return of(MessageType.PLAY, CARD, cardId, TARGET, target); }
+    public static Message endTurn() { return new Message(MessageType.END_TURN); }
+    public static Message battleState(int round, String turn, long timeLeftMs, String result,
+            BattleEntries.MonsterEntry monster, List<BattleEntries.BattlePlayerEntry> players) {
+        return of(MessageType.BATTLE_STATE, ROUND, String.valueOf(round), TURN, turn,
+                TIME_LEFT_MS, String.valueOf(timeLeftMs), RESULT, result, MONSTER, monster.encode(),
+                PLAYERS, BattleEntries.BattlePlayerEntry.encodeList(players));
+    }
+    public static Message hand(List<BattleEntries.HandCard> cards) {
+        return of(MessageType.HAND, CARDS, BattleEntries.HandCard.encodeList(cards));
+    }
+    public static Message battleLog(String actor, String action, List<BattleEntries.EffectEntry> effects) {
+        return of(MessageType.BATTLE_LOG, ACTOR, actor, ACTION, action, EFFECTS, BattleEntries.EffectEntry.encodeList(effects));
+    }
+    public static Message battleEnd(String result) { return of(MessageType.BATTLE_END, RESULT, result); }
 
     public static Message welcome(String nickname) {
         return of(MessageType.WELCOME, NICKNAME, nickname);
