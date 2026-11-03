@@ -183,9 +183,11 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 
 - [X] T045 [P] 서버 로그를 정리한다: `server/src/main/java/chiikawa/server/GameLoop.java`, `ClientSession.java`에서 접속·입장·선택·준비·시작·끊김·거절을 한 줄씩 `System.out`에 출력 (예: `[입장] 태식 (1/3)`, `[거절] 지용 SELECT CHARACTER_TAKEN`) [@ts]
 - [X] T046 [P] 저장소 루트 `README.md`를 만든다: 프로젝트 소개 한 줄, 필요 환경(Java 21), `./gradlew test`, 서버·클라이언트 실행 방법, `specs/001-ts-room-lobby/quickstart.md` 링크, 외부 자료 출처 칸(지금은 JUnit 5만 시험용으로 사용, EPL 2.0) [@jy]
-- [ ] T047 `./gradlew test`로 전체 시험이 통과하는지 확인하고, `specs/001-ts-room-lobby/quickstart.md`의 시나리오 A~D를 터미널 3개로 직접 따라 해 결과를 PR "확인 방법"에 적는다 [@ts @jy]
+- [X] T047 `./gradlew test`로 전체 시험이 통과하는지 확인하고, `specs/001-ts-room-lobby/quickstart.md`의 시나리오 A~D를 터미널 3개로 직접 따라 해 결과를 PR "확인 방법"에 적는다 [@ts @jy]
 
 ---
+
+실행 확인 기록: [verification.md](verification.md). 2026-11-03 jy가 Codex에 실행 확인을 위임하여, 별도 서버·콘솔 클라이언트 프로세스로 A~D를 확인했고 전체 163개 시험이 통과했다. 사람 두 명이 터미널에서 함께 수행한 것으로 기록하지 않는다.
 
 ## Dependencies & Execution Order
 
