@@ -113,7 +113,9 @@ public final class GameLoop {
                 removeAndLeave(connection);
                 connection.closeAfterFlush();
             }
-            case WELCOME, ROOM_STATE, GAME_START, REJECT -> apply(connection, who, type,
+            case PLAY, END_TURN -> apply(connection, who, type,
+                    new RoomResult.Rejected(nickname == null ? RejectCode.NOT_JOINED : RejectCode.NOT_IN_BATTLE, false));
+            case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
     }

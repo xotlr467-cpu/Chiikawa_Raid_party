@@ -74,6 +74,13 @@ public final class MessageCodec {
             case ROOM_STATE -> Set.of(Message.PHASE, Message.PLAYERS);
             case GAME_START -> Set.of(Message.PLAYERS);
             case REJECT -> Set.of(Message.REQUEST, Message.CODE, Message.MESSAGE);
+            case PLAY -> Set.of(Message.CARD, Message.TARGET);
+            case END_TURN -> Set.of();
+            case BATTLE_STATE -> Set.of(Message.ROUND, Message.TURN, Message.TIME_LEFT_MS,
+                    Message.RESULT, Message.MONSTER, Message.PLAYERS);
+            case HAND -> Set.of(Message.CARDS);
+            case BATTLE_LOG -> Set.of(Message.ACTOR, Message.ACTION, Message.EFFECTS);
+            case BATTLE_END -> Set.of(Message.RESULT);
         };
         fields.keySet().retainAll(knownKeys);
         return new Message(type, fields);

@@ -198,6 +198,34 @@ class GameServerIntegrationTest {
         }
     }
 
+    @Test void battleRequestsAreRejectedWithoutChangingLobbyOrClosingConnection() throws Exception {
+        Peer pending = connect();
+        pending.send("END_TURN");
+        assertEquals("REJECT request=END_TURN|code=NOT_JOINED|message=먼저 방에 들어와야 합니다", pending.read());
+        pending.send("PLAY card=c1");
+        assertEquals("REJECT request=PLAY|code=NOT_JOINED|message=먼저 방에 들어와야 합니다", pending.read());
+        pending.send("HELLO version=1|nickname=jy");
+        assertEquals("WELCOME nickname=jy", pending.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT", pending.read());
+        Peer other = join("ts"); other.read(); pending.read();
+        for (String request : List.of("PLAY card=c1", "END_TURN")) {
+            pending.send(request);
+            String type = request.split(" ")[0];
+            assertEquals("REJECT request=" + type + "|code=NOT_IN_BATTLE|message=아직 전투 중이 아닙니다", pending.read());
+        }
+        for (String request : List.of("HAND cards=", "BATTLE_END result=VICTORY",
+                "BATTLE_LOG actor=jy|action=LEFT|effects=", "BATTLE_STATE round=1")) {
+            pending.send(request);
+            String type = request.split(" ")[0];
+            assertEquals("REJECT request=" + type + "|code=UNKNOWN_COMMAND|message=알 수 없는 요청입니다", pending.read());
+        }
+        pending.send("SELECT character=USAGI");
+        String selected = "ROOM_STATE phase=WAITING|players=jy:USAGI:WAIT,ts:-:WAIT";
+        // 다른 사람에게는 거절 알림 없이 다음 정상 상태만 온다.
+        assertEquals(selected, pending.read());
+        assertEquals(selected, other.read());
+    }
+
     @Test void leavingUnreadyPlayerStartsSurvivorAndRejectsLateJoin() throws Exception {
         Peer survivor = join("jy"); survivor.read();
         Peer leaving = join("ts"); leaving.read(); survivor.read();

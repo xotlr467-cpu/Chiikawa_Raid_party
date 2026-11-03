@@ -5,17 +5,21 @@ import java.util.Optional;
 
 /** 플레이어가 고를 수 있는 캐릭터. 메시지에는 enum 이름(CHIIKAWA 등)으로 쓴다. */
 public enum Character {
-    CHIIKAWA("치이카와", "방어 · 회복"),
-    HACHIWARE("하치와레", "균형 · 강화"),
-    USAGI("우사기", "공격 · 연타");
+    CHIIKAWA("치이카와", "방어 · 회복", 40),
+    HACHIWARE("하치와레", "균형 · 강화", 35),
+    USAGI("우사기", "공격 · 연타", 30);
 
     private final String displayName;
     private final String role;
+    private final int maxHp;
 
-    Character(String displayName, String role) {
+    Character(String displayName, String role, int maxHp) {
         this.displayName = displayName;
         this.role = role;
+        this.maxHp = maxHp;
     }
+
+    public int maxHp() { return maxHp; }
 
     public String displayName() {
         return displayName;
