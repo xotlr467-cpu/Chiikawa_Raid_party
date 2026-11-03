@@ -162,4 +162,75 @@ class GameServerIntegrationTest {
         assertEquals(snapshots.get(0), snapshots.get(1));
         assertEquals(snapshots.get(0), snapshots.get(2));
     }
+
+    @Test void oneTwoAndThreePlayersStartOnlyWhenEveryoneIsReady() throws Exception {
+        String[] names = {"ts", "jy", "guest"};
+        String[] characters = {"USAGI", "CHIIKAWA", "HACHIWARE"};
+        for (int count = 1; count <= 3; count++) {
+            List<Peer> group = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                group.add(join(names[i]));
+                for (Peer peer : group) { assertTrue(peer.read().startsWith("ROOM_STATE phase=WAITING|")); }
+            }
+            for (int i = 0; i < count; i++) {
+                group.get(i).send("SELECT character=" + characters[i]);
+                for (Peer peer : group) { assertTrue(peer.read().startsWith("ROOM_STATE phase=WAITING|")); }
+            }
+            for (int i = 0; i < count; i++) {
+                group.get(i).send("READY");
+                String state = group.get(0).read();
+                assertTrue(state.startsWith("ROOM_STATE phase=" + (i == count - 1 ? "IN_GAME" : "WAITING") + "|"));
+                for (int j = 1; j < count; j++) { assertEquals(state, group.get(j).read()); }
+                if (i == count - 1) {
+                    String players = java.util.stream.IntStream.range(0, count)
+                            .mapToObj(j -> names[j] + ":" + characters[j] + ":READY")
+                            .collect(java.util.stream.Collectors.joining(","));
+                    assertEquals("ROOM_STATE phase=IN_GAME|players=" + players, state);
+                    for (Peer peer : group) { assertEquals("GAME_START players=" + players, peer.read()); }
+                }
+            }
+            // 마지막 연결까지 정리된 상태를 확인하고 다음 인원수 시나리오를 시작한다.
+            for (int i = count - 1; i >= 0; i--) {
+                group.get(i).send("LEAVE");
+                assertNull(group.get(i).read());
+                for (int j = 0; j < i; j++) { assertTrue(group.get(j).read().startsWith("ROOM_STATE ")); }
+            }
+        }
+    }
+
+    @Test void leavingUnreadyPlayerStartsSurvivorAndRejectsLateJoin() throws Exception {
+        Peer survivor = join("jy"); survivor.read();
+        Peer leaving = join("ts"); leaving.read(); survivor.read();
+        survivor.send("SELECT character=CHIIKAWA");
+        String selected = "ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT,ts:-:WAIT";
+        assertEquals(selected, survivor.read());
+        assertEquals(selected, leaving.read());
+        survivor.send("READY");
+        String ready = "ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:READY,ts:-:WAIT";
+        assertEquals(ready, survivor.read());
+        assertEquals(ready, leaving.read());
+        leaving.send("LEAVE");
+        assertNull(leaving.read());
+        assertEquals("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY", survivor.read());
+        assertEquals("GAME_START players=jy:CHIIKAWA:READY", survivor.read());
+        Peer late = joinRejected("guest", "GAME_IN_PROGRESS", "게임이 진행 중입니다");
+        assertNull(late.read());
+    }
+
+    @RepeatedTest(10)
+    void disconnectedPlayerReleasesCharacterAndSurvivorCanStart() throws Exception {
+        Peer survivor = join("jy"); survivor.read();
+        Peer leaving = join("ts"); leaving.read(); survivor.read();
+        leaving.send("SELECT character=USAGI");
+        String selected = "ROOM_STATE phase=WAITING|players=jy:-:WAIT,ts:USAGI:WAIT";
+        assertEquals(selected, survivor.read());
+        assertEquals(selected, leaving.read());
+        leaving.close();
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT", survivor.read());
+        survivor.send("SELECT character=USAGI");
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:USAGI:WAIT", survivor.read());
+        survivor.send("READY");
+        assertEquals("ROOM_STATE phase=IN_GAME|players=jy:USAGI:READY", survivor.read());
+        assertEquals("GAME_START players=jy:USAGI:READY", survivor.read());
+    }
 }

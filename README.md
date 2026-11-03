@@ -1,0 +1,57 @@
+# 먼작귀 토벌대
+
+Java TCP 소켓으로 만드는 1~3인 협동 턴제 카드 게임 수업 프로젝트입니다.
+현재 구현 범위는 접속·방 입장, 캐릭터 선택, 준비 완료와 게임 시작까지의 콘솔 로비입니다.
+
+## 실행 환경
+
+- Java 21 JDK (`java -version`으로 확인)
+- Gradle은 별도 설치 없이 저장소의 Wrapper를 사용합니다.
+- 서버와 클라이언트를 각각 다른 터미널에서 실행합니다.
+
+## 시험과 실행
+
+PowerShell에서 저장소 루트를 작업 폴더로 사용합니다.
+
+```powershell
+./gradlew.bat test
+./gradlew.bat :server:run --console=plain
+```
+
+새 터미널에서 클라이언트를 실행합니다. 1~3명이 서로 다른 닉네임으로 접속합니다.
+
+```powershell
+./gradlew.bat :client:run --console=plain --args="localhost 5000"
+```
+
+다른 컴퓨터에서 접속할 때는 `localhost` 대신 서버 컴퓨터의 주소를 사용합니다.
+포트를 바꾸려면 서버와 클라이언트에 같은 포트를 지정합니다.
+
+```powershell
+./gradlew.bat :server:run --console=plain --args="6000"
+./gradlew.bat :client:run --console=plain --args="localhost 6000"
+```
+
+| 명령 | 기능 |
+|---|---|
+| `select chiikawa` | 치이카와 선택 (방어·회복) |
+| `select hachiware` | 하치와레 선택 (균형·강화) |
+| `select usagi` | 우사기 선택 (공격·연타) |
+| `ready` | 준비 완료 |
+| `unready` | 준비 취소 |
+| `help` | 명령 안내 |
+| `leave` | 방에서 나가기 |
+
+캐릭터는 중복 선택할 수 없습니다. 준비 중 캐릭터를 바꾸려면 먼저 `unready`를 입력합니다.
+모두 준비하면 서버가 자동으로 게임을 시작하며, 혼자서도 시작할 수 있습니다.
+게임 시작 이후에는 전투 기능 구현을 기다리는 안내가 표시됩니다.
+
+자세한 확인 절차는 [로비 quickstart](specs/001-ts-room-lobby/quickstart.md),
+통신 형식은 [통신 규약 v1](specs/001-ts-room-lobby/contracts/protocol.md)을 참고하세요.
+
+## 외부 자료와 라이선스
+
+- 시험 전용: JUnit 5.11.4 — Eclipse Public License 2.0.
+  출처: <https://github.com/junit-team/junit5/tree/r5.11.4>
+- 게임 실행 코드는 Java 표준 라이브러리만 사용합니다. 외부 이미지·폰트·소리 자료는 사용하지 않습니다.
+- 원작 「먼작귀」를 참고한 비상업적 수업 프로젝트이며 판매·유료 배포하지 않습니다.

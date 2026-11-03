@@ -164,14 +164,14 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 ### 시험 먼저
 
 - [X] T039 [P] [US3] `server/src/test/java/chiikawa/server/room/RoomTest.java`에 준비·시작 시험을 추가한다 (data-model.md "준비 완료 / 준비 취소"와 "게임 시작 조건"을 그대로): 캐릭터 없이 `READY` → `NO_CHARACTER`, 입장 전 `NOT_JOINED`, 게임 중 `GAME_IN_PROGRESS`, 일부만 준비 → `WAITING` 유지, 1명·2명·3명 각각 모두 준비 → `IN_GAME`과 결과에 `ROOM_STATE`(phase=IN_GAME) 다음 `GAME_START`, `UNREADY` 후 캐릭터 변경 가능, 같은 상태 반복 요청은 변화 없이 성공, 다른 사람이 모두 준비한 상태에서 준비 안 한 사람이 `leave` → 게임 시작, 게임 시작 후 새 `HELLO` → `GAME_IN_PROGRESS`(닫음) [@ts]
-- [ ] T040 [P] [US3] `server/src/test/java/chiikawa/server/GameServerIntegrationTest.java`에 시작 시험을 추가한다: 2명 접속 → 각자 선택 → 둘 다 `READY` → 두 소켓 모두 `ROOM_STATE phase=IN_GAME`과 같은 내용의 `GAME_START`를 받음. 1인 시나리오도 같은 확인. 로비에서 한 명이 강제로 끊기는 상황을 10번 반복해 남은 사람이 매번 계속 진행할 수 있는지 확인(SC-005) [@jy]
+- [X] T040 [P] [US3] `server/src/test/java/chiikawa/server/GameServerIntegrationTest.java`에 시작 시험을 추가한다: 2명 접속 → 각자 선택 → 둘 다 `READY` → 두 소켓 모두 `ROOM_STATE phase=IN_GAME`과 같은 내용의 `GAME_START`를 받음. 1인 시나리오도 같은 확인. 로비에서 한 명이 강제로 끊기는 상황을 10번 반복해 남은 사람이 매번 계속 진행할 수 있는지 확인(SC-005) [@jy]
 
 ### 구현
 
 - [X] T041 [US3] `server/src/main/java/chiikawa/server/room/Room.java`의 `ready(nickname)`, `unready(nickname)`을 검사 순서대로 구현한다 (T039 통과) [@ts]
 - [X] T042 [US3] `server/src/main/java/chiikawa/server/room/Room.java`에 게임 시작 검사(`phase == WAITING` 이고 플레이어 1명 이상이고 모두 `ready == true`)를 넣고, `join`·`select`·`ready`·`unready`·`leave` 성공 뒤마다 부르게 한다. 조건을 만족하면 `phase = IN_GAME`으로 바꾸고 방송 메시지에 `ROOM_STATE` 다음 `GAME_START players=<목록>`을 붙인다 [@ts]
 - [X] T043 [US3] `server/src/main/java/chiikawa/server/GameLoop.java`에서 `READY`, `UNREADY`를 연결한다 (T040 통과) [@ts]
-- [ ] T044 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 `ready`, `unready` 명령을 추가하고, `GAME_START`를 받으면 "게임 시작!"과 `P1 태식 - 우사기` 형태의 참가자·캐릭터 목록을 출력한다. 게임 시작 후에는 로비 명령 대신 "다음 기능에서 전투가 시작됩니다" 안내를 보여준다 [@jy]
+- [X] T044 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 `ready`, `unready` 명령을 추가하고, `GAME_START`를 받으면 "게임 시작!"과 `P1 태식 - 우사기` 형태의 참가자·캐릭터 목록을 출력한다. 게임 시작 후에는 로비 명령 대신 "다음 기능에서 전투가 시작됩니다" 안내를 보여준다 [@jy]
 
 **Checkpoint**: T039·T040 통과, quickstart.md 시나리오 A 전체, B의 2·3·6번, C의 1·2번, D 확인
 
@@ -182,7 +182,7 @@ description: "접속·방 관리(001-ts-room-lobby) 구현 할 일 목록"
 **Purpose**: 여러 이야기에 걸친 마무리
 
 - [X] T045 [P] 서버 로그를 정리한다: `server/src/main/java/chiikawa/server/GameLoop.java`, `ClientSession.java`에서 접속·입장·선택·준비·시작·끊김·거절을 한 줄씩 `System.out`에 출력 (예: `[입장] 태식 (1/3)`, `[거절] 지용 SELECT CHARACTER_TAKEN`) [@ts]
-- [ ] T046 [P] 저장소 루트 `README.md`를 만든다: 프로젝트 소개 한 줄, 필요 환경(Java 21), `./gradlew test`, 서버·클라이언트 실행 방법, `specs/001-ts-room-lobby/quickstart.md` 링크, 외부 자료 출처 칸(지금은 JUnit 5만 시험용으로 사용, EPL 2.0) [@jy]
+- [X] T046 [P] 저장소 루트 `README.md`를 만든다: 프로젝트 소개 한 줄, 필요 환경(Java 21), `./gradlew test`, 서버·클라이언트 실행 방법, `specs/001-ts-room-lobby/quickstart.md` 링크, 외부 자료 출처 칸(지금은 JUnit 5만 시험용으로 사용, EPL 2.0) [@jy]
 - [ ] T047 `./gradlew test`로 전체 시험이 통과하는지 확인하고, `specs/001-ts-room-lobby/quickstart.md`의 시나리오 A~D를 터미널 3개로 직접 따라 해 결과를 PR "확인 방법"에 적는다 [@ts @jy]
 
 ---

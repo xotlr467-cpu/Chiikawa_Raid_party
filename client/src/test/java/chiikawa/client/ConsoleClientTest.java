@@ -144,6 +144,11 @@ class ConsoleClientTest {
                 awaitLine(screen, "치이카와 (방어 · 회복) - ts 선택");
                 awaitLine(screen, "우사기 (공격 · 연타) - 선택 가능");
                 awaitLine(screen, "명령 안내:");
+                keyboard.write("ready\n"); keyboard.flush();
+                assertEquals("READY", reader.readLine());
+                assertNull(screen.poll());
+                writer.println("REJECT request=READY|code=NO_CHARACTER|message=캐릭터를 먼저 선택하세요");
+                awaitLine(screen, "캐릭터를 먼저 선택하세요");
                 keyboard.write("select\nselect unknown\nselect usagi extra\nhelp\nselect UsAgI\n"); keyboard.flush();
                 assertEquals("SELECT character=USAGI", reader.readLine());
                 awaitLine(screen, "사용법: select <chiikawa|hachiware|usagi>");
@@ -164,11 +169,66 @@ class ConsoleClientTest {
                 writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT");
                 awaitLine(screen, "하치와레 (균형 · 강화) - jy 선택");
                 awaitLine(screen, "우사기 (공격 · 연타) - 선택 가능");
+                awaitLine(screen, "명령 안내:");
+                keyboard.write("ready\n"); keyboard.flush();
+                assertEquals("READY", reader.readLine());
+                assertNull(screen.poll());
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:READY");
+                awaitLine(screen, "P2 jy [하치와레] 준비완료");
+                awaitLine(screen, "명령 안내:");
+                keyboard.write("unready\n"); keyboard.flush();
+                assertEquals("UNREADY", reader.readLine());
+                assertNull(screen.poll());
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT");
+                awaitLine(screen, "P2 jy [하치와레] 준비안됨");
                 keyboard.write("leave\n"); keyboard.flush();
                 assertEquals("LEAVE", reader.readLine());
             }
             client.get(2, TimeUnit.SECONDS);
         }
+    }
+
+    @Test void readyAndUnreadyAreRequestsAndRejectionsUseServerMessage() throws Exception {
+        String output = run("jy\nready\nunready\nleave\n", (reader, writer) -> {
+            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            writer.println("WELCOME nickname=jy");
+            writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT");
+            assertEquals("READY", reader.readLine());
+            writer.println("REJECT request=READY|code=NO_CHARACTER|message=캐릭터를 먼저 선택하세요");
+            assertEquals("UNREADY", reader.readLine());
+            assertEquals("LEAVE", reader.readLine());
+        });
+        assertTrue(output.contains("ready"));
+        assertTrue(output.contains("unready"));
+        assertFalse(output.contains("게임 시작!"));
+    }
+
+    @Test void serverStartDisplaysOrderedCharactersAndReplacesLobbyHelp() throws Exception {
+        // GAME_START가 처음부터 도착한 경우에도 서버가 보낸 참가자 목록으로 그린다.
+        String output = run("jy\nhelp\nselect usagi\nready\nunready\nleave\n", (reader, writer) -> {
+            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            writer.println("WELCOME nickname=jy");
+            writer.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
+            assertEquals("LEAVE", reader.readLine());
+        });
+        assertTrue(output.contains("게임 시작!"));
+        assertTrue(output.contains("P1 ts - 우사기"));
+        assertTrue(output.contains("P2 jy - 치이카와"));
+        assertTrue(output.contains("다음 기능에서 전투가 시작됩니다"));
+        assertFalse(output.contains("명령: select"));
+    }
+
+    @Test void inGameSnapshotDoesNotOfferCharacterSelection() throws Exception {
+        String output = run("jy\nhelp\nleave\n", (reader, writer) -> {
+            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            writer.println("WELCOME nickname=jy");
+            writer.println("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY");
+            assertEquals("LEAVE", reader.readLine());
+        });
+        assertTrue(output.contains("P1 jy [치이카와] 준비완료"));
+        assertTrue(output.contains("다음 기능에서 전투가 시작됩니다"));
+        assertFalse(output.contains("선택 가능"));
+        assertFalse(output.contains("명령 안내: select"));
     }
 
     private static void awaitLine(LinkedBlockingQueue<String> screen, String text) throws Exception {
