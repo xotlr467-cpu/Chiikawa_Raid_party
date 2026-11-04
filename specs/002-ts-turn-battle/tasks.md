@@ -202,7 +202,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 **Purpose**: 여러 이야기에 걸친 마무리
 
-- [ ] T045 [P] 서버 전투 로그를 넣는다: `server/src/main/java/chiikawa/server/GameLoop.java`에서 전투 시작·카드 사용·턴 종료·시간 초과·몬스터 행동·쓰러짐·끝을 한 줄씩 001과 같은 형식으로 출력(예: `[전투 시작] 2명, 큰괴물 HP 80`, `[카드] 태식 연타 → @MONSTER`, `[시간 초과] 지용`, `[전투 끝] 승리 (라운드 6)`) [@ts]
+- [X] T045 [P] 서버 전투 로그를 넣는다: `server/src/main/java/chiikawa/server/GameLoop.java`에서 전투 시작·카드 사용·턴 종료·시간 초과·몬스터 행동·쓰러짐·끝을 한 줄씩 001과 같은 형식으로 출력(예: `[전투 시작] 2명, 큰괴물 HP 80`, `[카드] 태식 연타 → @MONSTER`, `[시간 초과] 지용`, `[전투 끝] 승리 (라운드 6)`) [@ts]
 - [ ] T046 [P] 저장소 루트 `README.md`에 전투 내용을 추가한다: 콘솔 전투 명령(`hand`, `play`, `end`, `status`), `specs/002-ts-turn-battle/quickstart.md` 링크. 외부 자료는 그대로(JUnit 5만 시험용) [@jy]
 - [ ] T047 `./gradlew test`로 전체 시험이 통과하는지 확인하고, `specs/002-ts-turn-battle/quickstart.md`의 시나리오 A~E를 터미널 3개로 직접 따라 해 결과를 PR "확인 방법"에 적는다. 3인 전투 몇 번으로 라운드 수(SC-007, 5~10라운드)를 기록하고, 너무 짧거나 길면 spec 기준값 표와 코드를 함께 고친다 [@ts @jy]
 
