@@ -2,7 +2,6 @@ package chiikawa.server.battle;
 
 import chiikawa.common.model.CardEffect;
 import chiikawa.common.model.CardKind;
-import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.BattleEntries.EffectEntry;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +30,10 @@ final class EffectResolver {
             switch (effect.kind()) {
                 case DAMAGE -> {
                     attacked = true;
-                    damageMonster(monster, effect.amount() + user.buff(), effect.hits(), log);
+                    int damage = effect.amount() + user.buff();
+                    for (int i = 0; i < effect.hits() && monster.hp() > 0; i++) {
+                        hit(monster, damage, log);
+                    }
                 }
                 case SHIELD -> receivers.forEach(receiver -> shield(receiver, effect.amount(), log));
                 case HEAL -> receivers.forEach(receiver -> heal(receiver, effect.amount(), log));
@@ -50,16 +52,14 @@ final class EffectResolver {
         return log;
     }
 
-    private static void damageMonster(Monster monster, int damage, int hits, List<EffectEntry> log) {
-        String target = BattleEntries.MONSTER_TARGET;
-        for (int i = 0; i < hits && monster.hp() > 0; i++) {
-            int blocked = Math.min(monster.shield(), damage);
-            int hpLost = Math.min(monster.hp(), damage - blocked);
-            monster.setShield(monster.shield() - blocked);
-            monster.setHp(monster.hp() - hpLost);
-            addIfChanged(log, target, "BLOCKED", blocked);
-            addIfChanged(log, target, "DAMAGE", hpLost);
-        }
+    /** 피해 한 번. 보호막부터 깎고 남은 만큼 HP를 깎는다. 몬스터의 공격도 이것을 쓴다. */
+    static void hit(Combatant target, int damage, List<EffectEntry> log) {
+        int blocked = Math.min(target.shield(), damage);
+        int hpLost = Math.min(target.hp(), damage - blocked);
+        target.setShield(target.shield() - blocked);
+        target.setHp(target.hp() - hpLost);
+        addIfChanged(log, target.logName(), "BLOCKED", blocked);
+        addIfChanged(log, target.logName(), "DAMAGE", hpLost);
     }
 
     private static void shield(BattlePlayer receiver, int amount, List<EffectEntry> log) {

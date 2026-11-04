@@ -570,11 +570,12 @@ class BattleTest {
             Battle battle = solo(Character.USAGI);
             Card ura = soloDrawUntil(battle, "가", CardKind.URA);
             battle.player("가").setEnergy(0);
+            int hpBefore = battle.player("가").hp();
 
             accepted(battle.play("가", ura.id(), null));
 
             assertEquals(1, battle.player("가").energy());
-            assertEquals(28, battle.player("가").hp());
+            assertEquals(hpBefore - 2, battle.player("가").hp());
         }
 
         @Test
@@ -633,6 +634,480 @@ class BattleTest {
                 battle.endTurn("가");
             }
             return states;
+        }
+    }
+
+    @Nested
+    class MonsterTurn {
+
+        private Battle solo() {
+            Battle battle = new Battle(List.of(entry("가", Character.CHIIKAWA)), new Random(SEED));
+            battle.start();
+            return battle;
+        }
+
+        private Battle pair() {
+            Battle battle = twoPlayers();
+            battle.start();
+            return battle;
+        }
+
+        private Battle trio() {
+            Battle battle = new Battle(List.of(entry("가", Character.CHIIKAWA), entry("나", Character.HACHIWARE),
+                    entry("다", Character.USAGI)), new Random(SEED));
+            battle.start();
+            return battle;
+        }
+
+        /** 지용까지 턴을 넘겨 몬스터 행동이 담긴 결과를 얻는다. */
+        private BattleResult.Accepted endRound(Battle battle) {
+            battle.endTurn("태식");
+            return accepted(battle.endTurn("지용"));
+        }
+
+        private Message monsterLog(BattleResult.Accepted result) {
+            return result.logs().stream()
+                    .filter(log -> field(log, "actor").equals("@MONSTER"))
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private List<EffectEntry> effects(Message log) {
+            return EffectEntry.decodeList(field(log, "effects"));
+        }
+
+        private MonsterEntry monster(BattleResult.Accepted result) {
+            return MonsterEntry.decode(field(state(result), "monster"));
+        }
+
+        private List<String> actions(BattleResult.Accepted result) {
+            return result.logs().stream().map(log -> field(log, "action")).toList();
+        }
+
+        @Test
+        void actsInFixedOrderAndAnnouncesNextAction() {
+            Battle battle = solo();
+            List<String> done = new java.util.ArrayList<>();
+            List<MonsterAction> announced = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                BattleResult.Accepted result = accepted(battle.endTurn("가"));
+                done.add(field(monsterLog(result), "action"));
+                announced.add(monster(result).intent());
+            }
+
+            assertEquals(List.of("CLAW", "SWEEP", "HUNKER", "CLAW"), done);
+            assertEquals(List.of(MonsterAction.SWEEP, MonsterAction.HUNKER, MonsterAction.CLAW, MonsterAction.SWEEP),
+                    announced);
+        }
+
+        @Test
+        void clawHitsOneLivingPlayerForEight() {
+            Battle battle = pair();
+
+            List<EffectEntry> effects = effects(monsterLog(endRound(battle)));
+
+            assertEquals(1, effects.size());
+            assertEquals("DAMAGE", effects.get(0).kind());
+            assertEquals(8, effects.get(0).amount());
+            assertEquals(8, battle.player("태식").maxHp() - battle.player("태식").hp()
+                    + battle.player("지용").maxHp() - battle.player("지용").hp());
+        }
+
+        @Test
+        void clawGoesThroughShieldFirst() {
+            Battle battle = pair();
+            battle.endTurn("태식");
+            battle.player("태식").setShield(6);
+            battle.player("지용").setShield(6);
+
+            List<EffectEntry> effects = effects(monsterLog(accepted(battle.endTurn("지용"))));
+
+            assertEquals(List.of("BLOCKED", "DAMAGE"), effects.stream().map(EffectEntry::kind).toList());
+            assertEquals(List.of(6, 2), effects.stream().map(EffectEntry::amount).toList());
+        }
+
+        @Test
+        void sweepHitsEveryLivingPlayerForFive() {
+            Battle battle = pair();
+            endRound(battle);
+            int firstHp = battle.player("태식").hp();
+            int secondHp = battle.player("지용").hp();
+
+            BattleResult.Accepted result = endRound(battle);
+
+            assertEquals("SWEEP", field(monsterLog(result), "action"));
+            assertEquals(firstHp - 5, battle.player("태식").hp());
+            assertEquals(secondHp - 5, battle.player("지용").hp());
+        }
+
+        @Test
+        void hunkerGivesMonsterShieldAndBuff() {
+            Battle battle = solo();
+            battle.endTurn("가");
+            battle.endTurn("가");
+
+            BattleResult.Accepted result = accepted(battle.endTurn("가"));
+
+            assertEquals(List.of(new EffectEntry("@MONSTER", "SHIELD", 10), new EffectEntry("@MONSTER", "BUFF", 3)),
+                    effects(monsterLog(result)));
+            assertEquals(10, monster(result).shield());
+            assertEquals(3, monster(result).buff());
+        }
+
+        @Test
+        void monsterBuffIsSpentOnNextAttackAndShieldDisappears() {
+            Battle battle = solo();
+            battle.endTurn("가");
+            battle.endTurn("가");
+            battle.endTurn("가");
+            int hpBefore = battle.player("가").hp();
+
+            BattleResult.Accepted result = accepted(battle.endTurn("가"));
+
+            assertEquals(hpBefore - 11, battle.player("가").hp(), "할퀴기 8 + 강화 3");
+            assertEquals(0, monster(result).shield());
+            assertEquals(0, monster(result).buff());
+        }
+
+        @Test
+        void playerShieldStaysUntilOwnTurnEvenAfterMonsterTurn() {
+            Battle battle = pair();
+            battle.endTurn("태식");
+            battle.player("태식").setShield(100);
+
+            battle.endTurn("지용");
+
+            assertEquals(Optional.of("태식"), battle.currentTurn());
+            assertEquals(0, battle.player("태식").shield(), "내 차례 시작 때 사라진다");
+        }
+
+        // ---- 쓰러짐 ----
+
+        @Test
+        void playerAtZeroHpFallsAndIsLogged() {
+            Battle battle = pair();
+            endRound(battle);
+            battle.endTurn("태식");
+            battle.player("지용").setHp(1);
+
+            BattleResult.Accepted result = accepted(battle.endTurn("지용"));
+
+            assertEquals(List.of("SWEEP", "DOWN"), actions(result));
+            assertEquals("지용", field(result.logs().get(1), "actor"));
+            assertEquals("", field(result.logs().get(1), "effects"));
+            assertEquals(BattlePlayer.State.DOWN, battle.player("지용").state());
+            assertEquals("ONGOING", field(state(result), "result"));
+        }
+
+        @Test
+        void fallenPlayerIsSkippedAndNeverTargetedAgain() {
+            Battle battle = pair();
+            battle.player("지용").setHp(0);
+            battle.player("지용").markDown();
+            int fallenHp = battle.player("지용").hp();
+
+            for (int i = 0; i < 3; i++) {
+                assertEquals("태식", field(state(accepted(battle.endTurn("태식"))), "turn"));
+            }
+
+            assertEquals(fallenHp, battle.player("지용").hp());
+            assertEquals(new BattleResult.Rejected(RejectCode.NOT_YOUR_TURN), battle.endTurn("지용"));
+        }
+
+        @Test
+        void fallenPlayerIsAnInvalidAllyTarget() {
+            Battle battle = new Battle(List.of(entry("가", Character.CHIIKAWA), entry("나", Character.USAGI)),
+                    new Random(SEED));
+            battle.start();
+            Card guard = battle.player("가").pile().hand().stream()
+                    .filter(card -> card.kind() == CardKind.GUARD).findFirst().orElseThrow();
+            battle.player("나").markDown();
+
+            assertEquals(new BattleResult.Rejected(RejectCode.TARGET_INVALID), battle.play("가", guard.id(), "나"));
+        }
+
+        // ---- 승리 ----
+
+        private Card firstOfKind(Battle battle, String nickname, CardKind kind) {
+            for (int i = 0; i < 3; i++) {
+                Optional<Card> found = battle.player(nickname).pile().hand().stream()
+                        .filter(card -> card.kind() == kind).findFirst();
+                if (found.isPresent()) {
+                    return found.get();
+                }
+                battle.player(nickname).setHp(battle.player(nickname).maxHp());
+                battle.endTurn(nickname);
+            }
+            throw new AssertionError("손패에 없음: " + kind);
+        }
+
+        private Battle soloUsagi() {
+            Battle battle = new Battle(List.of(entry("가", Character.USAGI)), new Random(SEED));
+            battle.start();
+            return battle;
+        }
+
+        @Test
+        void monsterAtZeroEndsBattleWithVictoryRightAway() {
+            Battle battle = soloUsagi();
+            Card combo = firstOfKind(battle, "가", CardKind.COMBO);
+            battle.player("가").setBuff(0);
+            long seq = battle.turnSeq();
+            monsterOf(battle).setHp(1);
+
+            BattleResult.Accepted result = accepted(battle.play("가", combo.id(), null));
+
+            assertEquals(List.of(new EffectEntry("@MONSTER", "DAMAGE", 1)),
+                    EffectEntry.decodeList(field(result.logs().get(0), "effects")), "남은 타격은 버린다");
+            assertEquals("VICTORY", field(state(result), "result"));
+            assertEquals("", field(state(result), "turn"));
+            assertEquals("0", field(state(result), "timeLeftMs"));
+            assertEquals(MessageType.BATTLE_END, result.toAll().get(1).type());
+            assertEquals("VICTORY", field(result.toAll().get(1), "result"));
+            assertTrue(battle.currentTurn().isEmpty());
+            assertEquals(seq + 1, battle.turnSeq(), "끝나면 지난 시간 초과가 맞지 않게 번호가 바뀐다");
+        }
+
+        private Monster monsterOf(Battle battle) {
+            return battle.monster();
+        }
+
+        @Test
+        void victoryComesBeforeDefeatChecks() {
+            Battle battle = soloUsagi();
+            Card combo = firstOfKind(battle, "가", CardKind.COMBO);
+            monsterOf(battle).setHp(1);
+
+            accepted(battle.play("가", combo.id(), null));
+
+            assertEquals(new BattleResult.Rejected(RejectCode.BATTLE_OVER), battle.endTurn("가"));
+        }
+
+        // ---- 패배와 자기 HP 0 ----
+
+        @Test
+        void uraSelfKnockoutMovesToNextPlayer() {
+            Battle battle = new Battle(List.of(entry("가", Character.USAGI), entry("나", Character.CHIIKAWA)),
+                    new Random(SEED));
+            battle.start();
+            for (int i = 0; battle.player("가").pile().findInHand(uraId(battle)).isEmpty() && i < 3; i++) {
+                battle.endTurn("가");
+                battle.endTurn("나");
+                battle.player("가").setHp(30);
+            }
+            battle.player("가").setHp(2);
+
+            BattleResult.Accepted result = accepted(battle.play("가", uraId(battle), null));
+
+            assertEquals(List.of("URA", "DOWN"), actions(result));
+            assertEquals(Optional.of("나"), battle.currentTurn());
+            assertEquals("", field(result.hands().get("가"), "cards"));
+            assertEquals(5, HandCard.decodeList(field(result.hands().get("나"), "cards")).size());
+        }
+
+        private String uraId(Battle battle) {
+            return battle.player("가").pile().hand().stream()
+                    .filter(card -> card.kind() == CardKind.URA)
+                    .map(Card::id)
+                    .findFirst()
+                    .orElse("없음");
+        }
+
+        @Test
+        void uraSelfKnockoutOfLastPlayerIsDefeat() {
+            Battle battle = soloUsagi();
+            Card ura = firstOfKind(battle, "가", CardKind.URA);
+            battle.player("가").setHp(1);
+
+            BattleResult.Accepted result = accepted(battle.play("가", ura.id(), null));
+
+            assertEquals(List.of("URA", "DOWN"), actions(result));
+            assertEquals("DEFEAT", field(state(result), "result"));
+            assertEquals("DEFEAT", field(result.toAll().get(1), "result"));
+            assertEquals(BattlePlayer.State.DOWN, battle.player("가").state());
+        }
+
+        @Test
+        void sweepKnockingOutEveryoneIsDefeat() {
+            Battle battle = pair();
+            endRound(battle);
+            battle.endTurn("태식");
+            battle.player("태식").setHp(1);
+            battle.player("지용").setHp(1);
+
+            BattleResult.Accepted result = accepted(battle.endTurn("지용"));
+
+            assertEquals(List.of("SWEEP", "DOWN", "DOWN"), actions(result));
+            assertEquals("DEFEAT", field(state(result), "result"));
+            assertEquals("", field(state(result), "turn"));
+            assertEquals("2", field(state(result), "round"), "다음 라운드로 넘어가지 않는다");
+            assertEquals(MessageType.BATTLE_END, result.toAll().get(1).type());
+        }
+
+        @Test
+        void requestsAfterEndAreRejectedAndChangeNothing() {
+            Battle battle = solo();
+            battle.player("가").setHp(1);
+            accepted(battle.endTurn("가"));
+            long seq = battle.turnSeq();
+            String before = battle.snapshot(1000).toString();
+
+            for (int i = 0; i < 20; i++) {
+                assertEquals(new BattleResult.Rejected(RejectCode.BATTLE_OVER), battle.endTurn("가"));
+                assertEquals(new BattleResult.Rejected(RejectCode.BATTLE_OVER), battle.play("가", "c1", null));
+            }
+            assertEquals(BattleResult.Accepted.unchanged(), battle.timeout(seq));
+            assertEquals(BattleResult.Accepted.unchanged(), battle.leave("가"));
+
+            assertEquals(before, battle.snapshot(1000).toString());
+        }
+
+        // ---- 연결 끊김 ----
+
+        @Test
+        void leaveDuringOtherTurnKeepsTurn() {
+            Battle battle = pair();
+            long seq = battle.turnSeq();
+
+            BattleResult.Accepted result = accepted(battle.leave("지용"));
+
+            assertEquals(List.of("LEFT"), actions(result));
+            assertEquals("지용", field(result.logs().get(0), "actor"));
+            assertEquals(BattlePlayer.State.LEFT, battle.player("지용").state());
+            assertEquals(Optional.of("태식"), battle.currentTurn());
+            assertEquals(seq, battle.turnSeq());
+            assertTrue(result.hands().isEmpty());
+        }
+
+        @Test
+        void leaveOnOwnTurnMovesToNextPlayer() {
+            Battle battle = trio();
+            battle.endTurn("가");
+            long seq = battle.turnSeq();
+
+            BattleResult.Accepted result = accepted(battle.leave("나"));
+
+            assertEquals(List.of("LEFT"), actions(result));
+            assertEquals(Optional.of("다"), battle.currentTurn());
+            assertEquals(seq + 1, battle.turnSeq());
+            assertEquals(5, HandCard.decodeList(field(result.hands().get("다"), "cards")).size());
+        }
+
+        @Test
+        void leaveOfLastPlayerInRoundGoesToMonster() {
+            Battle battle = pair();
+            battle.endTurn("태식");
+
+            BattleResult.Accepted result = accepted(battle.leave("지용"));
+
+            assertEquals(List.of("LEFT", "CLAW"), actions(result));
+            assertEquals("2", field(state(result), "round"));
+            assertEquals(Optional.of("태식"), battle.currentTurn());
+        }
+
+        @Test
+        void leftPlayerIsSkippedAndNotAttacked() {
+            Battle battle = pair();
+            battle.leave("지용");
+            int hp = battle.player("지용").hp();
+
+            for (int i = 0; i < 3; i++) {
+                battle.endTurn("태식");
+            }
+
+            assertEquals(hp, battle.player("지용").hp());
+        }
+
+        @Test
+        void lastLivingPlayerLeavingIsDefeat() {
+            Battle battle = pair();
+            battle.leave("지용");
+
+            BattleResult.Accepted result = accepted(battle.leave("태식"));
+
+            assertEquals(List.of("LEFT"), actions(result));
+            assertEquals("DEFEAT", field(state(result), "result"));
+            assertEquals(MessageType.BATTLE_END, result.toAll().get(1).type());
+        }
+
+        @Test
+        void fallenPlayerLeavingOnlyChangesState() {
+            Battle battle = trio();
+            battle.player("다").setHp(0);
+            battle.player("다").markDown();
+
+            BattleResult.Accepted result = accepted(battle.leave("다"));
+
+            assertEquals(List.of("LEFT"), actions(result));
+            assertEquals(BattlePlayer.State.LEFT, battle.player("다").state());
+            assertEquals(Optional.of("가"), battle.currentTurn());
+        }
+
+        @Test
+        void leavingTwiceOrUnknownChangesNothing() {
+            Battle battle = pair();
+            battle.leave("지용");
+
+            assertEquals(BattleResult.Accepted.unchanged(), battle.leave("지용"));
+            assertEquals(BattleResult.Accepted.unchanged(), battle.leave("없는사람"));
+        }
+    }
+
+    @Nested
+    class WholeBattle {
+
+        private static final int MAX_ROUNDS = 200;
+
+        private static final List<Character> CHARACTERS =
+                List.of(Character.USAGI, Character.HACHIWARE, Character.CHIIKAWA);
+
+        private String playOut(int playerCount, long seed) {
+            List<PlayerEntry> entries = new java.util.ArrayList<>();
+            for (int i = 0; i < playerCount; i++) {
+                entries.add(entry("P" + (i + 1), CHARACTERS.get(i)));
+            }
+            Battle battle = new Battle(entries, new Random(seed));
+            BattleResult result = battle.start();
+            while (battle.currentTurn().isPresent()) {
+                String nickname = battle.currentTurn().orElseThrow();
+                assertTrue(Integer.parseInt(field(battle.snapshot(0), "round")) <= MAX_ROUNDS, "라운드가 너무 길다");
+                result = playAttackCards(battle, nickname, result);
+                if (battle.currentTurn().filter(nickname::equals).isPresent()) {
+                    result = battle.endTurn(nickname);
+                }
+            }
+            BattleResult.Accepted last = accepted(result);
+            assertEquals(MessageType.BATTLE_END, last.toAll().get(last.toAll().size() - 1).type());
+            return field(battle.snapshot(0), "result");
+        }
+
+        private BattleResult playAttackCards(Battle battle, String nickname, BattleResult last) {
+            BattlePlayer player = battle.player(nickname);
+            BattleResult result = last;
+            for (Card card : player.pile().hand()) {
+                boolean attack = card.kind().effects().stream()
+                        .anyMatch(effect -> effect.kind() == chiikawa.common.model.EffectKind.DAMAGE);
+                if (attack && player.energy() >= card.kind().cost()
+                        && battle.currentTurn().filter(nickname::equals).isPresent()) {
+                    result = accepted(battle.play(nickname, card.id(), null));
+                }
+            }
+            return result;
+        }
+
+        @Test
+        void everyBattleEndsWithinTwoHundredRounds() {
+            for (int playerCount = 1; playerCount <= 3; playerCount++) {
+                for (long seed = 1; seed <= 5; seed++) {
+                    String outcome = playOut(playerCount, seed);
+                    assertTrue(outcome.equals("VICTORY") || outcome.equals("DEFEAT"), outcome);
+                }
+            }
+        }
+
+        @Test
+        void sameSeedEndsTheSameWay() {
+            assertEquals(playOut(3, 1), playOut(3, 1));
         }
     }
 }
