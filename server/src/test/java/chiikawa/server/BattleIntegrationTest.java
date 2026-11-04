@@ -16,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.RepeatedTest;
+import chiikawa.common.model.EffectKind;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,11 +40,14 @@ class BattleIntegrationTest {
             output = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
         }
         void send(String line) { output.println(line); }
-        Message read(MessageType expected) throws Exception {
+        Message read() throws Exception {
             String line = input.readLine();
             assertNotNull(line, "응답 전에 연결이 종료되었습니다");
-            Message message = codec.decode(line);
-            assertEquals(expected, message.type(), line);
+            return codec.decode(line);
+        }
+        Message read(MessageType expected) throws Exception {
+            Message message = read();
+            assertEquals(expected, message.type(), message.toString());
             return message;
         }
         public void close() throws Exception { socket.close(); }
@@ -225,5 +230,120 @@ class BattleIntegrationTest {
                 beforeSecond.discardSize(), beforeSecond.state()), afterPlayers.get(1));
         for (int i = 2; i < peers.size(); i++) { assertEquals(beforePlayers.get(i), afterPlayers.get(i)); }
         assertEquals("ts", next.field(Message.TURN).orElseThrow());
+    }
+
+    private record Update(List<Message> logs, Message hand, Message state, Message end) {}
+
+    private Update update(Peer peer) throws Exception {
+        List<Message> logs = new ArrayList<>();
+        Message hand = null;
+        for (int i = 0; i < 30; i++) {
+            Message message = peer.read();
+            switch (message.type()) {
+                case BATTLE_LOG -> {
+                    assertNull(hand, "기록은 손패보다 먼저 온다");
+                    logs.add(message);
+                }
+                case HAND -> {
+                    assertNull(hand, "한 요청에서 한 사람에게 손패를 중복 전송하지 않는다");
+                    hand = message;
+                }
+                case BATTLE_STATE -> {
+                    Message end = null;
+                    if (!message.field(Message.RESULT).orElseThrow().equals("ONGOING")) {
+                        end = peer.read(MessageType.BATTLE_END);
+                        assertEquals(message.field(Message.RESULT), end.field(Message.RESULT));
+                        assertEquals("", message.field(Message.TURN).orElseThrow());
+                        assertEquals("0", message.field(Message.TIME_LEFT_MS).orElseThrow());
+                    }
+                    return new Update(List.copyOf(logs), hand, message, end);
+                }
+                default -> fail("예상하지 않은 전투 응답: " + message);
+            }
+        }
+        throw new AssertionError("상태 응답 없이 전투 메시지가 너무 많이 왔습니다");
+    }
+
+    @Test void soloDefeatRejectsTwentyPlaysAndTwentyTurnEndsAfterFinalState() throws Exception {
+        Peer solo = join("jy"); select(solo, "USAGI");
+        Opening opening = readyAll();
+        Update last = null;
+        for (int i = 0; i < 50; i++) {
+            solo.send("END_TURN"); last = update(solo);
+            if (last.end() != null) { break; }
+        }
+        assertNotNull(last.end(), "종료 요청만 반복해도 전투가 끝나야 한다");
+        assertEquals("DEFEAT", last.end().field(Message.RESULT).orElseThrow());
+        assertEquals("DOWN", BattleEntries.BattlePlayerEntry.decodeList(last.state().field(Message.PLAYERS).orElseThrow()).getFirst().state());
+        for (int i = 0; i < 20; i++) {
+            for (String command : List.of("PLAY card=" + opening.hand().getFirst().id(), "END_TURN")) {
+                solo.send(command);
+                Message rejection = solo.read(MessageType.REJECT);
+                assertEquals("BATTLE_OVER", rejection.field(Message.CODE).orElseThrow());
+            }
+        }
+        // 여분 상태 알림 없이 퇴장할 수 있어야 한다.
+        solo.send("LEAVE");
+        assertNull(solo.input.readLine());
+    }
+
+    @Test void soloAttacksCanFinishWithVictoryAndFinalMonsterHpIsZero() throws Exception {
+        Peer solo = join("jy"); select(solo, "USAGI");
+        Opening opening = readyAll();
+        Message state = opening.state();
+        List<BattleEntries.HandCard> hand = opening.hand();
+        Update last = null;
+        for (int i = 0; i < 150; i++) {
+            int energy = BattleEntries.BattlePlayerEntry.decodeList(state.field(Message.PLAYERS).orElseThrow()).getFirst().energy();
+            var playable = hand.stream().filter(card -> card.kind() == chiikawa.common.model.CardKind.URA).findFirst();
+            if (playable.isEmpty()) {
+                playable = hand.stream().filter(card -> card.kind().cost() <= energy
+                        && card.kind().effects().stream().anyMatch(effect -> effect.kind() == EffectKind.DAMAGE)).findFirst();
+            }
+            solo.send(playable.isPresent() ? "PLAY card=" + playable.orElseThrow().id() : "END_TURN");
+            last = update(solo); state = last.state();
+            if (last.hand() != null) { hand = BattleEntries.HandCard.decodeList(last.hand().field(Message.CARDS).orElseThrow()); }
+            if (last.end() != null) { break; }
+        }
+        assertNotNull(last.end());
+        assertEquals("VICTORY", last.end().field(Message.RESULT).orElseThrow());
+        assertEquals(0, BattleEntries.MonsterEntry.decode(state.field(Message.MONSTER).orElseThrow()).hp());
+    }
+
+    @RepeatedTest(10)
+    void secondPlayerDisconnectsOnOwnTurnAndSurvivorsCanFinishWithoutRejoining() throws Exception {
+        Peer first = join("p1"); Peer second = join("p2"); Peer third = join("p3");
+        select(first, "USAGI"); select(second, "CHIIKAWA"); select(third, "HACHIWARE");
+        readyAll(); first.send("END_TURN");
+        Update firstTurn = update(first);
+        assertEquals(firstTurn.state(), update(second).state());
+        assertEquals(firstTurn.state(), update(third).state());
+        assertEquals("p2", firstTurn.state().field(Message.TURN).orElseThrow());
+        second.close();
+        Message room = first.read(MessageType.ROOM_STATE);
+        assertEquals(room, third.read(MessageType.ROOM_STATE));
+        assertFalse(room.field(Message.PLAYERS).orElseThrow().contains("p2:"));
+        Update current = update(first);
+        Update other = update(third);
+        assertEquals(current.logs(), other.logs()); assertEquals(current.state(), other.state());
+        assertTrue(current.logs().stream().anyMatch(log -> log.field(Message.ACTOR).orElse("").equals("p2")
+                && log.field(Message.ACTION).orElse("").equals("LEFT")));
+        assertEquals("p3", current.state().field(Message.TURN).orElseThrow());
+        assertEquals("LEFT", BattleEntries.BattlePlayerEntry.decodeList(current.state().field(Message.PLAYERS).orElseThrow()).get(1).state());
+        boolean firstReturned = false;
+        for (int i = 0; i < 100 && current.end() == null; i++) {
+            String turn = current.state().field(Message.TURN).orElseThrow();
+            assertNotEquals("p2", turn);
+            assertTrue(turn.equals("p1") || turn.equals("p3"));
+            firstReturned |= turn.equals("p1");
+            (turn.equals("p1") ? first : third).send("END_TURN");
+            current = update(first); other = update(third);
+            assertEquals(current.logs(), other.logs()); assertEquals(current.state(), other.state());
+            assertEquals(current.end(), other.end());
+            assertEquals("LEFT", BattleEntries.BattlePlayerEntry.decodeList(current.state().field(Message.PLAYERS).orElseThrow()).get(1).state());
+        }
+        assertTrue(firstReturned);
+        assertNotNull(current.end(), "남은 연결 그대로 전투를 끝까지 진행해야 한다");
+        assertEquals("DEFEAT", current.end().field(Message.RESULT).orElseThrow());
     }
 }
