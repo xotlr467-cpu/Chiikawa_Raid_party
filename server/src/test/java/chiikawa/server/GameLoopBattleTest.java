@@ -322,6 +322,104 @@ class GameLoopBattleTest {
         assertEquals(5, lastHand(b).size());
     }
 
+    /** 혼자 턴만 넘기면 몬스터에게 져서 전투가 끝난다. */
+    private void endTurnUntilBattleEnds(FakeConnection connection) {
+        for (int i = 0; i < 50; i++) {
+            loop.handleMessage(connection, Message.endTurn());
+            if (connection.last().type() == MessageType.BATTLE_END) {
+                return;
+            }
+        }
+        throw new AssertionError("전투가 끝나지 않았다");
+    }
+
+    @Test
+    void battleEndComesAfterStateAndCancelsTimer() {
+        FakeConnection a = ready("태식", Character.USAGI);
+
+        endTurnUntilBattleEnds(a);
+
+        assertEquals(MessageType.BATTLE_STATE, a.sent.get(a.sent.size() - 2).type());
+        assertEquals("DEFEAT", field(a.last(), Message.RESULT));
+        assertEquals("", field(a.sent.get(a.sent.size() - 2), Message.TURN));
+        assertEquals("0", field(a.sent.get(a.sent.size() - 2), Message.TIME_LEFT_MS));
+        assertNull(timer.scheduledTurnSeq());
+    }
+
+    @Test
+    void requestsAfterBattleEndAreRejected() {
+        FakeConnection a = ready("태식", Character.USAGI);
+        endTurnUntilBattleEnds(a);
+
+        loop.handleMessage(a, Message.endTurn());
+        assertRejected(a, MessageType.END_TURN, RejectCode.BATTLE_OVER);
+
+        loop.handleMessage(a, Message.play("c1"));
+        assertRejected(a, MessageType.PLAY, RejectCode.BATTLE_OVER);
+    }
+
+    @Test
+    void disconnectSendsRoomStateFirstThenBattleMessages() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        a.clear();
+        b.clear();
+
+        loop.handleDisconnect(b);
+
+        assertEquals(List.of(MessageType.ROOM_STATE, MessageType.BATTLE_LOG, MessageType.BATTLE_STATE), a.types());
+        assertEquals("지용", field(a.sent.get(1), Message.ACTOR));
+        assertEquals("LEFT", field(a.sent.get(1), Message.ACTION));
+        assertTrue(b.sent.isEmpty());
+    }
+
+    @Test
+    void disconnectOnOwnTurnMovesTurnAndRestartsTimer() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        long seq = timer.scheduledTurnSeq();
+        b.clear();
+
+        loop.handleDisconnect(a);
+
+        assertEquals("지용", field(b.last(), Message.TURN));
+        assertEquals(5, lastHand(b).size());
+        assertTrue(timer.scheduledTurnSeq() > seq);
+    }
+
+    @Test
+    void leaveMessageActsLikeDisconnect() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        a.clear();
+
+        loop.handleMessage(b, Message.leave());
+
+        assertEquals(List.of(MessageType.ROOM_STATE, MessageType.BATTLE_LOG, MessageType.BATTLE_STATE), a.types());
+        assertTrue(b.closed);
+    }
+
+    @Test
+    void remainingPlayerKeepsPlayingAfterOtherLeaves() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        loop.handleDisconnect(b);
+        a.clear();
+
+        loop.handleMessage(a, Message.endTurn());
+
+        assertEquals("2", field(a.last(), Message.ROUND));
+        assertEquals("태식", field(a.last(), Message.TURN));
+    }
+
     @Test
     void stopClosesTimer() throws InterruptedException {
         assertFalse(timer.isClosed());
