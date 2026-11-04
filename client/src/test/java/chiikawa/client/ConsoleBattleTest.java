@@ -125,4 +125,54 @@ class ConsoleBattleTest {
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
+
+    @Test void handDisplaysCardDefinitionsAndPlayPreservesServerOwnershipOfRules() throws Exception {
+        try (Console console = new Console()) {
+            console.startBattle(); // 현재 내 차례가 아니며 기력은 0이어도 요청을 전송한다.
+            console.sent.println("HAND cards=c7:COMBO,c12:GUARD");
+            console.sent.println(STATE.replace("round=1", "round=2"));
+            console.await("라운드 2"); console.await("명령 안내:"); // TCP에서 HAND 뒤 상태까지 처리됨.
+            console.type("hand");
+            console.await("c7 연타 (기력 1) - 피해 3 × 2번");
+            console.await("c12 막기 (기력 1) - 보호막 6");
+            console.type("play c7"); assertEquals("PLAY card=c7", console.received.readLine());
+            console.sent.println("REJECT request=PLAY|code=NOT_YOUR_TURN|message=먼저 서버 차례를 기다리세요");
+            console.await("먼저 서버 차례를 기다리세요");
+            console.type("play c12 ts"); assertEquals("PLAY card=c12|target=ts", console.received.readLine());
+            console.type("play c999 nobody"); assertEquals("PLAY card=c999|target=nobody", console.received.readLine());
+            console.type("PlAy C7 Ts"); assertEquals("PLAY card=C7|target=Ts", console.received.readLine());
+            console.type("hand"); console.await("c7 연타"); console.await("c12 막기");
+            console.type("play c7 a|b"); console.await("메시지 형식이 올바르지 않습니다");
+            console.type("play"); console.type("play c7 ts extra");
+            console.await("사용법: play <번호> [닉네임]");
+            console.await("사용법: play <번호> [닉네임]");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test void ownTurnAutomaticallyShowsHandAndCardLogUsesServerNumbers() throws Exception {
+        try (Console console = new Console()) {
+            console.startBattle();
+            console.sent.println("HAND cards=c7:COMBO");
+            console.sent.println(STATE.replace("turn=ts", "turn=jy"));
+            console.await("c7 연타 (기력 1) - 피해 3 × 2번");
+            console.sent.println("HAND cards=c8:DODGE");
+            console.sent.println(STATE.replace("turn=ts", "turn=jy").replace("round=1", "round=2"));
+            console.await("c8 피하기 (기력 1) - 자신 보호막 4"); // 같은 사람이 다음 라운드를 시작해도 자동 표시.
+            console.sent.println("BATTLE_LOG actor=jy|action=COMBO|effects=@MONSTER:DAMAGE:3,@MONSTER:DAMAGE:2");
+            console.await("jy: 연타 → 큰괴물 피해 3, 2"); // 설명의 3×2가 아니라 서버가 보낸 실피해다.
+            console.sent.println("HAND cards=");
+            console.sent.println(STATE.replace("round=1", "round=3"));
+            console.await("라운드 3"); console.await("명령 안내:");
+            console.type("hand"); console.await("손패가 비어 있습니다");
+            console.sent.println("BATTLE_LOG actor=ts|action=GUARD|effects=jy:SHIELD:6");
+            console.await("ts: 막기 → jy 보호막 6");
+            console.sent.println("BATTLE_LOG actor=ts|action=HALF_HALF|effects=@MONSTER:BLOCKED:5,@MONSTER:DAMAGE:2,ts:SHIELD:5");
+            console.await("ts: 반반 → 큰괴물 보호막 흡수 5, 큰괴물 피해 2, ts 보호막 5");
+            console.type("help");
+            String help = console.await("명령:");
+            assertTrue(help.contains("hand")); assertTrue(help.contains("play"));
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
 }

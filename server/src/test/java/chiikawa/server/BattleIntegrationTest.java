@@ -4,6 +4,7 @@ import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageCodec;
 import chiikawa.common.protocol.MessageType;
+import chiikawa.common.model.TargetKind;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** 전투 통신 규약만을 기준으로 실제 서버·소켓에서 턴 순서와 거절을 확인한다. */
@@ -123,5 +126,104 @@ class BattleIntegrationTest {
 
     private static int handSize(Message hand) {
         return BattleEntries.HandCard.decodeList(hand.field(Message.CARDS).orElseThrow()).size();
+    }
+
+    private record Opening(List<BattleEntries.HandCard> hand, Message state) {}
+
+    private Opening readyAll() throws Exception {
+        for (int i = 0; i < peers.size(); i++) {
+            peers.get(i).send("READY");
+            for (Peer peer : peers) { peer.read(MessageType.ROOM_STATE); }
+        }
+        for (Peer peer : peers) { peer.read(MessageType.GAME_START); }
+        var hand = BattleEntries.HandCard.decodeList(peers.getFirst().read(MessageType.HAND).field(Message.CARDS).orElseThrow());
+        Message state = peers.getFirst().read(MessageType.BATTLE_STATE);
+        for (int i = 1; i < peers.size(); i++) { assertEquals(state, peers.get(i).read(MessageType.BATTLE_STATE)); }
+        return new Opening(hand, state);
+    }
+
+    @Test void soloCardSendsLogThenReducedPrivateHandThenEnergySnapshot() throws Exception {
+        Peer solo = join("jy");
+        select(solo, "USAGI");
+        Opening opening = readyAll();
+        assertEquals(5, opening.hand().size());
+        var card = opening.hand().stream().filter(value -> value.kind().cost() > 0).findFirst().orElseThrow();
+        solo.send("PLAY card=" + card.id());
+        Message log = solo.read(MessageType.BATTLE_LOG);
+        assertEquals("jy", log.field(Message.ACTOR).orElseThrow());
+        assertEquals(card.kind().name(), log.field(Message.ACTION).orElseThrow());
+        var remaining = BattleEntries.HandCard.decodeList(solo.read(MessageType.HAND).field(Message.CARDS).orElseThrow());
+        assertEquals(opening.hand().stream().filter(value -> !value.id().equals(card.id())).toList(), remaining);
+        Message state = solo.read(MessageType.BATTLE_STATE);
+        var player = BattleEntries.BattlePlayerEntry.decodeList(state.field(Message.PLAYERS).orElseThrow()).getFirst();
+        assertEquals(3 - card.kind().cost(), player.energy());
+        assertEquals(4, player.handSize());
+        assertEquals(1, player.discardSize());
+        assertEquals("jy", state.field(Message.TURN).orElseThrow());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {2, 3})
+    void cardNumbersMatchOnAllSocketsAndFortyInvalidRequestsPreserveState(int count) throws Exception {
+        Peer first = join("jy");
+        Peer second = join("ts");
+        if (count == 3) { join("guest"); }
+        select(first, "CHIIKAWA"); select(second, "USAGI");
+        if (count == 3) { select(peers.get(2), "HACHIWARE"); }
+        Opening opening = readyAll();
+        assertEquals(5, opening.hand().size());
+        first.send("PLAY");
+        assertEquals("BAD_FORMAT", first.read(MessageType.REJECT).field(Message.CODE).orElseThrow());
+        List<BattleEntries.HandCard> hand = opening.hand();
+        Message current = opening.state();
+        int energy = 3;
+        String usedId = null;
+        // 치이카와의 시작 손패는 모두 양의 비용이며 합계가 5 이상이다.
+        // 사용 가능한 카드를 소모해도 남은 카드가 있어 기력 부족을 항상 재현할 수 있다.
+        while (true) {
+            final int available = energy;
+            var affordable = hand.stream().filter(card -> card.kind().cost() <= available).findFirst();
+            if (affordable.isEmpty()) { break; }
+            var card = affordable.orElseThrow();
+            first.send("PLAY card=" + card.id() + (card.kind().target() == TargetKind.ALLY ? "|target=jy" : ""));
+            Message log = first.read(MessageType.BATTLE_LOG);
+            for (int i = 1; i < peers.size(); i++) { assertEquals(log, peers.get(i).read(MessageType.BATTLE_LOG)); }
+            assertEquals(card.kind().name(), log.field(Message.ACTION).orElseThrow());
+            hand = BattleEntries.HandCard.decodeList(first.read(MessageType.HAND).field(Message.CARDS).orElseThrow());
+            current = first.read(MessageType.BATTLE_STATE);
+            for (int i = 1; i < peers.size(); i++) { assertEquals(current, peers.get(i).read(MessageType.BATTLE_STATE)); }
+            energy -= card.kind().cost();
+            usedId = card.id();
+            assertEquals(energy, BattleEntries.BattlePlayerEntry.decodeList(current.field(Message.PLAYERS).orElseThrow()).getFirst().energy());
+        }
+        assertFalse(hand.isEmpty());
+        String unavailable = hand.getFirst().id();
+        assertNotNull(usedId);
+        for (int i = 0; i < 20; i++) {
+            first.send("PLAY card=" + unavailable);
+            assertEquals("NOT_ENOUGH_ENERGY", first.read(MessageType.REJECT).field(Message.CODE).orElseThrow());
+            first.send("PLAY card=" + usedId);
+            assertEquals("CARD_NOT_IN_HAND", first.read(MessageType.REJECT).field(Message.CODE).orElseThrow());
+        }
+        // 응답 순서에 여분 알림이 없고, 다음 정상 종료에서 확인한 값도 그대로여야 한다.
+        var beforePlayers = BattleEntries.BattlePlayerEntry.decodeList(current.field(Message.PLAYERS).orElseThrow());
+        var before = beforePlayers.getFirst();
+        first.send("END_TURN");
+        assertEquals(0, handSize(first.read(MessageType.HAND)));
+        Message next = first.read(MessageType.BATTLE_STATE);
+        assertEquals(5, handSize(second.read(MessageType.HAND)));
+        assertEquals(next, second.read(MessageType.BATTLE_STATE));
+        for (int i = 2; i < peers.size(); i++) { assertEquals(next, peers.get(i).read(MessageType.BATTLE_STATE)); }
+        var afterPlayers = BattleEntries.BattlePlayerEntry.decodeList(next.field(Message.PLAYERS).orElseThrow());
+        var after = afterPlayers.getFirst();
+        assertEquals(new BattleEntries.BattlePlayerEntry(before.nickname(), before.character(), before.hp(), before.maxHp(),
+                before.shield(), before.buff(), 0, 0, before.deckSize(), before.discardSize() + before.handSize(), before.state()), after);
+        assertEquals(current.field(Message.MONSTER), next.field(Message.MONSTER));
+        var beforeSecond = beforePlayers.get(1);
+        assertEquals(new BattleEntries.BattlePlayerEntry(beforeSecond.nickname(), beforeSecond.character(), beforeSecond.hp(),
+                beforeSecond.maxHp(), 0, beforeSecond.buff(), 3, 5, beforeSecond.deckSize() - 5,
+                beforeSecond.discardSize(), beforeSecond.state()), afterPlayers.get(1));
+        for (int i = 2; i < peers.size(); i++) { assertEquals(beforePlayers.get(i), afterPlayers.get(i)); }
+        assertEquals("ts", next.field(Message.TURN).orElseThrow());
     }
 }
