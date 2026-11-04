@@ -11,6 +11,7 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.RejectCode;
 import chiikawa.server.GameLoopTest.FakeConnection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,12 +21,13 @@ class GameLoopBattleTest {
 
     private static final long TURN_LIMIT_MS = 60000;
 
+    private final List<String> logs = new ArrayList<>();
     private FakeTurnTimer timer;
     private GameLoop loop;
 
     @BeforeEach
     void setUp() {
-        loop = new GameLoop(line -> { }, onTimeout -> {
+        loop = new GameLoop(logs::add, onTimeout -> {
             timer = new FakeTurnTimer(onTimeout);
             return timer;
         }, new Random(1));
@@ -418,6 +420,93 @@ class GameLoopBattleTest {
 
         assertEquals("2", field(a.last(), Message.ROUND));
         assertEquals("태식", field(a.last(), Message.TURN));
+    }
+
+    // ---- 서버 로그 ----
+
+    private void assertLogged(String line) {
+        assertTrue(logs.contains(line), line + " 없음: " + logs);
+    }
+
+    @Test
+    void logsBattleStart() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+
+        assertLogged("[전투 시작] 2명, 큰괴물 HP 80");
+    }
+
+    @Test
+    void logsCardWithTarget() {
+        FakeConnection a = ready("태식", Character.USAGI);
+        HandCard card = lastHand(a).stream()
+                .filter(c -> c.kind().target() == chiikawa.common.model.TargetKind.MONSTER)
+                .findFirst().orElseThrow();
+
+        loop.handleMessage(a, Message.play(card.id()));
+
+        assertLogged("[카드] 태식 " + card.kind().displayName() + " → @MONSTER");
+    }
+
+    @Test
+    void logsEndTurnAndMonsterAction() {
+        FakeConnection a = ready("태식", Character.USAGI);
+
+        loop.handleMessage(a, Message.endTurn());
+
+        assertLogged("[턴 종료] 태식");
+        assertLogged("[몬스터] 할퀴기 → 태식");
+    }
+
+    @Test
+    void logsTimeoutWithoutEndTurnLine() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+
+        loop.handleTimeout(timer.scheduledTurnSeq());
+
+        assertLogged("[시간 초과] 태식");
+        assertFalse(logs.contains("[턴 종료] 태식"));
+    }
+
+    @Test
+    void logsDownAndBattleEnd() {
+        FakeConnection a = ready("태식", Character.USAGI);
+
+        endTurnUntilBattleEnds(a);
+
+        assertLogged("[쓰러짐] 태식");
+        Message state = a.sent.get(a.sent.size() - 2);
+        assertLogged("[전투 끝] 패배 (라운드 " + field(state, Message.ROUND) + ")");
+    }
+
+    @Test
+    void logsDisconnectDuringBattle() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+
+        loop.handleDisconnect(b);
+
+        assertLogged("[연결 끊김] 지용");
+    }
+
+    @Test
+    void rejectedRequestLogsOnlyRejection() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        logs.clear();
+
+        loop.handleMessage(b, Message.endTurn());
+
+        assertEquals(List.of("[거절] 지용 END_TURN NOT_YOUR_TURN"), logs);
     }
 
     @Test

@@ -1,5 +1,8 @@
 package chiikawa.server;
 
+import chiikawa.common.model.CardKind;
+import chiikawa.common.model.MonsterAction;
+import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
@@ -179,7 +182,12 @@ public final class GameLoop {
         }
         switch (action.apply(battle)) {
             case BattleResult.Rejected rejected -> reject(connection, who, request, rejected.code());
-            case BattleResult.Accepted accepted -> sendBattleResult(accepted);
+            case BattleResult.Accepted accepted -> {
+                if (request == MessageType.END_TURN) {
+                    log.accept("[턴 종료] " + who);
+                }
+                sendBattleResult(accepted);
+            }
         }
     }
 
@@ -252,6 +260,9 @@ public final class GameLoop {
         battle = new Battle(room.players(), random);
         timedTurnSeq = battle.turnSeq();
         if (battle.start() instanceof BattleResult.Accepted accepted) {
+            BattleEntries.MonsterEntry monster = BattleEntries.MonsterEntry.decode(
+                    accepted.toAll().get(0).field(Message.MONSTER).orElseThrow());
+            log.accept("[전투 시작] " + room.players().size() + "명, " + monster.name() + " HP " + monster.hp());
             sendBattleResult(accepted);
         }
     }
@@ -260,6 +271,7 @@ public final class GameLoop {
     private void sendBattleResult(BattleResult.Accepted accepted) {
         long now = System.nanoTime();
         restartTimerIfTurnChanged(now);
+        logBattleResult(accepted);
         broadcast(accepted.logs());
         accepted.hands().forEach(this::sendToPlayer);
         for (Message message : accepted.toAll()) {
@@ -267,6 +279,38 @@ public final class GameLoop {
                     ? battle.snapshot(timeLeftMs(now))
                     : message));
         }
+    }
+
+    private void logBattleResult(BattleResult.Accepted accepted) {
+        accepted.logs().forEach(message -> log.accept(describeBattleLog(message)));
+        for (Message message : accepted.toAll()) {
+            if (message.type() == MessageType.BATTLE_END) {
+                String result = message.field(Message.RESULT).orElseThrow();
+                String round = accepted.toAll().get(0).field(Message.ROUND).orElseThrow();
+                log.accept("[전투 끝] " + (result.equals("VICTORY") ? "승리" : "패배") + " (라운드 " + round + ")");
+            }
+        }
+    }
+
+    private static String describeBattleLog(Message message) {
+        String actor = message.field(Message.ACTOR).orElseThrow();
+        String action = message.field(Message.ACTION).orElseThrow();
+        if (actor.equals(BattleEntries.MONSTER_TARGET)) {
+            return "[몬스터] " + MonsterAction.valueOf(action).displayName() + targetsOf(message);
+        }
+        return switch (action) {
+            case "TIMEOUT" -> "[시간 초과] " + actor;
+            case "DOWN" -> "[쓰러짐] " + actor;
+            case "LEFT" -> "[연결 끊김] " + actor;
+            default -> "[카드] " + actor + " " + CardKind.valueOf(action).displayName() + targetsOf(message);
+        };
+    }
+
+    /** 효과를 받은 대상들. 아무 변화가 없었으면 빈 문자열이다. */
+    private static String targetsOf(Message message) {
+        List<String> targets = BattleEntries.EffectEntry.decodeList(message.field(Message.EFFECTS).orElseThrow())
+                .stream().map(BattleEntries.EffectEntry::target).distinct().toList();
+        return targets.isEmpty() ? "" : " → " + String.join(", ", targets);
     }
 
     /** 그 사이 나간 사람에게는 보내지 않는다. */
