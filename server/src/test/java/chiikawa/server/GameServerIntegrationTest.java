@@ -187,6 +187,8 @@ class GameServerIntegrationTest {
                             .collect(java.util.stream.Collectors.joining(","));
                     assertEquals("ROOM_STATE phase=IN_GAME|players=" + players, state);
                     for (Peer peer : group) { assertEquals("GAME_START players=" + players, peer.read()); }
+                    assertTrue(group.get(0).read().startsWith("HAND "));
+                    for (Peer peer : group) { assertTrue(peer.read().startsWith("BATTLE_STATE round=1|turn=" + names[0] + "|")); }
                 }
             }
             // 마지막 연결까지 정리된 상태를 확인하고 다음 인원수 시나리오를 시작한다.

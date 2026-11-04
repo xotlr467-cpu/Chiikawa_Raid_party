@@ -193,7 +193,7 @@ class GameLoopTest {
         loop.handleMessage(b, Message.ready());
 
         for (FakeConnection connection : List.of(a, b)) {
-            assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), connection.types());
+            assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), connection.types().subList(0, 2));
             assertEquals("IN_GAME", connection.sent.get(0).fields().get(Message.PHASE));
             assertEquals("태식:USAGI:READY,지용:CHIIKAWA:READY",
                     connection.sent.get(1).fields().get(Message.PLAYERS));

@@ -4,7 +4,11 @@ import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
+import chiikawa.common.protocol.RejectCode;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
@@ -15,9 +19,13 @@ import java.util.Random;
  */
 public final class Battle {
 
+    /** 플레이어 한 차례의 제한 시간. 시간을 재는 일은 GameLoop가 맡는다. */
+    public static final long TURN_LIMIT_MS = 60000;
+
     /** 시작 전이거나 끝나서 아무도 행동하지 않는 상태. */
     private static final int NO_TURN = -2;
     private static final int MONSTER_TURN = -1;
+    private static final String TIMEOUT_ACTION = "TIMEOUT";
 
     private final List<BattlePlayer> players;
     private final Monster monster;
@@ -65,9 +73,14 @@ public final class Battle {
                 monster.toEntry(), players.stream().map(BattlePlayer::toEntry).toList());
     }
 
-    /** 전투 시작. T026에서 채운다. */
+    /** 전투 시작. 한 번만 부른다. */
     public BattleResult start() {
-        throw new UnsupportedOperationException("T026");
+        if (round != 0) {
+            throw new IllegalStateException("이미 시작했습니다");
+        }
+        round = 1;
+        beginTurn(firstAliveFrom(0));
+        return accepted(List.of(), players.get(turn));
     }
 
     /** @param target 대상. 생략했으면 null. T036에서 채운다. */
@@ -75,19 +88,86 @@ public final class Battle {
         throw new UnsupportedOperationException("T036");
     }
 
-    /** 턴 종료. T026에서 채운다. */
+    /** 턴 종료. 검사 순서는 data-model.md "요청별 검사 순서"의 END_TURN이다. */
     public BattleResult endTurn(String nickname) {
-        throw new UnsupportedOperationException("T026");
+        if (result != BattleOutcome.ONGOING) {
+            return new BattleResult.Rejected(RejectCode.BATTLE_OVER);
+        }
+        if (!currentTurn().filter(nickname::equals).isPresent()) {
+            return new BattleResult.Rejected(RejectCode.NOT_YOUR_TURN);
+        }
+        return finishTurn(new ArrayList<>());
     }
 
-    /** 시간 초과. 지난 턴의 것이면 무시한다. T027에서 채운다. */
+    /** 시간 초과. 지금 차례의 것이면 턴 종료와 같이 처리하고, 지난 턴의 것이면 무시한다. */
     public BattleResult timeout(long turnSeq) {
-        throw new UnsupportedOperationException("T027");
+        if (turnSeq != this.turnSeq || !isPlayerTurn()) {
+            return BattleResult.Accepted.unchanged();
+        }
+        List<Message> logs = new ArrayList<>();
+        logs.add(Message.battleLog(players.get(turn).nickname(), TIMEOUT_ACTION, List.of()));
+        return finishTurn(logs);
     }
 
     /** 연결 끊김 또는 나가기. T042에서 채운다. */
     public BattleResult leave(String nickname) {
         throw new UnsupportedOperationException("T042");
+    }
+
+    /** 시험에서 쓰러짐 같은 상황을 만들 때 쓴다. */
+    BattlePlayer player(String nickname) {
+        return players.stream()
+                .filter(player -> player.nickname().equals(nickname))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private BattleResult finishTurn(List<Message> logs) {
+        BattlePlayer previous = players.get(turn);
+        int next = firstAliveFrom(turn + 1);
+        if (next == NO_TURN) {
+            runMonsterTurn(logs);
+        } else {
+            beginTurn(next);
+        }
+        return accepted(logs, previous, players.get(turn));
+    }
+
+    /** 지금은 행동 기록만 남기고 아무 효과도 내지 않는다. 실제 행동은 T040에서 채운다. */
+    private void runMonsterTurn(List<Message> logs) {
+        beginTurn(MONSTER_TURN);
+        logs.add(Message.battleLog(BattleEntries.MONSTER_TARGET, monster.intent().name(), List.of()));
+        round += 1;
+        beginTurn(firstAliveFrom(0));
+    }
+
+    private void beginTurn(int nextTurn) {
+        turn = nextTurn;
+        turnSeq += 1;
+    }
+
+    /** from부터 끝까지에서 처음 살아 있는 플레이어의 인덱스. 없으면 NO_TURN. */
+    private int firstAliveFrom(int from) {
+        for (int i = from; i < players.size(); i++) {
+            if (players.get(i).isAlive()) {
+                return i;
+            }
+        }
+        return NO_TURN;
+    }
+
+    /**
+     * 처리 결과를 만든다. 남은 시간은 GameLoop만 알기 때문에, 여기서는 BATTLE_STATE에 제한 시간을 넣고
+     * GameLoop가 보내기 직전에 실제 남은 시간으로 다시 만든다.
+     *
+     * @param handOwners 손패가 바뀐 사람 (보낼 순서대로)
+     */
+    private BattleResult accepted(List<Message> logs, BattlePlayer... handOwners) {
+        Map<String, Message> hands = new LinkedHashMap<>();
+        for (BattlePlayer owner : handOwners) {
+            hands.put(owner.nickname(), Message.hand(owner.handCards()));
+        }
+        return new BattleResult.Accepted(logs, List.of(snapshot(TURN_LIMIT_MS)), hands);
     }
 
     private boolean isPlayerTurn() {
