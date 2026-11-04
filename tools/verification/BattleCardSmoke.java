@@ -99,6 +99,7 @@ public class BattleCardSmoke extends LobbySmoke {
                 active=screen(second,round,"p2",2,"p2",false);
                 second.send("hand"); remaining=hand(second,active.handSize());
             }
+            if(active.energy()!=0) { throw new AssertionError("기력 0이 아님: "+active.energy()); }
             second.send(play(remaining.getFirst(),"p2")); second.await("기력이 부족합니다");
             second.send(play(guard,"p1")); second.await("손패에 없는 카드입니다");
             second.send("status");

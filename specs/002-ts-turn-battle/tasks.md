@@ -208,6 +208,11 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 ---
 
+**T047 확인 기록 (2026-11-04)**: [최종 검증](final-verification.md).
+374개 자동 시험과 A~E 기능 검증은 통과했지만, 3인 10판 평균은 3.00라운드로
+SC-007의 5~10라운드 기준에 미달했다. 서버 수치·명세는 변경하지 않았으며,
+담당자 검토·조정 및 재측정 전까지 T047은 미완료로 유지한다.
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
