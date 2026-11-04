@@ -210,10 +210,15 @@ public final class GameLoop {
             return;
         }
         apply(connection, nickname, MessageType.LEAVE, room.leave(nickname));
-        if (battle != null && room.phase() == RoomPhase.WAITING) {
+        if (battle == null) {
+            return;
+        }
+        if (room.phase() == RoomPhase.WAITING) {
             // 지난 전투의 시간 초과가 새로 들어온 사람에게 가지 않게 한다
             battle = null;
             turnTimer.cancel();
+        } else if (battle.leave(nickname) instanceof BattleResult.Accepted accepted) {
+            sendBattleResult(accepted);
         }
     }
 

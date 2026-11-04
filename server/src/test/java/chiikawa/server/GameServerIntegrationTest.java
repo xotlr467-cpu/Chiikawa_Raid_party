@@ -195,7 +195,11 @@ class GameServerIntegrationTest {
             for (int i = count - 1; i >= 0; i--) {
                 group.get(i).send("LEAVE");
                 assertNull(group.get(i).read());
-                for (int j = 0; j < i; j++) { assertTrue(group.get(j).read().startsWith("ROOM_STATE ")); }
+                for (int j = 0; j < i; j++) {
+                    assertTrue(group.get(j).read().startsWith("ROOM_STATE "));
+                    assertEquals("BATTLE_LOG actor=" + names[i] + "|action=LEFT|effects=", group.get(j).read());
+                    assertTrue(group.get(j).read().startsWith("BATTLE_STATE "));
+                }
             }
         }
     }

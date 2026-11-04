@@ -2,6 +2,7 @@ package chiikawa.server.battle;
 
 import chiikawa.common.model.CardKind;
 import chiikawa.common.model.Character;
+import chiikawa.common.model.MonsterAction;
 import chiikawa.common.model.TargetKind;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
@@ -29,6 +30,8 @@ public final class Battle {
     private static final int NO_TURN = -2;
     private static final int MONSTER_TURN = -1;
     private static final String TIMEOUT_ACTION = "TIMEOUT";
+    private static final String DOWN_ACTION = "DOWN";
+    private static final String LEFT_ACTION = "LEFT";
 
     private final List<BattlePlayer> players;
     private final Monster monster;
@@ -115,7 +118,13 @@ public final class Battle {
         user.setEnergy(user.energy() - kind.cost());
         List<BattleEntries.EffectEntry> effects = EffectResolver.resolve(kind, user, targets.get(), monster);
         user.pile().discard(card.get());
-        return accepted(List.of(Message.battleLog(user.nickname(), kind.name(), effects)), user);
+        List<Message> logs = new ArrayList<>();
+        logs.add(Message.battleLog(user.nickname(), kind.name(), effects));
+        settle(logs);
+        if (result == BattleOutcome.ONGOING && !user.isAlive()) {
+            return finishTurn(logs);
+        }
+        return accepted(logs, user);
     }
 
     /** 턴 종료. 검사 순서는 data-model.md "요청별 검사 순서"의 END_TURN이다. */
@@ -133,17 +142,33 @@ public final class Battle {
         return finishTurn(logs);
     }
 
-    /** 연결 끊김 또는 나가기. T042에서 채운다. */
+    /** 연결 끊김 또는 나가기. 끝난 전투이거나 이미 나간 사람이면 아무 일도 하지 않는다. */
     public BattleResult leave(String nickname) {
-        throw new UnsupportedOperationException("T042");
+        Optional<BattlePlayer> leaving = findPlayer(nickname);
+        if (result != BattleOutcome.ONGOING || leaving.isEmpty()
+                || leaving.get().state() == BattlePlayer.State.LEFT) {
+            return BattleResult.Accepted.unchanged();
+        }
+        boolean wasTurn = currentTurn().filter(nickname::equals).isPresent();
+        leaving.get().markLeft();
+        List<Message> logs = new ArrayList<>();
+        logs.add(Message.battleLog(nickname, LEFT_ACTION, List.of()));
+        settle(logs);
+        return result == BattleOutcome.ONGOING && wasTurn ? finishTurn(logs) : accepted(logs);
     }
 
     /** 시험에서 쓰러짐 같은 상황을 만들 때 쓴다. */
     BattlePlayer player(String nickname) {
-        return players.stream()
-                .filter(player -> player.nickname().equals(nickname))
-                .findFirst()
-                .orElseThrow();
+        return findPlayer(nickname).orElseThrow();
+    }
+
+    /** 시험에서 몬스터 HP를 맞출 때 쓴다. */
+    Monster monster() {
+        return monster;
+    }
+
+    private Optional<BattlePlayer> findPlayer(String nickname) {
+        return players.stream().filter(player -> player.nickname().equals(nickname)).findFirst();
     }
 
     private CardPile startingPile(Character character) {
@@ -191,15 +216,65 @@ public final class Battle {
         } else {
             beginPlayerTurn(next);
         }
-        return accepted(logs, previous, players.get(turn));
+        return result == BattleOutcome.ONGOING
+                ? accepted(logs, previous, players.get(turn))
+                : accepted(logs, previous);
     }
 
-    /** 지금은 행동 기록만 남기고 아무 효과도 내지 않는다. 실제 행동은 T040에서 채운다. */
+    /** 예고한 행동을 한다. 전투가 끝나지 않았으면 다음 라운드를 연다. */
     private void runMonsterTurn(List<Message> logs) {
         beginTurn(MONSTER_TURN);
-        logs.add(Message.battleLog(BattleEntries.MONSTER_TARGET, monster.intent().name(), List.of()));
-        round += 1;
-        beginPlayerTurn(firstAliveFrom(0));
+        monster.setShield(0);
+        MonsterAction action = monster.intent();
+        List<BattleEntries.EffectEntry> effects = new ArrayList<>();
+        List<BattlePlayer> alive = players.stream().filter(BattlePlayer::isAlive).toList();
+        switch (action) {
+            case CLAW -> monsterAttack(List.of(alive.get(random.nextInt(alive.size()))), Monster.CLAW_DAMAGE, effects);
+            case SWEEP -> monsterAttack(alive, Monster.SWEEP_DAMAGE, effects);
+            case HUNKER -> {
+                monster.setShield(Monster.HUNKER_SHIELD);
+                monster.setBuff(Monster.HUNKER_BUFF);
+                effects.add(new BattleEntries.EffectEntry(monster.logName(), "SHIELD", Monster.HUNKER_SHIELD));
+                effects.add(new BattleEntries.EffectEntry(monster.logName(), "BUFF", Monster.HUNKER_BUFF));
+            }
+        }
+        logs.add(Message.battleLog(monster.logName(), action.name(), effects));
+        monster.advancePattern();
+        settle(logs);
+        if (result == BattleOutcome.ONGOING) {
+            round += 1;
+            beginPlayerTurn(firstAliveFrom(0));
+        }
+    }
+
+    /** 몬스터 강화는 공격 한 번에 쓰이고 사라진다. 대상이 여럿이면 모두에게 같은 값을 더한다. */
+    private void monsterAttack(List<BattlePlayer> targets, int baseDamage, List<BattleEntries.EffectEntry> effects) {
+        int damage = baseDamage + monster.buff();
+        monster.setBuff(0);
+        for (BattlePlayer target : targets) {
+            EffectResolver.hit(target, damage, effects);
+        }
+    }
+
+    /** HP 0인 사람을 쓰러뜨리고 승패를 정한다. 카드 효과, 몬스터 행동, 나가기 뒤마다 부른다. */
+    private void settle(List<Message> logs) {
+        for (BattlePlayer player : players) {
+            if (player.isAlive() && player.hp() == 0) {
+                player.markDown();
+                logs.add(Message.battleLog(player.nickname(), DOWN_ACTION, List.of()));
+            }
+        }
+        if (monster.hp() == 0) {
+            finishBattle(BattleOutcome.VICTORY);
+        } else if (firstAliveFrom(0) == NO_TURN) {
+            finishBattle(BattleOutcome.DEFEAT);
+        }
+    }
+
+    /** 차례 번호가 바뀌므로 GameLoop가 타이머를 멈추고, 이미 큐에 들어간 시간 초과도 무시된다. */
+    private void finishBattle(BattleOutcome outcome) {
+        result = outcome;
+        beginTurn(NO_TURN);
     }
 
     private void beginPlayerTurn(int index) {
@@ -233,7 +308,12 @@ public final class Battle {
         for (BattlePlayer owner : handOwners) {
             hands.put(owner.nickname(), Message.hand(owner.handCards()));
         }
-        return new BattleResult.Accepted(logs, List.of(snapshot(TURN_LIMIT_MS)), hands);
+        List<Message> toAll = new ArrayList<>();
+        toAll.add(snapshot(TURN_LIMIT_MS));
+        if (result != BattleOutcome.ONGOING) {
+            toAll.add(Message.battleEnd(result.name()));
+        }
+        return new BattleResult.Accepted(logs, toAll, hands);
     }
 
     private boolean isPlayerTurn() {
