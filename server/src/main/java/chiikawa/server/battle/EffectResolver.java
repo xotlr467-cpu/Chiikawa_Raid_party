@@ -1,0 +1,93 @@
+package chiikawa.server.battle;
+
+import chiikawa.common.model.CardEffect;
+import chiikawa.common.model.CardKind;
+import chiikawa.common.protocol.BattleEntries;
+import chiikawa.common.protocol.BattleEntries.EffectEntry;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 카드 효과를 적힌 순서대로 적용하고 일어난 변화를 돌려준다. 무작위를 쓰지 않으므로 같은 상황이면 결과도 같다.
+ * 변화가 없으면 기록하지 않는다 (예: HP가 가득 찬 대상의 회복).
+ */
+final class EffectResolver {
+
+    /** 자기 차례 중에 받은 강화는 이번 차례가 아니라 다음 차례 끝에 사라진다. */
+    private static final int BUFF_TURNS_FROM_SELF = 2;
+    private static final int BUFF_TURNS_FROM_OTHER = 1;
+
+    private EffectResolver() {
+    }
+
+    /**
+     * @param targets 카드 대상인 플레이어. 몬스터 대상 카드면 비어 있다. 피해 효과는 항상 몬스터에게 간다
+     */
+    static List<EffectEntry> resolve(CardKind kind, BattlePlayer user, List<BattlePlayer> targets, Monster monster) {
+        List<EffectEntry> log = new ArrayList<>();
+        boolean attacked = false;
+        for (CardEffect effect : kind.effects()) {
+            List<BattlePlayer> receivers = effect.onSelf() ? List.of(user) : targets;
+            switch (effect.kind()) {
+                case DAMAGE -> {
+                    attacked = true;
+                    damageMonster(monster, effect.amount() + user.buff(), effect.hits(), log);
+                }
+                case SHIELD -> receivers.forEach(receiver -> shield(receiver, effect.amount(), log));
+                case HEAL -> receivers.forEach(receiver -> heal(receiver, effect.amount(), log));
+                case BUFF -> receivers.forEach(receiver -> buff(receiver, user, effect.amount(), log));
+                case GAIN_ENERGY -> {
+                    user.setEnergy(user.energy() + effect.amount());
+                    log.add(new EffectEntry(user.nickname(), "ENERGY", effect.amount()));
+                }
+                case LOSE_HP -> loseHp(user, effect.amount(), log);
+            }
+        }
+        if (attacked) {
+            user.setBuff(0);
+            user.setBuffTurnsLeft(0);
+        }
+        return log;
+    }
+
+    private static void damageMonster(Monster monster, int damage, int hits, List<EffectEntry> log) {
+        String target = BattleEntries.MONSTER_TARGET;
+        for (int i = 0; i < hits && monster.hp() > 0; i++) {
+            int blocked = Math.min(monster.shield(), damage);
+            int hpLost = Math.min(monster.hp(), damage - blocked);
+            monster.setShield(monster.shield() - blocked);
+            monster.setHp(monster.hp() - hpLost);
+            addIfChanged(log, target, "BLOCKED", blocked);
+            addIfChanged(log, target, "DAMAGE", hpLost);
+        }
+    }
+
+    private static void shield(BattlePlayer receiver, int amount, List<EffectEntry> log) {
+        receiver.setShield(receiver.shield() + amount);
+        log.add(new EffectEntry(receiver.nickname(), "SHIELD", amount));
+    }
+
+    private static void heal(BattlePlayer receiver, int amount, List<EffectEntry> log) {
+        int before = receiver.hp();
+        receiver.setHp(before + amount);
+        addIfChanged(log, receiver.nickname(), "HEAL", receiver.hp() - before);
+    }
+
+    private static void buff(BattlePlayer receiver, BattlePlayer user, int amount, List<EffectEntry> log) {
+        receiver.setBuff(Math.max(receiver.buff(), amount));
+        receiver.setBuffTurnsLeft(receiver == user ? BUFF_TURNS_FROM_SELF : BUFF_TURNS_FROM_OTHER);
+        log.add(new EffectEntry(receiver.nickname(), "BUFF", amount));
+    }
+
+    private static void loseHp(BattlePlayer user, int amount, List<EffectEntry> log) {
+        int before = user.hp();
+        user.setHp(before - amount);
+        addIfChanged(log, user.nickname(), "LOSE_HP", before - user.hp());
+    }
+
+    private static void addIfChanged(List<EffectEntry> log, String target, String kind, int amount) {
+        if (amount > 0) {
+            log.add(new EffectEntry(target, kind, amount));
+        }
+    }
+}

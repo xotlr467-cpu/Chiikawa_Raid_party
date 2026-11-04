@@ -3,7 +3,6 @@ package chiikawa.server.battle;
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
 import chiikawa.common.protocol.BattleEntries.HandCard;
-import java.util.ArrayList;
 import java.util.List;
 
 /** 전투 중 플레이어 한 명의 상태. 규칙은 Battle이 처리하고 여기서는 값의 범위만 지킨다. */
@@ -16,12 +15,13 @@ final class BattlePlayer {
         LEFT
     }
 
+    private static final int ENERGY_PER_TURN = 3;
+    private static final int CARDS_PER_TURN = 5;
+
     private final String nickname;
     private final Character character;
     private final int maxHp;
-    private final List<Card> deck = new ArrayList<>();
-    private final List<Card> hand = new ArrayList<>();
-    private final List<Card> discard = new ArrayList<>();
+    private final CardPile pile;
     private int hp;
     private int shield;
     private int buff;
@@ -29,9 +29,10 @@ final class BattlePlayer {
     private int energy;
     private State state = State.ALIVE;
 
-    BattlePlayer(String nickname, Character character) {
+    BattlePlayer(String nickname, Character character, CardPile pile) {
         this.nickname = nickname;
         this.character = character;
+        this.pile = pile;
         this.maxHp = character.maxHp();
         this.hp = maxHp;
     }
@@ -98,16 +99,39 @@ final class BattlePlayer {
         state = State.LEFT;
     }
 
+    CardPile pile() {
+        return pile;
+    }
+
+    /** 내 차례 시작: 기력을 채우고 보호막을 없앤 뒤 카드를 뽑는다. */
+    void startTurn() {
+        energy = ENERGY_PER_TURN;
+        shield = 0;
+        pile.draw(CARDS_PER_TURN);
+    }
+
+    /** 내 차례 끝: 손패를 버리고 남은 기력을 없앤다. 강화는 정해진 횟수가 지나면 사라진다. */
+    void endTurn() {
+        pile.discardHand();
+        energy = 0;
+        if (buff > 0) {
+            buffTurnsLeft = Math.max(0, buffTurnsLeft - 1);
+            if (buffTurnsLeft == 0) {
+                buff = 0;
+            }
+        }
+    }
+
     boolean isAlive() {
         return state == State.ALIVE;
     }
 
     List<HandCard> handCards() {
-        return hand.stream().map(card -> new HandCard(card.id(), card.kind())).toList();
+        return pile.hand().stream().map(card -> new HandCard(card.id(), card.kind())).toList();
     }
 
     BattlePlayerEntry toEntry() {
         return new BattlePlayerEntry(nickname, character, hp, maxHp, shield, buff, energy,
-                hand.size(), deck.size(), discard.size(), state.name());
+                pile.hand().size(), pile.deckSize(), pile.discardSize(), state.name());
     }
 }

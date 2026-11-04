@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import chiikawa.common.model.Character;
+import chiikawa.common.protocol.BattleEntries.HandCard;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.RejectCode;
@@ -216,6 +217,109 @@ class GameLoopBattleTest {
 
         assertEquals("지용", field(next.last(), Message.TURN));
         assertEquals("1", field(next.last(), Message.ROUND));
+    }
+
+    private static List<HandCard> lastHand(FakeConnection connection) {
+        for (int i = connection.sent.size() - 1; i >= 0; i--) {
+            Message message = connection.sent.get(i);
+            if (message.type() == MessageType.HAND) {
+                return HandCard.decodeList(field(message, Message.CARDS));
+            }
+        }
+        throw new AssertionError("HAND를 받지 못했다");
+    }
+
+    @Test
+    void playWithoutJoiningIsRejected() {
+        FakeConnection stranger = new FakeConnection();
+
+        loop.handleMessage(stranger, Message.play("c1"));
+
+        assertRejected(stranger, MessageType.PLAY, RejectCode.NOT_JOINED);
+    }
+
+    @Test
+    void playBeforeBattleIsRejected() {
+        FakeConnection a = new FakeConnection();
+        loop.handleMessage(a, Message.hello("태식"));
+
+        loop.handleMessage(a, Message.play("c1"));
+
+        assertRejected(a, MessageType.PLAY, RejectCode.NOT_IN_BATTLE);
+    }
+
+    @Test
+    void playWithoutCardIsBadFormat() {
+        FakeConnection a = ready("태식", Character.USAGI);
+
+        loop.handleMessage(a, new Message(MessageType.PLAY));
+
+        assertRejected(a, MessageType.PLAY, RejectCode.BAD_FORMAT);
+    }
+
+    @Test
+    void playSendsLogThenOwnHandThenStateToEveryone() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        HandCard card = lastHand(a).stream()
+                .filter(c -> c.kind().target() == chiikawa.common.model.TargetKind.MONSTER
+                        || c.kind().target() == chiikawa.common.model.TargetKind.SELF)
+                .findFirst().orElseThrow();
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(a, Message.play(card.id()));
+
+        assertEquals(List.of(MessageType.BATTLE_LOG, MessageType.HAND, MessageType.BATTLE_STATE), a.types());
+        assertEquals(List.of(MessageType.BATTLE_LOG, MessageType.BATTLE_STATE), b.types());
+        assertEquals(a.sent.get(0), b.sent.get(0));
+        assertEquals(a.last(), b.last());
+        assertEquals(4, lastHand(a).size());
+    }
+
+    @Test
+    void playKeepsTimerAndReportsTimeLeftFromTurnStart() {
+        FakeConnection a = ready("태식", Character.USAGI);
+        long seq = timer.scheduledTurnSeq();
+        HandCard card = lastHand(a).get(0);
+
+        loop.handleMessage(a, Message.play(card.id()));
+
+        assertEquals(seq, timer.scheduledTurnSeq());
+        long left = Long.parseLong(field(a.last(), Message.TIME_LEFT_MS));
+        assertTrue(left > 0 && left <= TURN_LIMIT_MS, "남은 시간: " + left);
+    }
+
+    @Test
+    void rejectedPlayGoesOnlyToRequester() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(b, Message.play("c1"));
+
+        assertRejected(b, MessageType.PLAY, RejectCode.NOT_YOUR_TURN);
+        assertTrue(a.sent.isEmpty());
+    }
+
+    @Test
+    void handGoesOnlyToItsOwner() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(a, Message.endTurn());
+
+        assertTrue(lastHand(a).isEmpty());
+        assertEquals(5, lastHand(b).size());
     }
 
     @Test
