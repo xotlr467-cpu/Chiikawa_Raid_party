@@ -62,6 +62,8 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다.
 [턴 화면 검증 기록](specs/002-ts-turn-battle/turn-verification.md)을 참고하세요.
 카드 사용 확인 결과는 [카드 검증 기록](specs/002-ts-turn-battle/card-verification.md)에 있습니다.
 승패·끊김 확인 결과는 [결과 화면 검증 기록](specs/002-ts-turn-battle/result-verification.md)에 있습니다.
+[최종 검증](specs/002-ts-turn-battle/final-verification.md)에서는 기능 확인이 통과했으나,
+측정한 3인 10판 평균은 3라운드로 목표 5~10라운드에 미달해 밸런스 재검토가 남아 있습니다.
 
 ## 외부 자료와 라이선스
 

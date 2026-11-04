@@ -55,6 +55,19 @@ public class BattleTurnSmoke extends LobbySmoke {
                     long began=System.nanoTime();
                     long deadline=began+TimeUnit.SECONDS.toNanos(61);
                     System.out.println("WAIT real 60-second turn timeout (two clients)");
+                    TimeUnit.MILLISECONDS.sleep(1200);
+                    List<Integer> counters=new ArrayList<>();
+                    for(App app:clients) { app.send("status"); }
+                    for(App app:clients) {
+                        String heading=app.await("라운드 2 | 차례: p1 (");
+                        var matcher=java.util.regex.Pattern.compile(".*남은 시간 ([0-9]+)초.*").matcher(heading);
+                        if(!matcher.matches()) { throw new AssertionError(heading); }
+                        int seconds=Integer.parseInt(matcher.group(1));
+                        if(seconds>=60 || seconds<=0) { throw new AssertionError("시간 표시가 줄지 않음: "+heading); }
+                        counters.add(seconds); app.await("명령 안내:");
+                    }
+                    if(Math.abs(counters.get(0)-counters.get(1))>1) { throw new AssertionError("두 화면 시간 불일치: "+counters); }
+                    System.out.println("PASS countdown status seconds="+counters);
                     for (App app:clients) { awaitTimeout(app,deadline); }
                     state(clients,2,"p2");
                     long elapsed=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-began);

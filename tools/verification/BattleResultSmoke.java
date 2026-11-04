@@ -62,6 +62,10 @@ public class BattleResultSmoke extends BattleCardSmoke {
         if(!current.ended()) { throw new AssertionError("전투가 끝나지 않음"); }
         Frame last=outcome(app,name,attack?"승리!":"패배…");
         if(attack?last.monsterHp()!=0:last.hp()!=0) { throw new AssertionError("잘못된 최종 HP"); }
+        if(!attack && (app.transcript.stream().noneMatch(line->line.contains("큰괴물: 할퀴기 → "+name+" 피해 8"))
+                || app.transcript.stream().noneMatch(line->line.contains("다음 행동: 휩쓸기 (모두에게 피해 5)")))) {
+            throw new AssertionError("몬스터 첫 피해 8 또는 다음 행동 예고가 확인되지 않음");
+        }
         app.send("end"); app.await("전투가 끝났습니다. leave로 나갈 수 있습니다");
         app.send("play c1"); app.await("전투가 끝났습니다. leave로 나갈 수 있습니다");
         pass(name+": outcome and final HP, leave-only help, post-battle command guidance (round "+last.round()+")");
