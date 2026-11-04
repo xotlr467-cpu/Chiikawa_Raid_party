@@ -39,6 +39,9 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다.
 | `select usagi` | 우사기 선택 (공격·연타) |
 | `ready` | 준비 완료 |
 | `unready` | 준비 취소 |
+| `hand` | 내 손패의 카드 번호·이름·비용·설명 보기 |
+| `play <번호>` | 몬스터·자신·아군 전원 대상 카드 사용 요청 |
+| `play <번호> <닉네임>` | 아군 한 명 대상 카드 사용 요청 |
 | `end` | 전투에서 내 턴 종료 요청 |
 | `status` | 서버가 보낸 전투 상태와 현재 남은 시간 다시 보기 |
 | `help` | 명령 안내 |
@@ -47,13 +50,15 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다.
 캐릭터는 중복 선택할 수 없습니다. 준비 중 캐릭터를 바꾸려면 먼저 `unready`를 입력합니다.
 모두 준비하면 서버가 자동으로 게임을 시작하며, 혼자서도 시작할 수 있습니다.
 게임 시작 이후에는 라운드·차례·남은 시간과 몬스터·플레이어 상태가 표시됩니다.
-전투에서는 `end`, `status`, `help`, `leave`를 사용합니다. 턴 제한은 60초이며,
-차례가 아닌 종료 요청의 거절 사유는 서버가 알려줍니다. 카드 사용 콘솔 명령은 후속 작업입니다.
+전투에서는 `hand`, `play`, `end`, `status`, `help`, `leave`를 사용합니다. 턴 제한은 60초이며,
+차례·기력·대상이 맞는지는 서버가 검사하고 거절 사유를 알려줍니다.
+내 차례가 되면 손패가 자동으로 표시됩니다. 예: `play c7`, `play c12 ts`.
 
 자세한 확인 절차는 [로비 quickstart](specs/001-ts-room-lobby/quickstart.md),
 통신 형식은 [통신 규약 v1](specs/001-ts-room-lobby/contracts/protocol.md)을 참고하세요.
 턴 진행 확인은 [전투 quickstart](specs/002-ts-turn-battle/quickstart.md)의 시나리오 B·D와
 [턴 화면 검증 기록](specs/002-ts-turn-battle/turn-verification.md)을 참고하세요.
+카드 사용 확인 결과는 [카드 검증 기록](specs/002-ts-turn-battle/card-verification.md)에 있습니다.
 
 ## 외부 자료와 라이선스
 

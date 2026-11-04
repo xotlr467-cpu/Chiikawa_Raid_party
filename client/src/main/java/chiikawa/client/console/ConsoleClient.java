@@ -4,8 +4,11 @@ import chiikawa.client.RoomView;
 import chiikawa.client.BattleView;
 import chiikawa.client.ServerConnection;
 import chiikawa.common.model.Character;
+import chiikawa.common.model.CardKind;
+import chiikawa.common.model.MonsterAction;
+import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
-import chiikawa.common.protocol.MessageType;
+import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
 import java.io.BufferedReader;
@@ -135,11 +138,27 @@ public final class ConsoleClient {
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
+                String[] command = line.trim().split("\\s+");
+                if (command[0].equalsIgnoreCase("play")) {
+                    if (command.length < 2 || command.length > 3) {
+                        output.println("사용법: play <번호> [닉네임]");
+                    } else {
+                        try {
+                            connection.send(command.length == 2 ? Message.play(command[1])
+                                    : Message.play(command[1], command[2]));
+                        } catch (MessageFormatException exception) {
+                            output.println("메시지 형식이 올바르지 않습니다");
+                        }
+                    }
+                    output.flush();
+                    return;
+                }
                 switch (normalized) {
                     case "end" -> connection.send(Message.endTurn());
                     case "status" -> printBattleState();
+                    case "hand" -> printHand();
                     case "help" -> printBattleHelp();
-                    default -> output.println("전투 명령: end / status / help / leave");
+                    default -> output.println("전투 명령: hand / play <번호> [닉네임] / end / status / help / leave");
                 }
                 output.flush();
                 return;
@@ -213,16 +232,23 @@ public final class ConsoleClient {
                 output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
             }
             case BATTLE_STATE -> {
+                boolean wasMyTurn = battle.isMyTurn();
+                int previousRound = battle.round();
                 battle.accept(message);
                 gameStarted = true;
                 stage = Stage.JOINED;
                 printBattleState();
+                if (battle.isMyTurn() && (!wasMyTurn || previousRound != battle.round())) {
+                    printHand();
+                }
             }
-            case HAND, BATTLE_LOG, BATTLE_END -> {
+            case HAND, BATTLE_END -> battle.accept(message);
+            case BATTLE_LOG -> {
                 battle.accept(message);
-                if (message.type() == MessageType.BATTLE_LOG
-                        && message.field(Message.ACTION).orElse("").equals("TIMEOUT")) {
+                if (message.field(Message.ACTION).orElse("").equals("TIMEOUT")) {
                     output.println("[시간 초과] " + message.field(Message.ACTOR).orElse(""));
+                } else {
+                    printBattleLog(message);
                 }
             }
             case REJECT -> {
@@ -270,10 +296,61 @@ public final class ConsoleClient {
                     + "] HP " + player.hp() + "/" + player.maxHp() + " 보호막 " + player.shield()
                     + " 기력 " + player.energy() + " 손패 " + player.handSize());
         }
-        output.println("명령 안내: end / status / help / leave");
+        output.println("명령 안내: hand / play <번호> [닉네임] / end / status / help / leave");
     }
 
     private void printBattleHelp() {
-        output.println("명령: end (턴 종료), status (전투 상태), help (도움말), leave (나가기)");
+        output.println("명령: hand (손패), play <번호> [닉네임] (카드 사용), "
+                + "end (턴 종료), status (전투 상태), help (도움말), leave (나가기)");
+    }
+
+    private void printHand() {
+        output.println("내 손패:");
+        if (battle.hand().isEmpty()) {
+            output.println("손패가 비어 있습니다");
+        }
+        for (var card : battle.hand()) {
+            output.println(card.id() + " " + card.kind().displayName() + " (기력 "
+                    + card.kind().cost() + ") - " + card.kind().description());
+        }
+    }
+
+    private void printBattleLog(Message message) {
+        String actor = displayTarget(message.field(Message.ACTOR).orElseThrow());
+        String action = message.field(Message.ACTION).orElseThrow();
+        String actionName;
+        try { actionName = CardKind.valueOf(action).displayName(); }
+        catch (IllegalArgumentException cardUnknown) {
+            try { actionName = MonsterAction.valueOf(action).displayName(); }
+            catch (IllegalArgumentException monsterUnknown) { actionName = action; }
+        }
+        StringBuilder effects = new StringBuilder();
+        BattleEntries.EffectEntry previous = null;
+        for (var effect : BattleEntries.EffectEntry.decodeList(message.field(Message.EFFECTS).orElseThrow())) {
+            if (previous != null && previous.target().equals(effect.target()) && previous.kind().equals(effect.kind())) {
+                effects.append(", ").append(effect.amount());
+            } else {
+                if (!effects.isEmpty()) { effects.append(", "); }
+                String kind = switch (effect.kind()) {
+                    case "DAMAGE" -> "피해";
+                    case "BLOCKED" -> "보호막 흡수";
+                    case "SHIELD" -> "보호막";
+                    case "HEAL" -> "회복";
+                    case "BUFF" -> "강화";
+                    case "ENERGY" -> "기력";
+                    case "LOSE_HP" -> "HP 감소";
+                    default -> effect.kind();
+                };
+                effects.append(displayTarget(effect.target())).append(" ").append(kind).append(" ").append(effect.amount());
+            }
+            previous = effect;
+        }
+        output.println(actor + ": " + actionName + (effects.isEmpty() ? "" : " → " + effects));
+    }
+
+    private String displayTarget(String target) {
+        return target.equals(BattleEntries.MONSTER_TARGET)
+                ? battle.monster() == null ? "몬스터" : battle.monster().name()
+                : target;
     }
 }
