@@ -115,10 +115,10 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 
 ### 전투 기본 틀 (ts, 0단계가 합쳐진 뒤)
 
-- [ ] T018 [P] `server/src/main/java/chiikawa/server/battle/BattleOutcome.java`에 enum `ONGOING`, `VICTORY`, `DEFEAT`, 같은 패키지 `Card.java`에 record `(String id, CardKind kind)`를 만든다 [@ts]
-- [ ] T019 `server/src/main/java/chiikawa/server/battle/BattlePlayer.java`와 `Monster.java`를 만든다: data-model.md "BattlePlayer"·"Monster" 표의 항목(`hp`는 `0 ≤ hp ≤ maxHp`, `shield`·`buff`·`energy`는 0 이상, `state`는 `ALIVE`/`DOWN`/`LEFT`이고 `DOWN`·`LEFT`는 되돌아가지 않음, 몬스터 이름 `큰괴물`)과 `toEntry()`로 `BattleEntries`의 항목을 돌려주는 함수. 이 단계에서는 상태 보관만 한다 (T018에 의존) [@ts]
-- [ ] T020 `server/src/main/java/chiikawa/server/battle/BattleResult.java`에 sealed 처리 결과를 만든다: `Rejected(RejectCode)` / `Accepted(List<Message> logs, List<Message> toAll, Map<String, Message> hands)`. `GameLoop`는 contracts 순서대로 `logs`(모두) → `hands`(닉네임별 본인) → `toAll`(`BATTLE_STATE`, 끝났으면 `BATTLE_END`) 순서로 보낸다 [@ts]
-- [ ] T021 `server/src/main/java/chiikawa/server/battle/Battle.java`의 기본 틀을 만든다: 생성자 `(List<PlayerEntry> 방 플레이어(들어온 순서), Random random)`, 항목 `players`, `monster`, `round`, `turn`, `turnSeq`, `result`, `nextCardId`, 지금 상태로 `BATTLE_STATE`를 만드는 `snapshot(long timeLeftMs)`, 지금 차례 닉네임(몬스터·끝났으면 없음)을 돌려주는 `currentTurn()`, `turnSeq()`. 요청 처리 메서드 `start()`, `play(nickname, cardId, target)`, `endTurn(nickname)`, `timeout(turnSeq)`, `leave(nickname)`는 선언만 하고 각 이야기에서 채운다 (T019, T020에 의존) [@ts]
+- [X] T018 [P] `server/src/main/java/chiikawa/server/battle/BattleOutcome.java`에 enum `ONGOING`, `VICTORY`, `DEFEAT`, 같은 패키지 `Card.java`에 record `(String id, CardKind kind)`를 만든다 [@ts]
+- [X] T019 `server/src/main/java/chiikawa/server/battle/BattlePlayer.java`와 `Monster.java`를 만든다: data-model.md "BattlePlayer"·"Monster" 표의 항목(`hp`는 `0 ≤ hp ≤ maxHp`, `shield`·`buff`·`energy`는 0 이상, `state`는 `ALIVE`/`DOWN`/`LEFT`이고 `DOWN`·`LEFT`는 되돌아가지 않음, 몬스터 이름 `큰괴물`)과 `toEntry()`로 `BattleEntries`의 항목을 돌려주는 함수. 이 단계에서는 상태 보관만 한다 (T018에 의존) [@ts]
+- [X] T020 `server/src/main/java/chiikawa/server/battle/BattleResult.java`에 sealed 처리 결과를 만든다: `Rejected(RejectCode)` / `Accepted(List<Message> logs, List<Message> toAll, Map<String, Message> hands)`. `GameLoop`는 contracts 순서대로 `logs`(모두) → `hands`(닉네임별 본인) → `toAll`(`BATTLE_STATE`, 끝났으면 `BATTLE_END`) 순서로 보낸다 [@ts]
+- [X] T021 `server/src/main/java/chiikawa/server/battle/Battle.java`의 기본 틀을 만든다: 생성자 `(List<PlayerEntry> 방 플레이어(들어온 순서), Random random)`, 항목 `players`, `monster`, `round`, `turn`, `turnSeq`, `result`, `nextCardId`, 지금 상태로 `BATTLE_STATE`를 만드는 `snapshot(long timeLeftMs)`, 지금 차례 닉네임(몬스터·끝났으면 없음)을 돌려주는 `currentTurn()`, `turnSeq()`. 요청 처리 메서드 `start()`, `play(nickname, cardId, target)`, `endTurn(nickname)`, `timeout(turnSeq)`, `leave(nickname)`는 선언만 하고 각 이야기에서 채운다 (T019, T020에 의존) [@ts]
 
 ### 클라이언트 전투 상태 보관 (jy, 0단계가 합쳐진 뒤)
 
