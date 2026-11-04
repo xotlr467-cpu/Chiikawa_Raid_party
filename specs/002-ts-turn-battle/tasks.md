@@ -184,7 +184,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 ### 시험 먼저
 
 - [X] T038 [P] [US3] `server/src/test/java/chiikawa/server/battle/BattleTest.java`에 몬스터·승패 시험을 추가한다 (고정 시드): 행동 순서 `CLAW` → `SWEEP` → `HUNKER` → `CLAW`, 예고(`intent`)대로 행동, `CLAW`는 살아 있는 사람 중 한 명에게 (8 + 몬스터 강화), `SWEEP`은 살아 있는 사람 모두에게 (5 + 몬스터 강화), `HUNKER`는 몬스터 보호막 10·강화 3, 몬스터 강화는 다음 공격 행동 한 번에 쓰이고 0, 몬스터 보호막은 몬스터 차례 시작 때 0, HP 0이 된 사람은 `DOWN`·차례 건너뜀·`CLAW` 대상 아님·아군 카드 대상이면 `TARGET_INVALID`, 여러 번 피해 도중 몬스터 HP 0 → 남은 타격 버리고 즉시 `VICTORY`, `우라!`로 자기 HP 0 → 쓰러지고 바로 다음 차례, `SWEEP`으로 모두 쓰러짐 → `DEFEAT`, 끝난 뒤 `PLAY`·`END_TURN` → `BATTLE_OVER`, 결과 메시지 끝에 `BATTLE_END`, `leave(nickname)` → `LEFT`와 `BATTLE_LOG action=LEFT`, 그 사람 차례였으면 바로 다음 차례, 마지막 한 명이 나가면 `DEFEAT`. 전투 한 판 끝까지(SC-001): 고정 시드 5개 × 1·2·3명으로, 차례마다 손패의 공격 카드를 기력이 허락하는 만큼 쓰고 `endTurn`하는 단순한 플레이로 200라운드 안에 `VICTORY` 또는 `DEFEAT`가 나는지 [@ts]
-- [ ] T039 [P] [US3] `server/src/test/java/chiikawa/server/BattleIntegrationTest.java`에 승패·끊김 시험을 추가한다: 1인으로 `END_TURN`만 반복 → 결국 `BATTLE_END result=DEFEAT`를 받고 이후 `PLAY`·`END_TURN`을 20번 보내도 매번 `BATTLE_OVER`이고 상태가 바뀌지 않음(SC-003), 3인 전투 중 P2 차례에 P2 소켓을 강제로 닫음 → 남은 두 소켓이 `action=LEFT` 기록과 P3 차례를 받고 이후 P2 차례는 건너뜀, 이것을 10번 반복해 매번 남은 사람이 전투를 끝까지 진행(SC-009). 응답 대기는 최대 2초 [@jy]
+- [X] T039 [P] [US3] `server/src/test/java/chiikawa/server/BattleIntegrationTest.java`에 승패·끊김 시험을 추가한다: 1인으로 `END_TURN`만 반복 → 결국 `BATTLE_END result=DEFEAT`를 받고 이후 `PLAY`·`END_TURN`을 20번 보내도 매번 `BATTLE_OVER`이고 상태가 바뀌지 않음(SC-003), 3인 전투 중 P2 차례에 P2 소켓을 강제로 닫음 → 남은 두 소켓이 `action=LEFT` 기록과 P3 차례를 받고 이후 P2 차례는 건너뜀, 이것을 10번 반복해 매번 남은 사람이 전투를 끝까지 진행(SC-009). 응답 대기는 최대 2초 [@jy]
 
 ### 구현
 
@@ -192,7 +192,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 - [X] T041 [US3] `server/src/main/java/chiikawa/server/battle/Battle.java`에 쓰러짐·승패 검사를 넣는다: 효과·몬스터 행동 뒤마다 HP 0인 사람을 `DOWN`으로 바꾸고 `BATTLE_LOG actor=<닉네임>|action=DOWN|effects=`, 몬스터 HP 0 → `VICTORY`, 살아 있는 사람 0 → `DEFEAT`, 끝나면 `turn` 빈 값·`timeLeftMs=0`·`BATTLE_END result=...`, 이후 모든 요청 `BATTLE_OVER`. 카드를 쓴 사람이 쓰러졌으면 바로 다음 차례 (T038 통과) [@ts]
 - [X] T042 [US3] `server/src/main/java/chiikawa/server/battle/Battle.java`의 `leave(nickname)`을 구현한다: 그 사람을 `LEFT`로, `BATTLE_LOG action=LEFT`, 그 사람 차례였으면 다음 차례로, 승패 검사 (T038 통과) [@ts]
 - [X] T043 [US3] `server/src/main/java/chiikawa/server/GameLoop.java`에서 전투 중 끊김·`LEAVE` 때 `Room.leave`와 함께 `Battle.leave`를 부르고 결과를 남은 사람에게 보낸다. 순서는 `ROOM_STATE`(001) 먼저, 그다음 전투 메시지(contracts "보내는 순서"). 전투가 끝나면 타이머 `cancel()`. 모두 나가 방이 처음 상태로 돌아가면 `Battle`도 버린다 (T039 통과) [@ts]
-- [ ] T044 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 몬스터 예고와 결과 화면을 추가한다: 몬스터 줄에 `큰괴물 HP 80/80 보호막 0 | 다음 행동: 할퀴기 (한 명에게 피해 8)`(이름·설명은 `MonsterAction`에서), 쓰러진 사람은 `쓰러짐`, 끊긴 사람은 `연결 끊김(쓰러짐)`으로 표시, `BATTLE_END`를 받으면 "승리!" 또는 "패배…"와 마지막 상태를 출력하고 전투 명령 대신 `leave`만 안내 [@jy]
+- [X] T044 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`에 몬스터 예고와 결과 화면을 추가한다: 몬스터 줄에 `큰괴물 HP 80/80 보호막 0 | 다음 행동: 할퀴기 (한 명에게 피해 8)`(이름·설명은 `MonsterAction`에서), 쓰러진 사람은 `쓰러짐`, 끊긴 사람은 `연결 끊김(쓰러짐)`으로 표시, `BATTLE_END`를 받으면 "승리!" 또는 "패배…"와 마지막 상태를 출력하고 전투 명령 대신 `leave`만 안내 [@jy]
 
 **Checkpoint**: T038·T039 통과, quickstart.md 시나리오 A 전체, B의 5번, C의 4번, E 확인
 
@@ -203,7 +203,7 @@ description: "턴 관리와 카드 전투(002-ts-turn-battle) 구현 할 일 목
 **Purpose**: 여러 이야기에 걸친 마무리
 
 - [X] T045 [P] 서버 전투 로그를 넣는다: `server/src/main/java/chiikawa/server/GameLoop.java`에서 전투 시작·카드 사용·턴 종료·시간 초과·몬스터 행동·쓰러짐·끝을 한 줄씩 001과 같은 형식으로 출력(예: `[전투 시작] 2명, 큰괴물 HP 80`, `[카드] 태식 연타 → @MONSTER`, `[시간 초과] 지용`, `[전투 끝] 승리 (라운드 6)`) [@ts]
-- [ ] T046 [P] 저장소 루트 `README.md`에 전투 내용을 추가한다: 콘솔 전투 명령(`hand`, `play`, `end`, `status`), `specs/002-ts-turn-battle/quickstart.md` 링크. 외부 자료는 그대로(JUnit 5만 시험용) [@jy]
+- [X] T046 [P] 저장소 루트 `README.md`에 전투 내용을 추가한다: 콘솔 전투 명령(`hand`, `play`, `end`, `status`), `specs/002-ts-turn-battle/quickstart.md` 링크. 외부 자료는 그대로(JUnit 5만 시험용) [@jy]
 - [ ] T047 `./gradlew test`로 전체 시험이 통과하는지 확인하고, `specs/002-ts-turn-battle/quickstart.md`의 시나리오 A~E를 터미널 3개로 직접 따라 해 결과를 PR "확인 방법"에 적는다. 3인 전투 몇 번으로 라운드 수(SC-007, 5~10라운드)를 기록하고, 너무 짧거나 길면 spec 기준값 표와 코드를 함께 고친다 [@ts @jy]
 
 ---

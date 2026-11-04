@@ -175,4 +175,38 @@ class ConsoleBattleTest {
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
+
+    @Test void monsterIntentAndDownOrDisconnectedPlayersUseServerState() throws Exception {
+        try (Console console = new Console()) {
+            console.startBattle();
+            console.sent.println(STATE.replace("turn=ts", "turn=guest").replace("0:0:CLAW", "10:3:HUNKER")
+                    .replace("ts:USAGI:30:30:0:0:3:5:5:0:ALIVE", "ts:USAGI:0:30:0:0:0:0:5:5:DOWN")
+                    .replace("jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE", "jy:CHIIKAWA:0:40:0:0:0:0:10:0:LEFT")
+                    + ",guest:HACHIWARE:35:35:0:0:3:5:5:0:ALIVE");
+            console.await("다음 행동: 웅크리기 (보호막 10, 다음 공격 +3)");
+            console.await("P1 ts [우사기] HP 0/30 보호막 0 기력 0 손패 0 | 쓰러짐");
+            console.await("P2 jy [치이카와] HP 0/40 보호막 0 기력 0 손패 0 | 연결 끊김(쓰러짐)");
+        }
+    }
+
+    @Test void finalOutcomeShowsLastStateAndOnlyLeaveCanBeSent() throws Exception {
+        for (String outcome : java.util.List.of("VICTORY", "DEFEAT")) {
+            try (Console console = new Console()) {
+                console.startBattle();
+                String finalState = STATE.replace("turn=ts", "turn=").replace("60000", "0").replace("ONGOING", outcome);
+                finalState = outcome.equals("VICTORY") ? finalState.replace("80:80", "0:80")
+                        : finalState.replace("ts:USAGI:30:30:0:0:3:5:5:0:ALIVE", "ts:USAGI:0:30:0:0:0:0:5:5:DOWN")
+                                .replace("jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE", "jy:CHIIKAWA:0:40:0:0:0:0:10:0:DOWN");
+                console.sent.println(finalState);
+                console.sent.println("BATTLE_END result=" + outcome);
+                console.await(outcome.equals("VICTORY") ? "승리!" : "패배…");
+                console.await(outcome.equals("VICTORY") ? "큰괴물 HP 0/80" : "큰괴물 HP 80/80");
+                String help = console.await("명령 안내:");
+                assertTrue(help.contains("leave")); assertFalse(help.contains("play")); assertFalse(help.contains("end"));
+                console.type("end"); console.type("play c7"); console.type("hand"); console.type("help");
+                console.await("전투가 끝났습니다. leave로 나갈 수 있습니다");
+                console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+            }
+        }
+    }
 }

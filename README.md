@@ -53,12 +53,15 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다.
 전투에서는 `hand`, `play`, `end`, `status`, `help`, `leave`를 사용합니다. 턴 제한은 60초이며,
 차례·기력·대상이 맞는지는 서버가 검사하고 거절 사유를 알려줍니다.
 내 차례가 되면 손패가 자동으로 표시됩니다. 예: `play c7`, `play c12 ts`.
+몬스터의 다음 행동과 쓰러짐·연결 끊김 상태도 표시합니다. 전투가 끝나면
+승리·패배와 마지막 상태를 보여주며 `leave`로 방을 나갈 수 있습니다.
 
 자세한 확인 절차는 [로비 quickstart](specs/001-ts-room-lobby/quickstart.md),
 통신 형식은 [통신 규약 v1](specs/001-ts-room-lobby/contracts/protocol.md)을 참고하세요.
 턴 진행 확인은 [전투 quickstart](specs/002-ts-turn-battle/quickstart.md)의 시나리오 B·D와
 [턴 화면 검증 기록](specs/002-ts-turn-battle/turn-verification.md)을 참고하세요.
 카드 사용 확인 결과는 [카드 검증 기록](specs/002-ts-turn-battle/card-verification.md)에 있습니다.
+승패·끊김 확인 결과는 [결과 화면 검증 기록](specs/002-ts-turn-battle/result-verification.md)에 있습니다.
 
 ## 외부 자료와 라이선스
 

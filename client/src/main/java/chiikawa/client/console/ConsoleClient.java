@@ -138,6 +138,11 @@ public final class ConsoleClient {
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
+                if (!battle.result().equals("ONGOING")) {
+                    output.println("전투가 끝났습니다. leave로 나갈 수 있습니다");
+                    output.flush();
+                    return;
+                }
                 String[] command = line.trim().split("\\s+");
                 if (command[0].equalsIgnoreCase("play")) {
                     if (command.length < 2 || command.length > 3) {
@@ -216,7 +221,9 @@ public final class ConsoleClient {
                     }
                 }
                 if (gameStarted || view.phase().equals("IN_GAME")) {
-                    output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
+                    if (battle.round() == 0) {
+                        output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
+                    }
                 } else {
                     output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / help / leave");
                 }
@@ -242,7 +249,12 @@ public final class ConsoleClient {
                     printHand();
                 }
             }
-            case HAND, BATTLE_END -> battle.accept(message);
+            case HAND -> battle.accept(message);
+            case BATTLE_END -> {
+                battle.accept(message);
+                output.println(battle.result().equals("VICTORY") ? "승리!" : "패배…");
+                printBattleState();
+            }
             case BATTLE_LOG -> {
                 battle.accept(message);
                 if (message.field(Message.ACTION).orElse("").equals("TIMEOUT")) {
@@ -285,18 +297,26 @@ public final class ConsoleClient {
         }
         long timeLeftMs = battle.timeLeftMs();
         long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
-        output.println("라운드 " + battle.round() + " | 차례: " + battle.turn()
-                + " (남은 시간 " + seconds + "초)");
+        boolean ongoing = battle.result().equals("ONGOING");
+        output.println("라운드 " + battle.round() + (ongoing ? " | 차례: " + battle.turn()
+                + " (남은 시간 " + seconds + "초)" : " | 전투 종료"));
         var monster = battle.monster();
         output.println(monster.name() + " HP " + monster.hp() + "/" + monster.maxHp()
-                + " 보호막 " + monster.shield());
+                + " 보호막 " + monster.shield() + " | 다음 행동: " + monster.intent().displayName()
+                + " (" + monster.intent().description() + ")");
         int order = 1;
         for (var player : battle.players()) {
+            String state = switch (player.state()) {
+                case "DOWN" -> " | 쓰러짐";
+                case "LEFT" -> " | 연결 끊김(쓰러짐)";
+                default -> "";
+            };
             output.println("P" + order++ + " " + player.nickname() + " [" + player.character().displayName()
                     + "] HP " + player.hp() + "/" + player.maxHp() + " 보호막 " + player.shield()
-                    + " 기력 " + player.energy() + " 손패 " + player.handSize());
+                    + " 기력 " + player.energy() + " 손패 " + player.handSize() + state);
         }
-        output.println("명령 안내: hand / play <번호> [닉네임] / end / status / help / leave");
+        output.println(ongoing ? "명령 안내: hand / play <번호> [닉네임] / end / status / help / leave"
+                : "명령 안내: leave (나가기)");
     }
 
     private void printBattleHelp() {
@@ -322,7 +342,13 @@ public final class ConsoleClient {
         try { actionName = CardKind.valueOf(action).displayName(); }
         catch (IllegalArgumentException cardUnknown) {
             try { actionName = MonsterAction.valueOf(action).displayName(); }
-            catch (IllegalArgumentException monsterUnknown) { actionName = action; }
+            catch (IllegalArgumentException monsterUnknown) {
+                actionName = switch (action) {
+                    case "DOWN" -> "쓰러짐";
+                    case "LEFT" -> "연결 끊김(쓰러짐)";
+                    default -> action;
+                };
+            }
         }
         StringBuilder effects = new StringBuilder();
         BattleEntries.EffectEntry previous = null;
