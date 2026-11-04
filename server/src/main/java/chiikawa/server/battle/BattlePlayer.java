@@ -2,6 +2,7 @@ package chiikawa.server.battle;
 
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
+import chiikawa.common.protocol.BattleEntries.HandCard;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -95,6 +96,14 @@ final class BattlePlayer {
 
     void markLeft() {
         state = State.LEFT;
+    }
+
+    boolean isAlive() {
+        return state == State.ALIVE;
+    }
+
+    List<HandCard> handCards() {
+        return hand.stream().map(card -> new HandCard(card.id(), card.kind())).toList();
     }
 
     BattlePlayerEntry toEntry() {
