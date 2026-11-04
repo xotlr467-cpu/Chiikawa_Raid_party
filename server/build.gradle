@@ -8,9 +8,11 @@ dependencies {
 
 application {
     mainClass = 'chiikawa.server.ServerMain'
-    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8']
+    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8']
 }
 
 run {
     standardInput = System.in
+    // Gradle은 프로그램 출력을 UTF-8로 받아 넘긴다. 터미널 글자를 따르려면 run-*.bat로 실행한다.
+    jvmArgs '-Dstdout.encoding=UTF-8'
 }

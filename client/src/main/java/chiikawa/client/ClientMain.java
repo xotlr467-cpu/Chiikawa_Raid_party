@@ -5,7 +5,7 @@ import chiikawa.common.protocol.Protocol;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.Reader;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.Charset;
 
 /** 확인용 콘솔 실행 진입점. 인자: 주소(기본 localhost), 포트(기본 5000). */
 public final class ClientMain {
@@ -13,8 +13,9 @@ public final class ClientMain {
 
     public static void main(String[] args) {
         try {
-            run(args, new InputStreamReader(System.in, StandardCharsets.UTF_8),
-                    new PrintWriter(System.out, true, StandardCharsets.UTF_8));
+            // 키보드와 화면은 터미널의 글자 방식을 따른다. 서버와의 통신은 이와 상관없이 UTF-8이다.
+            Charset terminal = System.out.charset();
+            run(args, new InputStreamReader(System.in, terminal), new PrintWriter(System.out, true, terminal));
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
