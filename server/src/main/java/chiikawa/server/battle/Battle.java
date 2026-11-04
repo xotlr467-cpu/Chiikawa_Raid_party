@@ -1,5 +1,8 @@
 package chiikawa.server.battle;
 
+import chiikawa.common.model.CardKind;
+import chiikawa.common.model.Character;
+import chiikawa.common.model.TargetKind;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.PlayerEntry;
@@ -50,11 +53,13 @@ public final class Battle {
                 throw new IllegalArgumentException("캐릭터를 고르지 않았습니다: " + entry.nickname());
             }
         }
-        this.players = roomPlayers.stream()
-                .map(entry -> new BattlePlayer(entry.nickname(), entry.character()))
-                .toList();
-        this.monster = Monster.forPlayers(players.size());
         this.random = random;
+        List<BattlePlayer> created = new ArrayList<>();
+        for (PlayerEntry entry : roomPlayers) {
+            created.add(new BattlePlayer(entry.nickname(), entry.character(), startingPile(entry.character())));
+        }
+        this.players = List.copyOf(created);
+        this.monster = Monster.forPlayers(players.size());
     }
 
     /** 지금 차례인 플레이어의 닉네임. 몬스터 차례이거나 시작 전·끝난 뒤면 빈 값. */
@@ -79,24 +84,43 @@ public final class Battle {
             throw new IllegalStateException("이미 시작했습니다");
         }
         round = 1;
-        beginTurn(firstAliveFrom(0));
+        beginPlayerTurn(firstAliveFrom(0));
         return accepted(List.of(), players.get(turn));
     }
 
-    /** @param target 대상. 생략했으면 null. T036에서 채운다. */
+    /**
+     * 카드 사용. 검사 순서는 data-model.md "요청별 검사 순서"의 PLAY이다.
+     *
+     * @param target 대상. 생략했으면 null
+     */
     public BattleResult play(String nickname, String cardId, String target) {
-        throw new UnsupportedOperationException("T036");
+        Optional<BattleResult> notAllowed = rejectUnlessTurnOf(nickname);
+        if (notAllowed.isPresent()) {
+            return notAllowed.get();
+        }
+        BattlePlayer user = players.get(turn);
+        Optional<Card> card = user.pile().findInHand(cardId);
+        if (card.isEmpty()) {
+            return new BattleResult.Rejected(RejectCode.CARD_NOT_IN_HAND);
+        }
+        CardKind kind = card.get().kind();
+        if (user.energy() < kind.cost()) {
+            return new BattleResult.Rejected(RejectCode.NOT_ENOUGH_ENERGY);
+        }
+        Optional<List<BattlePlayer>> targets = findTargets(kind.target(), user, target);
+        if (targets.isEmpty()) {
+            return new BattleResult.Rejected(RejectCode.TARGET_INVALID);
+        }
+
+        user.setEnergy(user.energy() - kind.cost());
+        List<BattleEntries.EffectEntry> effects = EffectResolver.resolve(kind, user, targets.get(), monster);
+        user.pile().discard(card.get());
+        return accepted(List.of(Message.battleLog(user.nickname(), kind.name(), effects)), user);
     }
 
     /** 턴 종료. 검사 순서는 data-model.md "요청별 검사 순서"의 END_TURN이다. */
     public BattleResult endTurn(String nickname) {
-        if (result != BattleOutcome.ONGOING) {
-            return new BattleResult.Rejected(RejectCode.BATTLE_OVER);
-        }
-        if (!currentTurn().filter(nickname::equals).isPresent()) {
-            return new BattleResult.Rejected(RejectCode.NOT_YOUR_TURN);
-        }
-        return finishTurn(new ArrayList<>());
+        return rejectUnlessTurnOf(nickname).orElseGet(() -> finishTurn(new ArrayList<>()));
     }
 
     /** 시간 초과. 지금 차례의 것이면 턴 종료와 같이 처리하고, 지난 턴의 것이면 무시한다. */
@@ -122,13 +146,50 @@ public final class Battle {
                 .orElseThrow();
     }
 
+    private CardPile startingPile(Character character) {
+        List<Card> cards = new ArrayList<>();
+        for (CardKind kind : StartingDecks.of(character)) {
+            cards.add(new Card("c" + nextCardId, kind));
+            nextCardId += 1;
+        }
+        return new CardPile(cards, random);
+    }
+
+    private Optional<BattleResult> rejectUnlessTurnOf(String nickname) {
+        if (result != BattleOutcome.ONGOING) {
+            return Optional.of(new BattleResult.Rejected(RejectCode.BATTLE_OVER));
+        }
+        if (currentTurn().filter(nickname::equals).isEmpty()) {
+            return Optional.of(new BattleResult.Rejected(RejectCode.NOT_YOUR_TURN));
+        }
+        return Optional.empty();
+    }
+
+    /** 카드 대상 종류에 맞는 플레이어 목록. 대상이 맞지 않으면 빈 값. 몬스터 대상 카드는 빈 목록을 돌려준다. */
+    private Optional<List<BattlePlayer>> findTargets(TargetKind kind, BattlePlayer user, String target) {
+        return switch (kind) {
+            case MONSTER -> target == null || target.equals(BattleEntries.MONSTER_TARGET)
+                    ? Optional.of(List.of())
+                    : Optional.empty();
+            case ALLY -> players.stream()
+                    .filter(player -> player.isAlive() && player.nickname().equals(target))
+                    .findFirst()
+                    .map(List::of);
+            case ALL_ALLIES -> target == null
+                    ? Optional.of(players.stream().filter(BattlePlayer::isAlive).toList())
+                    : Optional.empty();
+            case SELF -> target == null ? Optional.of(List.of(user)) : Optional.empty();
+        };
+    }
+
     private BattleResult finishTurn(List<Message> logs) {
         BattlePlayer previous = players.get(turn);
+        previous.endTurn();
         int next = firstAliveFrom(turn + 1);
         if (next == NO_TURN) {
             runMonsterTurn(logs);
         } else {
-            beginTurn(next);
+            beginPlayerTurn(next);
         }
         return accepted(logs, previous, players.get(turn));
     }
@@ -138,7 +199,12 @@ public final class Battle {
         beginTurn(MONSTER_TURN);
         logs.add(Message.battleLog(BattleEntries.MONSTER_TARGET, monster.intent().name(), List.of()));
         round += 1;
-        beginTurn(firstAliveFrom(0));
+        beginPlayerTurn(firstAliveFrom(0));
+    }
+
+    private void beginPlayerTurn(int index) {
+        beginTurn(index);
+        players.get(index).startTurn();
     }
 
     private void beginTurn(int nextTurn) {

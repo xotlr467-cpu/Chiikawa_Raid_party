@@ -147,10 +147,10 @@ public final class GameLoop {
                 removeAndLeave(connection);
                 connection.closeAfterFlush();
             }
-            case END_TURN -> handleEndTurn(connection, nickname, who);
-            // 카드 사용은 T036에서 전투에 연결한다
-            case PLAY -> reject(connection, who, type,
-                    nickname == null ? RejectCode.NOT_JOINED : RejectCode.NOT_IN_BATTLE);
+            case END_TURN -> handleBattleRequest(connection, nickname, who, type,
+                    running -> running.endTurn(nickname));
+            case PLAY -> handleBattleRequest(connection, nickname, who, type,
+                    running -> playCard(running, nickname, message));
             case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
@@ -167,19 +167,26 @@ public final class GameLoop {
         }
     }
 
-    private void handleEndTurn(Connection connection, String nickname, String who) {
+    private void handleBattleRequest(Connection connection, String nickname, String who, MessageType request,
+            Function<Battle, BattleResult> action) {
         if (nickname == null) {
-            reject(connection, who, MessageType.END_TURN, RejectCode.NOT_JOINED);
+            reject(connection, who, request, RejectCode.NOT_JOINED);
             return;
         }
         if (battle == null) {
-            reject(connection, who, MessageType.END_TURN, RejectCode.NOT_IN_BATTLE);
+            reject(connection, who, request, RejectCode.NOT_IN_BATTLE);
             return;
         }
-        switch (battle.endTurn(nickname)) {
-            case BattleResult.Rejected rejected -> reject(connection, who, MessageType.END_TURN, rejected.code());
+        switch (action.apply(battle)) {
+            case BattleResult.Rejected rejected -> reject(connection, who, request, rejected.code());
             case BattleResult.Accepted accepted -> sendBattleResult(accepted);
         }
+    }
+
+    private static BattleResult playCard(Battle battle, String nickname, Message message) {
+        return message.field(Message.CARD)
+                .map(card -> battle.play(nickname, card, message.field(Message.TARGET).orElse(null)))
+                .orElseGet(() -> new BattleResult.Rejected(RejectCode.BAD_FORMAT));
     }
 
     private void handleHello(Connection connection, Message message) {
@@ -249,17 +256,21 @@ public final class GameLoop {
         long now = System.nanoTime();
         restartTimerIfTurnChanged(now);
         broadcast(accepted.logs());
-        for (Map.Entry<Connection, String> player : joined.entrySet()) {
-            Message hand = accepted.hands().get(player.getValue());
-            if (hand != null) {
-                player.getKey().send(hand);
-            }
-        }
+        accepted.hands().forEach(this::sendToPlayer);
         for (Message message : accepted.toAll()) {
             broadcast(List.of(message.type() == MessageType.BATTLE_STATE
                     ? battle.snapshot(timeLeftMs(now))
                     : message));
         }
+    }
+
+    /** 그 사이 나간 사람에게는 보내지 않는다. */
+    private void sendToPlayer(String nickname, Message message) {
+        joined.forEach((connection, joinedNickname) -> {
+            if (joinedNickname.equals(nickname)) {
+                connection.send(message);
+            }
+        });
     }
 
     private void restartTimerIfTurnChanged(long now) {

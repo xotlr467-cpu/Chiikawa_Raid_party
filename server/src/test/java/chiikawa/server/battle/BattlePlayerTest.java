@@ -4,11 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
+import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class BattlePlayerTest {
 
-    private final BattlePlayer player = new BattlePlayer("태식", Character.USAGI);
+    private final BattlePlayer player = player("태식", Character.USAGI);
+
+    private static BattlePlayer player(String nickname, Character character) {
+        return new BattlePlayer(nickname, character, new CardPile(List.of(), new Random(1)));
+    }
 
     @Test
     void startsWithCharacterMaxHpAndNothingElse() {
@@ -18,8 +24,8 @@ class BattlePlayerTest {
 
     @Test
     void maxHpFollowsCharacter() {
-        assertEquals(40, new BattlePlayer("a", Character.CHIIKAWA).maxHp());
-        assertEquals(35, new BattlePlayer("a", Character.HACHIWARE).maxHp());
+        assertEquals(40, player("a", Character.CHIIKAWA).maxHp());
+        assertEquals(35, player("a", Character.HACHIWARE).maxHp());
     }
 
     @Test
@@ -65,6 +71,51 @@ class BattlePlayerTest {
 
         player.markLeft();
         assertEquals(BattlePlayer.State.LEFT, player.state());
+    }
+
+    @Test
+    void startTurnGivesEnergyClearsShieldAndDrawsFive() {
+        BattlePlayer usagi = withStartingDeck(Character.USAGI);
+        usagi.setShield(9);
+
+        usagi.startTurn();
+
+        assertEquals(3, usagi.energy());
+        assertEquals(0, usagi.shield());
+        assertEquals(5, usagi.toEntry().handSize());
+        assertEquals(5, usagi.toEntry().deckSize());
+    }
+
+    @Test
+    void endTurnDiscardsHandAndEnergy() {
+        BattlePlayer usagi = withStartingDeck(Character.USAGI);
+        usagi.startTurn();
+
+        usagi.endTurn();
+
+        assertEquals(0, usagi.energy());
+        assertEquals(0, usagi.toEntry().handSize());
+        assertEquals(5, usagi.toEntry().discardSize());
+    }
+
+    @Test
+    void buffDisappearsWhenItsTurnsRunOut() {
+        BattlePlayer usagi = withStartingDeck(Character.USAGI);
+        usagi.setBuff(3);
+        usagi.setBuffTurnsLeft(2);
+
+        usagi.endTurn();
+        assertEquals(3, usagi.buff());
+        assertEquals(1, usagi.buffTurnsLeft());
+
+        usagi.endTurn();
+        assertEquals(0, usagi.buff());
+        assertEquals(0, usagi.buffTurnsLeft());
+    }
+
+    private static BattlePlayer withStartingDeck(Character character) {
+        List<Card> cards = StartingDecks.of(character).stream().map(kind -> new Card("c", kind)).toList();
+        return new BattlePlayer("태식", character, new CardPile(cards, new Random(1)));
     }
 
     @Test
