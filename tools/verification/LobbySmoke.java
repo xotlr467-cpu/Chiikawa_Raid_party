@@ -54,7 +54,7 @@ public class LobbySmoke {
     }
     static void allLobby(App... peers) throws Exception { for (App p : peers) p.lobby(); }
     static void started(App... peers) throws Exception {
-        for (App p : peers) { p.await("게임 시작!"); p.await("다음 기능에서 전투가 시작됩니다"); }
+        for (App p : peers) { p.await("게임 시작!"); p.await("라운드 1 | 차례:"); p.await("명령 안내:"); }
     }
     static void pass(String result) { results.add(result); System.out.println("PASS " + result); }
     public static void main(String[] ignored) throws Exception {

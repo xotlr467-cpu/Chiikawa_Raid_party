@@ -1,9 +1,11 @@
 package chiikawa.client.console;
 
 import chiikawa.client.RoomView;
+import chiikawa.client.BattleView;
 import chiikawa.client.ServerConnection;
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
 import java.io.BufferedReader;
@@ -28,6 +30,7 @@ public final class ConsoleClient {
     private final LinkedBlockingQueue<Event> events = new LinkedBlockingQueue<>();
     private final Deque<Event> pendingInput = new ArrayDeque<>();
     private final RoomView view = new RoomView();
+    private final BattleView battle = new BattleView();
     private ServerConnection connection;
     private Stage stage;
     private boolean gameStarted;
@@ -132,7 +135,12 @@ public final class ConsoleClient {
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
-                output.println("다음 기능에서 전투가 시작됩니다. leave로 나갈 수 있습니다");
+                switch (normalized) {
+                    case "end" -> connection.send(Message.endTurn());
+                    case "status" -> printBattleState();
+                    case "help" -> printBattleHelp();
+                    default -> output.println("전투 명령: end / status / help / leave");
+                }
                 output.flush();
                 return;
             }
@@ -165,6 +173,7 @@ public final class ConsoleClient {
         switch (message.type()) {
             case WELCOME -> {
                 view.accept(message);
+                battle.accept(message);
                 output.println("입장 완료: " + view.nickname());
                 // WELCOME 다음의 전체 상태를 받은 뒤 대기 중인 키보드 입력을 처리한다.
             }
@@ -188,7 +197,7 @@ public final class ConsoleClient {
                     }
                 }
                 if (gameStarted || view.phase().equals("IN_GAME")) {
-                    output.println("다음 기능에서 전투가 시작됩니다. leave로 나갈 수 있습니다");
+                    output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
                 } else {
                     output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / help / leave");
                 }
@@ -201,7 +210,20 @@ public final class ConsoleClient {
                 for (PlayerEntry player : PlayerEntry.decodeList(message.field(Message.PLAYERS).orElseThrow())) {
                     output.println("P" + order++ + " " + player.nickname() + " - " + player.character().displayName());
                 }
-                output.println("다음 기능에서 전투가 시작됩니다. leave로 나갈 수 있습니다");
+                output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
+            }
+            case BATTLE_STATE -> {
+                battle.accept(message);
+                gameStarted = true;
+                stage = Stage.JOINED;
+                printBattleState();
+            }
+            case HAND, BATTLE_LOG, BATTLE_END -> {
+                battle.accept(message);
+                if (message.type() == MessageType.BATTLE_LOG
+                        && message.field(Message.ACTION).orElse("").equals("TIMEOUT")) {
+                    output.println("[시간 초과] " + message.field(Message.ACTOR).orElse(""));
+                }
             }
             case REJECT -> {
                 output.println(message.field(Message.MESSAGE).orElse("요청이 거절되었습니다"));
@@ -220,7 +242,7 @@ public final class ConsoleClient {
                     }
                 }
             }
-            default -> { /* 다음 사용자 이야기에서 선택·준비·시작 화면을 확장한다. */ }
+            default -> { /* 화면 처리 대상이 아닌 메시지는 무시한다. */ }
         }
         output.flush();
     }
@@ -228,5 +250,30 @@ public final class ConsoleClient {
     private void promptNickname() {
         output.println("닉네임을 입력하세요 (1~12자)");
         output.flush();
+    }
+
+    private void printBattleState() {
+        if (battle.round() == 0) {
+            output.println("전투 상태를 기다리고 있습니다");
+            return;
+        }
+        long timeLeftMs = battle.timeLeftMs();
+        long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
+        output.println("라운드 " + battle.round() + " | 차례: " + battle.turn()
+                + " (남은 시간 " + seconds + "초)");
+        var monster = battle.monster();
+        output.println(monster.name() + " HP " + monster.hp() + "/" + monster.maxHp()
+                + " 보호막 " + monster.shield());
+        int order = 1;
+        for (var player : battle.players()) {
+            output.println("P" + order++ + " " + player.nickname() + " [" + player.character().displayName()
+                    + "] HP " + player.hp() + "/" + player.maxHp() + " 보호막 " + player.shield()
+                    + " 기력 " + player.energy() + " 손패 " + player.handSize());
+        }
+        output.println("명령 안내: end / status / help / leave");
+    }
+
+    private void printBattleHelp() {
+        output.println("명령: end (턴 종료), status (전투 상태), help (도움말), leave (나가기)");
     }
 }
