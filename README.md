@@ -11,25 +11,34 @@ Java TCP 소켓으로 만드는 1~3인 협동 턴제 카드 게임 수업 프로
 
 ## 시험과 실행
 
-PowerShell에서 저장소 루트를 작업 폴더로 사용합니다.
+PowerShell에서 저장소 루트를 작업 폴더로 사용합니다. 시험과 서버 실행은 다음과 같습니다.
 
 ```powershell
 ./gradlew.bat test
-./gradlew.bat :server:run --console=plain
+./run-server.bat
 ```
 
 새 터미널에서 클라이언트를 실행합니다. 1~3명이 서로 다른 닉네임으로 접속합니다.
 
 ```powershell
-./gradlew.bat :client:run --console=plain --args="localhost 5000"
+./run-client.bat
 ```
 
-다른 컴퓨터에서 접속할 때는 `localhost` 대신 서버 컴퓨터의 주소를 사용합니다.
+다른 컴퓨터에서 접속할 때는 서버 컴퓨터의 주소를 지정합니다.
 포트를 바꾸려면 서버와 클라이언트에 같은 포트를 지정합니다.
 
 ```powershell
-./gradlew.bat :server:run --console=plain --args="6000"
-./gradlew.bat :client:run --console=plain --args="localhost 6000"
+./run-server.bat 6000
+./run-client.bat 192.168.0.10 6000
+```
+
+`run-*.bat`은 Gradle을 거치지 않고 Java를 터미널에서 바로 실행해, 한글 화면과 입력이 터미널의 글자 방식을 따릅니다.
+`./gradlew.bat :client:run`으로 실행하면 Gradle이 출력을 UTF-8로 내보내므로, 먼저 `chcp 65001`을 입력해야 한글이 깨지지 않습니다.
+
+실제 터미널에서 한글 입출력을 확인하려면 다음을 실행합니다. 숨겨진 터미널에 키를 넣고 화면 글자를 파일로 저장합니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck.ps1 -Port 6100 -OutFile console-check.txt
 ```
 
 | 명령 | 기능 |
