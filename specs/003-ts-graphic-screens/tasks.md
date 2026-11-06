@@ -36,9 +36,9 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 ## Phase 1: Setup (시작 전 확인과 JavaFX 바탕)
 
-- [ ] T001 `main`에서 `./gradlew.bat test`가 모두 통과하는지 확인하고, `specs/002-ts-turn-battle/tasks.md`의 T047이 미완료로 남은 이유(밸런스를 003 뒤로 미룸, 2026-11-04)가 적혀 있는지 확인한다 [@ts @jy]
-- [ ] T002 `client/build.gradle`에 `org.openjfx.javafxplugin` 0.1.0과 `javafx { version = '21.0.5'; modules = ['javafx.controls'] }`를 추가하고, `./gradlew.bat :client:test`가 기존처럼 통과하는지 확인한다(research 1번). 콘솔 실행(`run-client.bat`)과 `ClientMain`은 그대로 둔다 [@ts]
-- [ ] T003 `client/src/main/java/chiikawa/client/window/GameWindowMain.java`(`Application`을 상속하지 않는 시작 클래스, `main`에서 `Application.launch(GameWindow.class, args)`)와 `GameWindow.java`(1280×720, 최소 1280×720, 제목 "먼작귀 토벌대", `game.css` 적용, 빈 화면)를 만들고, 저장소 루트에 `run-game.bat`(`run-client.bat`과 같은 모양, `:client:installDist` 뒤 창 실행)을 추가한다. 설치본에서 창이 뜨는지 직접 확인한다(research 2·3번) [@ts]
+- [x] T001 `main`에서 `./gradlew.bat test`가 모두 통과하는지 확인하고, `specs/002-ts-turn-battle/tasks.md`의 T047이 미완료로 남은 이유(밸런스를 003 뒤로 미룸, 2026-11-04)가 적혀 있는지 확인한다 [@ts @jy]
+- [x] T002 `client/build.gradle`에 `org.openjfx.javafxplugin` 0.1.0과 `javafx { version = '21.0.5'; modules = ['javafx.controls'] }`를 추가하고, `./gradlew.bat :client:test`가 기존처럼 통과하는지 확인한다(research 1번). 콘솔 실행(`run-client.bat`)과 `ClientMain`은 그대로 둔다 [@ts]
+- [x] T003 `client/src/main/java/chiikawa/client/window/GameWindowMain.java`(`Application`을 상속하지 않는 시작 클래스, `main`에서 `Application.launch(GameWindow.class, args)`)와 `GameWindow.java`(1280×720, 최소 1280×720, 제목 "먼작귀 토벌대", `game.css` 적용, 빈 화면)를 만들고, 저장소 루트에 `run-game.bat`(`run-client.bat`과 같은 모양, `:client:installDist` 뒤 창 실행)을 추가한다. 설치본에서 창이 뜨는지 직접 확인한다(research 2·3번) [@ts]
 
 ---
 
@@ -52,16 +52,16 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 - [ ] T004 [P] `client/src/test/java/chiikawa/client/BattleLogTextTest.java`에 시험을 쓴다: data-model 7번 예시 세 줄(`태식: 연타 → 큰괴물 피해 3, 3`, `큰괴물: 할퀴기 → 지용 보호막 흡수 6, 지용 피해 2`, `지용: 시간 초과`)이 그대로 나오는지, `DOWN`은 "쓰러짐", `LEFT`는 "연결 끊김(쓰러짐)", 효과가 없으면 `→` 뒤가 비는지, 몬스터 정보를 받기 전이면 몬스터 이름 대신 "몬스터"인지 [@jy]
 - [ ] T005 `client/src/main/java/chiikawa/client/BattleLogText.java`를 만든다: `ConsoleClient.printBattleLog`·`displayTarget`의 문장 만들기를 옮기고 `TIMEOUT`을 "시간 초과"로 바꾼다. `client/src/main/java/chiikawa/client/console/ConsoleClient.java`는 이것을 쓰도록 고친다. 콘솔 시험(`ConsoleBattleTest` 등)은 `TIMEOUT` 줄 말고는 그대로 통과해야 한다 (T004 통과) [@jy]
-- [ ] T006 [P] `client/src/test/java/chiikawa/client/window/WindowRulesTest.java`에 시험을 쓴다: 판단 클래스(공통 규칙 목록) 소스 파일에 `import javafx`가 없는지 읽어서 확인한다. 아직 없는 파일은 건너뛰고, 파일이 생기면 자동으로 검사된다 [@ts]
-- [ ] T007 [P] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 시험을 쓴다(보낸 메시지와 닫힘을 기록하는 가짜 `Outbox` 사용): 처음은 `CONNECT`, `WELCOME` → `LOBBY`, `GAME_START`만으로는 그대로, 첫 `BATTLE_STATE` → `BATTLE`, `BATTLE_END` → `RESULT`, 연결 끊김 → `CONNECT`와 `DISCONNECTED` 알림, `REJECT`는 서버 `message`로 `REJECT` 알림을 만들고 화면은 그대로, 바뀔 때마다 등록한 `Runnable`이 한 번 불리는지 [@ts]
-- [ ] T008 [P] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`에 시험을 쓴다: 캐릭터 3종 → `images/characters/<키>.png`, 몬스터 → `images/monster/BIG_MONSTER.png`, 카드 13종 → `images/cards/<키>.png`, 모든 `Character`·`CardKind` 값에 경로가 있는지 [@ts]
+- [x] T006 [P] `client/src/test/java/chiikawa/client/window/WindowRulesTest.java`에 시험을 쓴다: 판단 클래스(공통 규칙 목록) 소스 파일에 `import javafx`가 없는지 읽어서 확인한다. 아직 없는 파일은 건너뛰고, 파일이 생기면 자동으로 검사된다 [@ts]
+- [x] T007 [P] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 시험을 쓴다(보낸 메시지와 닫힘을 기록하는 가짜 `Outbox` 사용): 처음은 `CONNECT`, `WELCOME` → `LOBBY`, `GAME_START`만으로는 그대로, 첫 `BATTLE_STATE` → `BATTLE`, `BATTLE_END` → `RESULT`, 연결 끊김 → `CONNECT`와 `DISCONNECTED` 알림, `REJECT`는 서버 `message`로 `REJECT` 알림을 만들고 화면은 그대로, 바뀔 때마다 등록한 `Runnable`이 한 번 불리는지 [@ts]
+- [x] T008 [P] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`에 시험을 쓴다: 캐릭터 3종 → `images/characters/<키>.png`, 몬스터 → `images/monster/BIG_MONSTER.png`, 카드 13종 → `images/cards/<키>.png`, 모든 `Character`·`CardKind` 값에 경로가 있는지 [@ts]
 
 ### 구현
 
-- [ ] T009 `client/src/main/java/chiikawa/client/window/ScreenState.java`(enum `CONNECT`, `LOBBY`, `BATTLE`, `RESULT`)와 `Notice.java`(record `text`, `kind`: `REJECT`/`DISCONNECTED`/`INFO`)를 만든다(data-model 1·4번) [@ts]
-- [ ] T010 `client/src/main/java/chiikawa/client/window/Outbox.java`(interface `send(Message)`, `close()`)와 `GameSession.java`를 만든다: `RoomView`·`BattleView`를 갖고 `accept(Message)`, `disconnected()`로 화면 상태와 알림을 정한다. `CONNECT`로 돌아갈 때 `RoomView`·`BattleView`·알림을 새로 만든다(SC-009). 바뀌면 등록한 `Runnable`을 부른다 (T007 통과) [@ts]
-- [ ] T011 `client/src/main/java/chiikawa/client/window/ImagePaths.java`와 `ImageCatalog.java`를 만든다: `ImagePaths`는 키 → 경로만, `ImageCatalog`는 JavaFX `Image`로 읽고 결과(실패 포함)를 기억한다. 못 읽으면 이름 글자 칸을 돌려준다(FR-025) (T008 통과) [@ts]
-- [ ] T012 `GameWindow.java`에 연결을 붙인다: `ServerConnection`의 메시지·끊김 알림을 `Platform.runLater`로 `GameSession`에 넘기고, `Outbox` 구현은 단일 보내기 스레드에서 `send`, 창 닫기 때 접속 중이면 `LEAVE`를 보내고 닫는다(FR-019). 화면 위쪽 알림 줄과 `ScreenState`에 따른 화면 바꾸기(아직은 화면마다 이름만 있는 빈 판)를 만든다. `REJECT`·`INFO` 알림은 4초 뒤 사라진다(FR-015) [@ts]
+- [x] T009 `client/src/main/java/chiikawa/client/window/ScreenState.java`(enum `CONNECT`, `LOBBY`, `BATTLE`, `RESULT`)와 `Notice.java`(record `text`, `kind`: `REJECT`/`DISCONNECTED`/`INFO`)를 만든다(data-model 1·4번) [@ts]
+- [x] T010 `client/src/main/java/chiikawa/client/window/Outbox.java`(interface `send(Message)`, `close()`)와 `GameSession.java`를 만든다: `RoomView`·`BattleView`를 갖고 `accept(Message)`, `disconnected()`로 화면 상태와 알림을 정한다. `CONNECT`로 돌아갈 때 `RoomView`·`BattleView`·알림을 새로 만든다(SC-009). 바뀌면 등록한 `Runnable`을 부른다 (T007 통과) [@ts]
+- [x] T011 `client/src/main/java/chiikawa/client/window/ImagePaths.java`와 `ImageCatalog.java`를 만든다: `ImagePaths`는 키 → 경로만, `ImageCatalog`는 JavaFX `Image`로 읽고 결과(실패 포함)를 기억한다. 못 읽으면 이름 글자 칸을 돌려준다(FR-025) (T008 통과) [@ts]
+- [x] T012 `GameWindow.java`에 연결을 붙인다: `ServerConnection`의 메시지·끊김 알림을 `Platform.runLater`로 `GameSession`에 넘기고, `Outbox` 구현은 단일 보내기 스레드에서 `send`, 창 닫기 때 접속 중이면 `LEAVE`를 보내고 닫는다(FR-019). 화면 위쪽 알림 줄과 `ScreenState`에 따른 화면 바꾸기(아직은 화면마다 이름만 있는 빈 판)를 만든다. `REJECT`·`INFO` 알림은 4초 뒤 사라진다(FR-015) [@ts]
 
 **Checkpoint**: 창이 뜨고, 서버에 연결된 상태로 콘솔 클라이언트가 게임을 시작하면 창의 빈 판이 로비 → 전투 → 결과로 바뀐다.
 
