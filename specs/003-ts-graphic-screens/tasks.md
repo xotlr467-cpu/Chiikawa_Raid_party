@@ -139,12 +139,12 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 ### 시험 먼저
 
-- [ ] T029 [US4] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 결과·나가기 시험을 추가한다: `BATTLE_END` 뒤 결과와 마지막 상태가 남는지, 결과 화면에서 나가기 → `LEAVE` 후 `CONNECT`이고 이전 전투 값이 모두 비는지, 이어서 다시 접속하면 새 `HELLO`를 보내는지(SC-009), 전투 중 끊김 → `CONNECT`와 `DISCONNECTED` 알림이 남는지 [@ts]
+- [x] T029 [US4] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 결과·나가기 시험을 추가한다: `BATTLE_END` 뒤 결과와 마지막 상태가 남는지, 결과 화면에서 나가기 → `LEAVE` 후 `CONNECT`이고 이전 전투 값이 모두 비는지, 이어서 다시 접속하면 새 `HELLO`를 보내는지(SC-009), 전투 중 끊김 → `CONNECT`와 `DISCONNECTED` 알림이 남는지 [@ts]
 
 ### 구현
 
-- [ ] T030 [US4] `GameSession.java`에 결과 화면 나가기와 다시 접속을 정리한다 (T029 통과) [@ts]
-- [ ] T031 [US4] `client/src/main/java/chiikawa/client/window/ResultPane.java`를 만든다: contracts/screens.md 4번 — "승리!" 또는 "패배…", 마지막 라운드, 몬스터와 플레이어 전원의 마지막 HP·상태, 마지막 기록 10줄, 나가기 [@ts]
+- [x] T030 [US4] `GameSession.java`에 결과 화면 나가기와 다시 접속을 정리한다 (T029 통과) [@ts]
+- [x] T031 [US4] `client/src/main/java/chiikawa/client/window/ResultPane.java`를 만든다: contracts/screens.md 4번 — "승리!" 또는 "패배…", 마지막 라운드, 몬스터와 플레이어 전원의 마지막 HP·상태, 마지막 기록 10줄, 나가기 [@ts]
 
 **Checkpoint**: quickstart 시나리오 A 전체와 시나리오 C 2번(강제 종료 10번)이 된다.
 
