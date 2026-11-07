@@ -122,6 +122,14 @@
 .state-waiting {
     -fx-text-fill: #9a8573;
 }
+.battle-panel { -fx-background-color: #ffffff; -fx-background-radius: 10; -fx-border-color: #c9cbd8; -fx-border-radius: 10; }
+.battle-heading { -fx-font-size: 19px; -fx-font-weight: bold; }
+.my-turn { -fx-border-color: #e6a321; -fx-border-width: 3; -fx-border-radius: 10; }
+.turn-flash { -fx-effect: dropshadow(gaussian, #efc347, 14, 0.6, 0, 0); }
+.battle-effect { -fx-font-size: 30px; -fx-font-weight: bold; }
+.effect-hp_down { -fx-text-fill: #cc253a; }
+.effect-hp_up { -fx-text-fill: #168a39; }
+.effect-shield_up { -fx-text-fill: #236ad4; }
 
 /* 결과 화면 */
 .result-title {
