@@ -95,12 +95,12 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 ### 시험 먼저
 
-- [ ] T017 [P] [US2] `client/src/test/java/chiikawa/client/window/StateChangeTest.java`에 시험을 쓴다(data-model 5번): 이전 상태가 없으면 빈 목록, HP가 줄면 `HP_DOWN(대상, 양)`, 늘면 `HP_UP`, 보호막이 늘면 `SHIELD_UP`, 몬스터는 대상 `@MONSTER`, 차례가 다른 사람에서 나로 바뀌면 `MY_TURN`, 나에서 나(1인 다음 라운드)로 와도 라운드가 바뀌면 `MY_TURN`, 같은 두 상태는 언제나 같은 목록 [@jy]
+- [x] T017 [P] [US2] `client/src/test/java/chiikawa/client/window/StateChangeTest.java`에 시험을 쓴다(data-model 5번): 이전 상태가 없으면 빈 목록, HP가 줄면 `HP_DOWN(대상, 양)`, 늘면 `HP_UP`, 보호막이 늘면 `SHIELD_UP`, 몬스터는 대상 `@MONSTER`, 차례가 다른 사람에서 나로 바뀌면 `MY_TURN`, 나에서 나(1인 다음 라운드)로 와도 라운드가 바뀌면 `MY_TURN`, 같은 두 상태는 언제나 같은 목록 [@jy]
 - [ ] T018 [P] [US2] `client/src/test/java/chiikawa/client/window/GameSessionBattleTest.java`에 시험을 쓴다: 턴 종료가 `END_TURN`을 보내는지, 내 차례가 아니거나 내가 `DOWN`/`LEFT`이거나 결과가 `ONGOING`이 아니면 턴 종료를 쓸 수 없다고 알려 주고 보내지 않는지(FR-016), `BATTLE_STATE`마다 `StateChange` 목록이 갱신되는지, 기록이 `BattleLogText` 문장으로 최근 10줄인지 [@jy]
 
 ### 구현
 
-- [ ] T019 [US2] `client/src/main/java/chiikawa/client/window/StateChange.java`를 만든다: 두 `BATTLE_STATE` 값(라운드, 차례, 몬스터, 플레이어 목록)을 받아 변화 목록을 돌려주는 순수 함수 (T017 통과) [@jy]
+- [x] T019 [US2] `client/src/main/java/chiikawa/client/window/StateChange.java`를 만든다: 두 `BATTLE_STATE` 값(라운드, 차례, 몬스터, 플레이어 목록)을 받아 변화 목록을 돌려주는 순수 함수 (T017 통과) [@jy]
 - [ ] T020 [US2] `GameSession.java`에 전투 보기를 넣는다: 직전 전투 상태 보관, `StateChange` 계산, 턴 종료 조작, 기록 문장 목록 (T018 통과, T010 이후) [@jy]
 - [ ] T021 [US2] `client/src/main/java/chiikawa/client/window/BattlePane.java`를 만든다: contracts/screens.md 3번 — 위쪽 띠(라운드, 차례, 남은 시간 초. 0.25초마다 `timeLeftMs()`를 다시 읽고 0에서 멈춤, FR-008), 몬스터(그림, 이름, HP 막대와 숫자, 보호막, 강화, 다음 행동 이름과 설명), 플레이어 칸 1~3개(순서, 그림, 닉네임, 캐릭터, HP 막대와 숫자, 보호막, 강화, 기력, 손패·덱·버린 더미 장수, 상태. 쓰러짐은 흐리게, 끊김은 "연결 끊김"), 내 차례 강조(FR-009), 턴 종료 버튼, 기록(최근 10줄, 스크롤), 나가기. 손패 자리는 비워 둔다(US3) [@jy]
 - [ ] T022 [US2] `client/src/main/java/chiikawa/client/window/EffectLayer.java`를 만든다: `StateChange`대로 피해 빨간 `-양`, 회복 초록 `+양`, 보호막 파란 `+양` 숫자가 떠올랐다 사라지고, `HP_DOWN`이면 칸이 흔들리고, `MY_TURN`이면 내 칸과 턴 종료 버튼이 잠깐 빛난다. JavaFX 기본 움직임만 쓰고, 진행 중 새 상태가 오면 숫자는 바로 새 값을 보인다(research 8번) [@jy]
@@ -117,13 +117,13 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 ### 시험 먼저
 
-- [ ] T023 [P] [US3] `client/src/test/java/chiikawa/client/window/CardChoiceTest.java`에 시험을 쓴다(data-model 2번): 이름·비용·설명이 `CardKind` 값인지, `dimmed`는 "내 기력 < 비용"일 때만, `usable`은 "내 차례이고, 내가 `ALIVE`이고, 전투가 `ONGOING`"일 때만, `needsTarget`은 `kind.target() == ALLY`일 때만인지 [@jy]
-- [ ] T024 [P] [US3] `client/src/test/java/chiikawa/client/window/TargetSelectionTest.java`에 시험을 쓴다(data-model 3번): `candidates`가 `state == ALIVE`인 닉네임을 들어온 순서로 담는지(나 포함), 새 상태에서 다시 계산하는지, 후보가 비면 닫히는지, 내 차례가 끝나거나 카드가 손패에서 사라지거나 전투가 끝나면 닫히는지 [@jy]
+- [x] T023 [P] [US3] `client/src/test/java/chiikawa/client/window/CardChoiceTest.java`에 시험을 쓴다(data-model 2번): 이름·비용·설명이 `CardKind` 값인지, `dimmed`는 "내 기력 < 비용"일 때만, `usable`은 "내 차례이고, 내가 `ALIVE`이고, 전투가 `ONGOING`"일 때만, `needsTarget`은 `kind.target() == ALLY`일 때만인지 [@jy]
+- [x] T024 [P] [US3] `client/src/test/java/chiikawa/client/window/TargetSelectionTest.java`에 시험을 쓴다(data-model 3번): `candidates`가 `state == ALIVE`인 닉네임을 들어온 순서로 담는지(나 포함), 새 상태에서 다시 계산하는지, 후보가 비면 닫히는지, 내 차례가 끝나거나 카드가 손패에서 사라지거나 전투가 끝나면 닫히는지 [@jy]
 - [ ] T025 [US3] `client/src/test/java/chiikawa/client/window/GameSessionBattleTest.java`에 카드 시험을 추가한다: 대상이 필요 없는 카드는 `PLAY card=<id>`(`target` 없음), 아군 카드는 대상 고르기를 연 뒤 고르면 `PLAY card=<id>|target=<닉네임>`, 취소하면 아무것도 보내지 않음, `usable`이 거짓이면 보내지 않음, `dimmed`인 카드는 보냄(판단은 서버, FR-014), 빠르게 두 번 누르면 두 요청을 모두 보냄 [@jy]
 
 ### 구현
 
-- [ ] T026 [US3] `client/src/main/java/chiikawa/client/window/CardChoice.java`와 `TargetSelection.java`를 만든다 (T023·T024 통과) [@jy]
+- [x] T026 [US3] `client/src/main/java/chiikawa/client/window/CardChoice.java`와 `TargetSelection.java`를 만든다 (T023·T024 통과) [@jy]
 - [ ] T027 [US3] `GameSession.java`에 카드 조작(`playCard`, `chooseTarget`, `cancelTarget`)과 대상 고르기 자동 닫기를 넣는다 (T025 통과) [@jy]
 - [ ] T028 [US3] `client/src/main/java/chiikawa/client/window/HandPane.java`를 만들어 `BattlePane`의 손패 자리에 붙인다: 카드마다 그림, 이름, 비용, 설명. `dimmed`는 흐리게, `usable`이 거짓이면 누를 수 없게 보인다. 아군 카드는 살아 있는 아군 이름 버튼과 취소 버튼을 띄운다. 0~10장이 겹치지 않게 놓는다 [@jy]
 
