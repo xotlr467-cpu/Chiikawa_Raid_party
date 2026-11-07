@@ -122,3 +122,27 @@
 .state-waiting {
     -fx-text-fill: #9a8573;
 }
+
+/* 결과 화면 */
+.result-title {
+    -fx-font-size: 44px;
+    -fx-font-weight: bold;
+}
+.result-victory {
+    -fx-text-fill: #d9587c;
+}
+.result-defeat {
+    -fx-text-fill: #6f6a7d;
+}
+.hp-bar .bar {
+    -fx-background-color: #e5636f;
+    -fx-background-radius: 6;
+}
+.hp-bar .track {
+    -fx-background-color: #f1e4dc;
+    -fx-background-radius: 6;
+}
+.log-scroll,
+.log-scroll > .viewport {
+    -fx-background-color: transparent;
+}
