@@ -14,7 +14,7 @@ public class BattleTurnSmoke extends LobbySmoke {
     private static void awaitTimeout(App app, long deadline) throws Exception {
         while (System.nanoTime() < deadline) {
             String line = app.lines.poll(Math.max(1, deadline-System.nanoTime()), TimeUnit.NANOSECONDS);
-            if (line != null && line.contains("[시간 초과] p1")) { return; }
+            if (line != null && line.contains("p1: 시간 초과")) { return; }
         }
         throw new AssertionError("시간 초과 기록 없음: " + app.name);
     }

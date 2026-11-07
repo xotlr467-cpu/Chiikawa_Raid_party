@@ -50,8 +50,8 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 ### 시험 먼저
 
-- [ ] T004 [P] `client/src/test/java/chiikawa/client/BattleLogTextTest.java`에 시험을 쓴다: data-model 7번 예시 세 줄(`태식: 연타 → 큰괴물 피해 3, 3`, `큰괴물: 할퀴기 → 지용 보호막 흡수 6, 지용 피해 2`, `지용: 시간 초과`)이 그대로 나오는지, `DOWN`은 "쓰러짐", `LEFT`는 "연결 끊김(쓰러짐)", 효과가 없으면 `→` 뒤가 비는지, 몬스터 정보를 받기 전이면 몬스터 이름 대신 "몬스터"인지 [@jy]
-- [ ] T005 `client/src/main/java/chiikawa/client/BattleLogText.java`를 만든다: `ConsoleClient.printBattleLog`·`displayTarget`의 문장 만들기를 옮기고 `TIMEOUT`을 "시간 초과"로 바꾼다. `client/src/main/java/chiikawa/client/console/ConsoleClient.java`는 이것을 쓰도록 고친다. 콘솔 시험(`ConsoleBattleTest` 등)은 `TIMEOUT` 줄 말고는 그대로 통과해야 한다 (T004 통과) [@jy]
+- [x] T004 [P] `client/src/test/java/chiikawa/client/BattleLogTextTest.java`에 시험을 쓴다: data-model 7번 예시 세 줄(`태식: 연타 → 큰괴물 피해 3, 3`, `큰괴물: 할퀴기 → 지용 보호막 흡수 6, 지용 피해 2`, `지용: 시간 초과`)이 그대로 나오는지, `DOWN`은 "쓰러짐", `LEFT`는 "연결 끊김(쓰러짐)", 효과가 없으면 `→` 뒤가 비는지, 몬스터 정보를 받기 전이면 몬스터 이름 대신 "몬스터"인지 [@jy]
+- [x] T005 `client/src/main/java/chiikawa/client/BattleLogText.java`를 만든다: `ConsoleClient.printBattleLog`·`displayTarget`의 문장 만들기를 옮기고 `TIMEOUT`을 "시간 초과"로 바꾼다. `client/src/main/java/chiikawa/client/console/ConsoleClient.java`는 이것을 쓰도록 고친다. 콘솔 시험(`ConsoleBattleTest` 등)은 `TIMEOUT` 줄 말고는 그대로 통과해야 한다 (T004 통과) [@jy]
 - [x] T006 [P] `client/src/test/java/chiikawa/client/window/WindowRulesTest.java`에 시험을 쓴다: 판단 클래스(공통 규칙 목록) 소스 파일에 `import javafx`가 없는지 읽어서 확인한다. 아직 없는 파일은 건너뛰고, 파일이 생기면 자동으로 검사된다 [@ts]
 - [x] T007 [P] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 시험을 쓴다(보낸 메시지와 닫힘을 기록하는 가짜 `Outbox` 사용): 처음은 `CONNECT`, `WELCOME` → `LOBBY`, `GAME_START`만으로는 그대로, 첫 `BATTLE_STATE` → `BATTLE`, `BATTLE_END` → `RESULT`, 연결 끊김 → `CONNECT`와 `DISCONNECTED` 알림, `REJECT`는 서버 `message`로 `REJECT` 알림을 만들고 화면은 그대로, 바뀔 때마다 등록한 `Runnable`이 한 번 불리는지 [@ts]
 - [x] T008 [P] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`에 시험을 쓴다: 캐릭터 3종 → `images/characters/<키>.png`, 몬스터 → `images/monster/BIG_MONSTER.png`, 카드 13종 → `images/cards/<키>.png`, 모든 `Character`·`CardKind` 값에 경로가 있는지 [@ts]

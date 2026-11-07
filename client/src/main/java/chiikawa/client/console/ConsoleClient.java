@@ -2,11 +2,9 @@ package chiikawa.client.console;
 
 import chiikawa.client.RoomView;
 import chiikawa.client.BattleView;
+import chiikawa.client.BattleLogText;
 import chiikawa.client.ServerConnection;
 import chiikawa.common.model.Character;
-import chiikawa.common.model.CardKind;
-import chiikawa.common.model.MonsterAction;
-import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.PlayerEntry;
@@ -257,11 +255,7 @@ public final class ConsoleClient {
             }
             case BATTLE_LOG -> {
                 battle.accept(message);
-                if (message.field(Message.ACTION).orElse("").equals("TIMEOUT")) {
-                    output.println("[시간 초과] " + message.field(Message.ACTOR).orElse(""));
-                } else {
-                    printBattleLog(message);
-                }
+                output.println(BattleLogText.format(message, battle.monster() == null ? null : battle.monster().name()));
             }
             case REJECT -> {
                 output.println(message.field(Message.MESSAGE).orElse("요청이 거절되었습니다"));
@@ -335,48 +329,4 @@ public final class ConsoleClient {
         }
     }
 
-    private void printBattleLog(Message message) {
-        String actor = displayTarget(message.field(Message.ACTOR).orElseThrow());
-        String action = message.field(Message.ACTION).orElseThrow();
-        String actionName;
-        try { actionName = CardKind.valueOf(action).displayName(); }
-        catch (IllegalArgumentException cardUnknown) {
-            try { actionName = MonsterAction.valueOf(action).displayName(); }
-            catch (IllegalArgumentException monsterUnknown) {
-                actionName = switch (action) {
-                    case "DOWN" -> "쓰러짐";
-                    case "LEFT" -> "연결 끊김(쓰러짐)";
-                    default -> action;
-                };
-            }
-        }
-        StringBuilder effects = new StringBuilder();
-        BattleEntries.EffectEntry previous = null;
-        for (var effect : BattleEntries.EffectEntry.decodeList(message.field(Message.EFFECTS).orElseThrow())) {
-            if (previous != null && previous.target().equals(effect.target()) && previous.kind().equals(effect.kind())) {
-                effects.append(", ").append(effect.amount());
-            } else {
-                if (!effects.isEmpty()) { effects.append(", "); }
-                String kind = switch (effect.kind()) {
-                    case "DAMAGE" -> "피해";
-                    case "BLOCKED" -> "보호막 흡수";
-                    case "SHIELD" -> "보호막";
-                    case "HEAL" -> "회복";
-                    case "BUFF" -> "강화";
-                    case "ENERGY" -> "기력";
-                    case "LOSE_HP" -> "HP 감소";
-                    default -> effect.kind();
-                };
-                effects.append(displayTarget(effect.target())).append(" ").append(kind).append(" ").append(effect.amount());
-            }
-            previous = effect;
-        }
-        output.println(actor + ": " + actionName + (effects.isEmpty() ? "" : " → " + effects));
-    }
-
-    private String displayTarget(String target) {
-        return target.equals(BattleEntries.MONSTER_TARGET)
-                ? battle.monster() == null ? "몬스터" : battle.monster().name()
-                : target;
-    }
 }
