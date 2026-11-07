@@ -33,6 +33,8 @@ CONNECT ──WELCOME──▶ LOBBY ──첫 BATTLE_STATE──▶ BATTLE ─�
 | `usable` | 내 차례이고, 내가 `ALIVE`이고, 전투가 `ONGOING`(FR-016). 거짓이면 눌러도 요청을 보내지 않는다 |
 | `needsTarget` | `kind.target() == ALLY` |
 
+- API: `CardChoice.from(HandCard, BattleView)`. 표시 문구는 접근할 때 `CardKind`에서 가져온다.
+
 ## 3. TargetSelection (아군 대상 고르기)
 
 | 항목 | 값 |
@@ -44,6 +46,10 @@ CONNECT ──WELCOME──▶ LOBBY ──첫 BATTLE_STATE──▶ BATTLE ─�
 - **끝**: 대상을 고름(→ `PLAY card=<id>|target=<닉네임>` 보냄), 취소, 또는 아래 중 하나가 일어남.
 - **자동으로 닫힘**: 내 차례가 끝남, 그 카드가 손패에서 사라짐, 전투가 끝남, 화면이 바뀜.
 - **다시 계산**: `BATTLE_STATE`를 받을 때마다 `candidates`를 다시 만든다. 비면 닫는다.
+
+- API: `TargetSelection.start(cardId, battle)`와 `refresh(battle, screen)`은
+  `Optional<TargetSelection>`을 돌려준다. 빈 값이면 닫는다. `refresh(battle)`은 전투 화면용이다.
+- 후보 목록은 불변이다. 취소와 선택한 대상의 요청 전송은 호출자가 처리한다.
 
 ## 4. Notice (잠깐 보이는 알림)
 
@@ -68,6 +74,12 @@ CONNECT ──WELCOME──▶ LOBBY ──첫 BATTLE_STATE──▶ BATTLE ─�
 
 - 대상은 닉네임 또는 `@MONSTER`이다. 첫 `BATTLE_STATE`에서는 비교할 이전 상태가 없어 변화가 없다.
 - 계산은 순수 함수로, 같은 두 상태면 언제나 같은 목록이다.
+
+- API: 상태 갱신 전후에 `StateChange.Snapshot.capture(BattleView)`로 값을 보관하고,
+  `StateChange.between(previous, current, nickname)`으로 불변 변화 목록을 얻는다.
+  전투 상태를 받기 전의 스냅샷은 `null`이다.
+- 순서는 몬스터, 현재 플레이어 순서, `MY_TURN`이다. 각 대상은 HP 변화 다음 보호막 증가 순서다.
+  플레이어는 닉네임으로 비교한다. 1인 전투에서 내 차례가 유지돼도 라운드가 바뀌면 `MY_TURN`이다.
 
 ## 6. ImageCatalog (그림 찾기)
 
