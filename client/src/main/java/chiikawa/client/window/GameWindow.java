@@ -48,11 +48,10 @@ public final class GameWindow extends Application {
         session.onChange(this::refresh);
         ImageCatalog images = new ImageCatalog();
 
-        // 전투(T021)와 결과(T029) 판은 해당 할 일에서 바꾼다.
+        // 결과 판은 ts의 T031에서 바꾼다.
         screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
         screens.put(ScreenState.LOBBY, new LobbyPane(session, images));
-        screens.put(ScreenState.BATTLE, placeholder("전투",
-                () -> "라운드 " + session.battle().round() + " · 차례: " + session.battle().turn()));
+        screens.put(ScreenState.BATTLE, new BattlePane(session, images));
         screens.put(ScreenState.RESULT, placeholder("결과",
                 () -> session.battle().result().equals("VICTORY") ? "승리!" : "패배…"));
 

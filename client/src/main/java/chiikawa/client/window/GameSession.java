@@ -1,6 +1,7 @@
 package chiikawa.client.window;
 
 import chiikawa.client.BattleView;
+import chiikawa.client.BattleLogText;
 import chiikawa.client.RoomView;
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.Message;
@@ -8,6 +9,7 @@ import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
 import java.util.Objects;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -34,6 +36,8 @@ public final class GameSession {
     private boolean connectionOpen;
     /** HELLO를 보내고 답을 기다린다. 그동안 접속 버튼을 다시 누를 수 없다. */
     private boolean connecting;
+    private List<StateChange> changes = List.of();
+    private TargetSelection targetSelection;
     private Runnable listener = () -> {};
 
     public GameSession(Outbox outbox) {
@@ -49,6 +53,75 @@ public final class GameSession {
     public BattleView battle() { return battle; }
     public Optional<Notice> notice() { return Optional.ofNullable(notice); }
     public boolean connecting() { return connecting; }
+
+    public boolean canAct() {
+        return screen == ScreenState.BATTLE && battle.isMyTurn()
+                && battle.players().stream().anyMatch(player -> player.nickname().equals(battle.nickname())
+                        && "ALIVE".equals(player.state()));
+    }
+
+    /** Animation events are consumed once; unrelated refreshes must not replay them. */
+    public List<StateChange> takeChanges() {
+        var pending = changes;
+        changes = List.of();
+        return pending;
+    }
+
+    public List<String> battleLogLines() {
+        String monsterName = battle.monster() == null ? null : battle.monster().name();
+        return battle.logs().stream().map(log -> BattleLogText.format(log, monsterName)).toList();
+    }
+
+    public Optional<TargetSelection> targetSelection() { return Optional.ofNullable(targetSelection); }
+
+    public void endTurn() {
+        if (!canAct()) {
+            unavailable();
+            return;
+        }
+        targetSelection = null;
+        request(Message.endTurn());
+    }
+
+    public void playCard(String cardId) {
+        clearExpiringNotice();
+        targetSelection = null;
+        var card = battle.hand().stream().filter(entry -> entry.id().equals(cardId)).findFirst();
+        if (!canAct() || card.isEmpty()) {
+            unavailable();
+            return;
+        }
+        var choice = CardChoice.from(card.get(), battle);
+        if (choice.needsTarget()) {
+            targetSelection = TargetSelection.start(cardId, battle).orElse(null);
+            changed();
+        } else {
+            request(Message.play(cardId));
+        }
+    }
+
+    public void chooseTarget(String nickname) {
+        if (targetSelection == null) return;
+        targetSelection = targetSelection.refresh(battle, screen).orElse(null);
+        if (targetSelection == null || !targetSelection.candidates().contains(nickname)) {
+            changed();
+            return;
+        }
+        String cardId = targetSelection.cardId();
+        targetSelection = null;
+        request(Message.play(cardId, nickname));
+    }
+
+    public void cancelTarget() {
+        clearExpiringNotice();
+        targetSelection = null;
+        changed();
+    }
+
+    private void unavailable() {
+        notice = new Notice("지금은 카드와 턴 종료를 사용할 수 없습니다", Notice.Kind.INFO);
+        changed();
+    }
 
     /** 방 목록에서 내 줄. 입장 전이면 빈 값. */
     public Optional<PlayerEntry> me() {
@@ -120,6 +193,7 @@ public final class GameSession {
 
     /** 서버에서 받은 메시지 하나를 적용한다. */
     public void accept(Message message) {
+        var previous = message.type() == MessageType.BATTLE_STATE ? StateChange.Snapshot.capture(battle) : null;
         try {
             room.accept(message);
             battle.accept(message);
@@ -137,6 +211,7 @@ public final class GameSession {
             }
             // GAME_START 바로 뒤에 BATTLE_STATE가 오므로 첫 상태를 받을 때 전투 화면으로 간다.
             case BATTLE_STATE -> {
+                changes = StateChange.between(previous, StateChange.Snapshot.capture(battle), battle.nickname());
                 if (screen == ScreenState.LOBBY) {
                     screen = ScreenState.BATTLE;
                 }
@@ -149,6 +224,9 @@ public final class GameSession {
                 }
             }
             default -> { /* 나머지는 RoomView·BattleView 값으로만 화면에 보인다. */ }
+        }
+        if (targetSelection != null) {
+            targetSelection = targetSelection.refresh(battle, screen).orElse(null);
         }
         changed();
     }
@@ -200,6 +278,8 @@ public final class GameSession {
         // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).
         room = new RoomView();
         battle = new BattleView();
+        changes = List.of();
+        targetSelection = null;
         screen = ScreenState.CONNECT;
         notice = reason;
         connecting = false;
