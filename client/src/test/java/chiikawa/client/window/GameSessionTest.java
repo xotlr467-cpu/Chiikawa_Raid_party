@@ -318,4 +318,84 @@ class GameSessionTest {
 
         assertTrue(session.notice().isEmpty());
     }
+
+    // US4 결과·나가기 (T029)
+
+    private void playUntilEnd(String result) {
+        session.connect("localhost", "5000", "태식");
+        enterLobby().forEach(session::accept);
+        session.accept(battleState("태식"));
+        session.accept(Message.battleLog("@MONSTER", "CLAW",
+                List.of(new chiikawa.common.protocol.BattleEntries.EffectEntry("태식", "DAMAGE", 8))));
+        session.accept(Message.battleState(3, "태식", 0, "ONGOING",
+                new MonsterEntry("큰괴물", 12, 45, 0, 0, MonsterAction.SWEEP),
+                List.of(new BattlePlayerEntry("태식", Character.USAGI, 0, 30, 0, 0, 0, 0, 0, 0, "DOWN"))));
+        session.accept(Message.battleEnd(result));
+    }
+
+    @Test
+    void resultKeepsLastStateAndLogs() {
+        playUntilEnd("DEFEAT");
+
+        assertEquals(ScreenState.RESULT, session.screen());
+        assertEquals("DEFEAT", session.battle().result());
+        assertEquals(3, session.battle().round());
+        assertEquals(12, session.battle().monster().hp());
+        assertEquals("DOWN", session.battle().players().get(0).state());
+        assertEquals(1, session.battle().logs().size());
+        assertFalse(session.battle().isMyTurn());
+    }
+
+    @Test
+    void leavingResultClearsBattleAndReconnectSendsNewHello() {
+        playUntilEnd("VICTORY");
+        session.leave();
+
+        assertEquals(Message.leave(), outbox.sent.get(outbox.sent.size() - 1));
+        assertEquals(1, outbox.closed);
+        assertEquals(ScreenState.CONNECT, session.screen());
+        assertTrue(session.battle().players().isEmpty());
+        assertTrue(session.battle().logs().isEmpty());
+        assertEquals("ONGOING", session.battle().result());
+        assertTrue(session.room().players().isEmpty());
+
+        session.connect("localhost", "5000", "태식");
+        assertEquals(2, outbox.connected.size());
+        assertEquals(Message.hello("태식"), outbox.sent.get(outbox.sent.size() - 1));
+
+        // 새 방에서 다시 전투까지 간다 (SC-009).
+        enterLobby().forEach(session::accept);
+        session.accept(battleState("태식"));
+        assertEquals(ScreenState.BATTLE, session.screen());
+        assertTrue(session.battle().logs().isEmpty());
+    }
+
+    @Test
+    void disconnectDuringBattleReturnsToConnectAndNoticeStays() {
+        session.connect("localhost", "5000", "태식");
+        enterLobby().forEach(session::accept);
+        session.accept(battleState("태식"));
+        session.disconnected();
+
+        assertEquals(ScreenState.CONNECT, session.screen());
+        Notice notice = session.notice().orElseThrow();
+        assertEquals(Notice.Kind.DISCONNECTED, notice.kind());
+        assertFalse(notice.expires());
+        assertFalse(session.connecting());
+
+        // 끊긴 뒤에는 새로 연결한다.
+        session.connect("localhost", "5000", "태식");
+        assertEquals(2, outbox.connected.size());
+    }
+
+    @Test
+    void reconnectClearsDisconnectNotice() {
+        session.connect("localhost", "5000", "태식");
+        enterLobby().forEach(session::accept);
+        session.disconnected();
+        session.connect("localhost", "5000", "태식");
+        session.accept(Message.welcome("태식"));
+
+        assertTrue(session.notice().isEmpty());
+    }
 }

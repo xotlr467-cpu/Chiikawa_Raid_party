@@ -136,7 +136,8 @@ public final class GameSession {
         if (connecting || screen != ScreenState.CONNECT) {
             return;
         }
-        clearExpiringNotice();
+        // 끊김 알림도 다시 접속하면 지운다. 새 결과(거절·실패)는 새 알림으로 온다.
+        notice = null;
         int port;
         try {
             port = Integer.parseInt(portText.trim());

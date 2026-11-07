@@ -3,16 +3,13 @@ package chiikawa.client.window;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Supplier;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -48,12 +45,10 @@ public final class GameWindow extends Application {
         session.onChange(this::refresh);
         ImageCatalog images = new ImageCatalog();
 
-        // 결과 판은 ts의 T031에서 바꾼다.
         screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
         screens.put(ScreenState.LOBBY, new LobbyPane(session, images));
         screens.put(ScreenState.BATTLE, new BattlePane(session, images));
-        screens.put(ScreenState.RESULT, placeholder("결과",
-                () -> session.battle().result().equals("VICTORY") ? "승리!" : "패배…"));
+        screens.put(ScreenState.RESULT, new ResultPane(session, images));
 
         noticeBar.getStyleClass().add("notice");
         noticeBar.setMaxWidth(Double.MAX_VALUE);
@@ -114,17 +109,5 @@ public final class GameWindow extends Application {
             noticeTimer.setOnFinished(event -> session.clearNotice(notice));
             noticeTimer.playFromStart();
         }
-    }
-
-    private static Screen placeholder(String title, Supplier<String> detail) {
-        Label heading = new Label(title);
-        heading.getStyleClass().add("screen-title");
-        Label body = new Label();
-        VBox box = new VBox(16, heading, body);
-        box.setAlignment(Pos.CENTER);
-        return new Screen() {
-            @Override public Node node() { return box; }
-            @Override public void refresh() { body.setText(detail.get()); }
-        };
     }
 }
