@@ -84,6 +84,10 @@ CONNECT ──WELCOME──▶ LOBBY ──첫 BATTLE_STATE──▶ BATTLE ─�
 
 `BATTLE_LOG` 하나를 한국어 한 줄로 바꾼다. 콘솔과 창이 함께 쓴다.
 
+- API: `BattleLogText.format(Message log, String monsterName)`. 몬스터 정보를 받기 전에는
+  `monsterName`에 `null`을 넘기면 "몬스터"로 표시한다. 메시지나 게임 상태는 변경하지 않는다.
+
 - 예: `태식: 연타 → 큰괴물 피해 3, 3`, `큰괴물: 할퀴기 → 지용 보호막 흡수 6, 지용 피해 2`, `지용: 시간 초과`
 - 행동 이름은 `CardKind`·`MonsterAction`의 이름, `DOWN` "쓰러짐", `LEFT` "연결 끊김(쓰러짐)", `TIMEOUT` "시간 초과".
-- 효과가 없으면 `→` 뒤를 비운다(예: HP가 가득 찬 대상의 회복).
+- 효과 목록이 비면 기존 콘솔처럼 효과 접미부를 생략해 빈 `→`를 남기지 않는다.
+  서버가 `HEAL:0`처럼 실제 변화량 0을 보냈다면 `회복 0`으로 그대로 표시한다.

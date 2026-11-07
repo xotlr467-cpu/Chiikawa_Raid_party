@@ -209,4 +209,13 @@ class ConsoleBattleTest {
             }
         }
     }
+
+    @Test void timeoutUsesTheSameKoreanSentenceAsWindowLogs() throws Exception {
+        try (Console console = new Console()) {
+            console.startBattle();
+            console.sent.println("BATTLE_LOG actor=jy|action=TIMEOUT|effects=");
+            assertEquals("jy: 시간 초과", console.await("시간 초과"));
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
 }
