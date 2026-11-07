@@ -8,6 +8,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
@@ -25,18 +26,17 @@ final class ConnectionOutbox implements Outbox {
     private final AtomicReference<ServerConnection> active = new AtomicReference<>();
     private final Consumer<Message> onMessage;
     private final Runnable onDisconnect;
+    private final BiConsumer<String, Integer> onConnectFailed;
 
-    /** 두 알림 모두 화면 스레드에서 불린다. */
-    ConnectionOutbox(Consumer<Message> onMessage, Runnable onDisconnect) {
+    /** 세 알림 모두 화면 스레드에서 불린다. */
+    ConnectionOutbox(Consumer<Message> onMessage, Runnable onDisconnect, BiConsumer<String, Integer> onConnectFailed) {
         this.onMessage = Objects.requireNonNull(onMessage);
         this.onDisconnect = Objects.requireNonNull(onDisconnect);
+        this.onConnectFailed = Objects.requireNonNull(onConnectFailed);
     }
 
-    /**
-     * 새로 연결하고 첫 메시지(HELLO)를 보낸다. 지금 연결이 있으면 먼저 닫는다.
-     * 연결하지 못하면 onFailure를 화면 스레드에서 부른다.
-     */
-    void connect(String host, int port, Message first, Consumer<IOException> onFailure) {
+    @Override
+    public void connect(String host, int port, Message first) {
         ServerConnection previous = active.getAndSet(null);
         sender.execute(() -> {
             if (previous != null) {
@@ -61,14 +61,10 @@ final class ConnectionOutbox implements Outbox {
                 // 연결 뒤 첫 보내기가 실패하면 끊김 알림이 따로 오므로 연결 실패만 알린다.
                 if (active.get() != connection) {
                     connection.close();
-                    Platform.runLater(() -> onFailure.accept(exception));
+                    Platform.runLater(() -> onConnectFailed.accept(host, port));
                 }
             }
         });
-    }
-
-    boolean isConnected() {
-        return active.get() != null;
     }
 
     @Override

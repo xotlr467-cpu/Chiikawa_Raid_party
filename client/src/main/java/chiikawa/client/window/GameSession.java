@@ -2,10 +2,14 @@ package chiikawa.client.window;
 
 import chiikawa.client.BattleView;
 import chiikawa.client.RoomView;
+import chiikawa.common.model.Character;
 import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.MessageType;
+import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 창 하나의 화면 상태. 받은 메시지로 어느 화면을 보일지와 알림을 정하고, 서버 상태는 RoomView·BattleView에 맡긴다.
@@ -14,12 +18,22 @@ import java.util.Optional;
 public final class GameSession {
     static final String DISCONNECTED_TEXT = "서버와 연결이 끊어졌습니다";
     static final String BAD_MESSAGE_TEXT = "서버에서 읽을 수 없는 메시지를 받아 연결을 끊었습니다";
+    static final String UNREADY_FIRST_TEXT = "먼저 준비를 취소하세요";
+    static final String BAD_PORT_TEXT = "포트는 1~65535 사이의 숫자로 입력하세요";
+
+    /** 이 거절을 받으면 서버가 더는 받아 주지 않으므로 연결을 닫는다. 닉네임 거절은 연결을 두고 다시 시도한다. */
+    private static final Set<String> CLOSING_HELLO_REJECTS = Set.of(
+            RejectCode.ROOM_FULL.name(), RejectCode.GAME_IN_PROGRESS.name(), RejectCode.VERSION_MISMATCH.name());
 
     private final Outbox outbox;
     private RoomView room = new RoomView();
     private BattleView battle = new BattleView();
     private ScreenState screen = ScreenState.CONNECT;
     private Notice notice;
+    /** 연결을 열었거나 여는 중이다. 닉네임 거절 뒤에는 이 연결로 HELLO만 다시 보낸다. */
+    private boolean connectionOpen;
+    /** HELLO를 보내고 답을 기다린다. 그동안 접속 버튼을 다시 누를 수 없다. */
+    private boolean connecting;
     private Runnable listener = () -> {};
 
     public GameSession(Outbox outbox) {
@@ -34,6 +48,75 @@ public final class GameSession {
     public RoomView room() { return room; }
     public BattleView battle() { return battle; }
     public Optional<Notice> notice() { return Optional.ofNullable(notice); }
+    public boolean connecting() { return connecting; }
+
+    /** 방 목록에서 내 줄. 입장 전이면 빈 값. */
+    public Optional<PlayerEntry> me() {
+        String nickname = room.nickname();
+        return room.players().stream().filter(entry -> entry.nickname().equals(nickname)).findFirst();
+    }
+
+    // 접속·로비 조작 (contracts/screens.md 1·2번)
+
+    /** 접속 버튼. 앞뒤 공백은 뺀다. 닉네임 규칙은 서버가 판단한다. */
+    public void connect(String host, String portText, String nickname) {
+        if (connecting || screen != ScreenState.CONNECT) {
+            return;
+        }
+        clearExpiringNotice();
+        int port;
+        try {
+            port = Integer.parseInt(portText.trim());
+        } catch (NumberFormatException exception) {
+            port = -1;
+        }
+        if (port < 1 || port > 65535) {
+            notice = new Notice(BAD_PORT_TEXT, Notice.Kind.INFO);
+            changed();
+            return;
+        }
+        Message hello = Message.hello(nickname.trim());
+        connecting = true;
+        if (connectionOpen) {
+            outbox.send(hello);
+        } else {
+            connectionOpen = true;
+            outbox.connect(host.trim(), port, hello);
+        }
+        changed();
+    }
+
+    public void select(Character character) {
+        clearExpiringNotice();
+        outbox.send(Message.select(character));
+        if (me().map(PlayerEntry::ready).orElse(false)) {
+            // 서버가 거절하지만, 무엇을 하면 되는지 먼저 알려 준다(FR-005).
+            notice = new Notice(UNREADY_FIRST_TEXT, Notice.Kind.INFO);
+        }
+        changed();
+    }
+
+    public void ready() {
+        request(Message.ready());
+    }
+
+    public void unready() {
+        request(Message.unready());
+    }
+
+    /** 나가기. LEAVE를 보내고 연결을 닫은 뒤 접속 화면으로 간다. */
+    public void leave() {
+        outbox.send(Message.leave());
+        outbox.close();
+        returnToConnect(null);
+        changed();
+    }
+
+    private void request(Message message) {
+        clearExpiringNotice();
+        outbox.send(message);
+        changed();
+    }
 
     /** 서버에서 받은 메시지 하나를 적용한다. */
     public void accept(Message message) {
@@ -48,7 +131,10 @@ public final class GameSession {
             return;
         }
         switch (message.type()) {
-            case WELCOME -> screen = ScreenState.LOBBY;
+            case WELCOME -> {
+                connecting = false;
+                screen = ScreenState.LOBBY;
+            }
             // GAME_START 바로 뒤에 BATTLE_STATE가 오므로 첫 상태를 받을 때 전투 화면으로 간다.
             case BATTLE_STATE -> {
                 if (screen == ScreenState.LOBBY) {
@@ -56,7 +142,12 @@ public final class GameSession {
                 }
             }
             case BATTLE_END -> screen = ScreenState.RESULT;
-            case REJECT -> notice = new Notice(rejectText(message), Notice.Kind.REJECT);
+            case REJECT -> {
+                notice = new Notice(rejectText(message), Notice.Kind.REJECT);
+                if (message.field(Message.REQUEST).orElse("").equals(MessageType.HELLO.name())) {
+                    helloRejected(message.field(Message.CODE).orElse(""));
+                }
+            }
             default -> { /* 나머지는 RoomView·BattleView 값으로만 화면에 보인다. */ }
         }
         changed();
@@ -65,7 +156,10 @@ public final class GameSession {
     /** 서버 쪽에서 연결이 끊겼다. */
     public void disconnected() {
         if (screen == ScreenState.CONNECT && notice != null && notice.kind() == Notice.Kind.REJECT) {
-            // 입장을 거절한 서버가 연결을 끊은 경우. 거절 이유를 그대로 둔다.
+            // 입장을 거절한 서버가 연결을 끊은 경우. 거절 이유는 두고 다시 접속할 수 있게만 한다.
+            connecting = false;
+            connectionOpen = false;
+            changed();
             return;
         }
         returnToConnect(new Notice(DISCONNECTED_TEXT, Notice.Kind.DISCONNECTED));
@@ -74,6 +168,8 @@ public final class GameSession {
 
     /** 서버에 연결하지 못했다. 접속 화면에 머물고 주소·포트를 알린다. */
     public void connectFailed(String host, int port) {
+        connecting = false;
+        connectionOpen = false;
         notice = new Notice("서버에 연결할 수 없습니다 (" + host + ":" + port + ")", Notice.Kind.REJECT);
         changed();
     }
@@ -86,12 +182,28 @@ public final class GameSession {
         }
     }
 
+    private void helloRejected(String code) {
+        connecting = false;
+        if (CLOSING_HELLO_REJECTS.contains(code)) {
+            outbox.close();
+            connectionOpen = false;
+        }
+    }
+
+    private void clearExpiringNotice() {
+        if (notice != null && notice.expires()) {
+            notice = null;
+        }
+    }
+
     private void returnToConnect(Notice reason) {
         // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).
         room = new RoomView();
         battle = new BattleView();
         screen = ScreenState.CONNECT;
         notice = reason;
+        connecting = false;
+        connectionOpen = false;
     }
 
     private static String rejectText(Message message) {
