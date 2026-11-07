@@ -1,9 +1,16 @@
 plugins {
     id 'application'
+    // 그래픽 화면(003)용. 통신은 그대로 직접 만든 소켓을 쓴다 (research 1번).
+    id 'org.openjfx.javafxplugin' version '0.1.0'
 }
 
 dependencies {
     implementation project(':common')
+}
+
+javafx {
+    version = '21.0.5'
+    modules = ['javafx.controls']
 }
 
 application {
@@ -16,4 +23,24 @@ run {
     standardInput = System.in
     // Gradle은 프로그램 출력을 UTF-8로 받아 넘긴다. 터미널 글자를 따르려면 run-*.bat로 실행한다.
     jvmArgs '-Dstdout.encoding=UTF-8'
+}
+
+// 설치본에 창 실행 파일(bin/game.bat)을 하나 더 만든다. 콘솔 실행 파일(bin/client.bat)은 그대로다.
+// 시작 클래스는 Application을 상속하지 않는 GameWindowMain이다 (research 2번).
+def gameStartScripts = tasks.register('gameStartScripts', CreateStartScripts) {
+    mainClass = 'chiikawa.client.window.GameWindowMain'
+    applicationName = 'game'
+    outputDir = layout.buildDirectory.dir('game-scripts').get().asFile
+    classpath = tasks.named('startScripts').get().classpath
+    defaultJvmOpts = ['-Dfile.encoding=UTF-8']
+}
+
+distributions {
+    main {
+        contents {
+            from(gameStartScripts) {
+                into 'bin'
+            }
+        }
+    }
 }

@@ -88,6 +88,8 @@ client/
 │       ├── Notice.java                  # 판단
 │       ├── StateChange.java             # 판단: 두 상태의 차이
 │       ├── GameSession.java             # 판단: 메시지 → 화면 상태, 조작 → 메시지
+│       ├── Outbox.java                  # 판단: 보내기 길 (시험에서는 가짜)
+│       ├── ConnectionOutbox.java        # 보내기 스레드와 Platform.runLater 다리
 │       ├── ImagePaths.java              # 판단: 키 → 그림 경로
 │       ├── GameWindowMain.java          # 시작 클래스 (research 2번)
 │       ├── GameWindow.java              # JavaFX Application, 화면 전환

@@ -1,0 +1,47 @@
+/* 그래픽 화면 전체의 글꼴과 색. 글꼴은 여기서 한 번만 정한다 (research 4번). */
+.root {
+    -fx-font-family: "Malgun Gothic";
+    -fx-font-size: 15px;
+    -fx-background-color: #fff8f0;
+}
+
+.screen-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5a3e2b;
+}
+
+/* 위쪽 알림 한 줄 (data-model 4번) */
+.notice {
+    -fx-padding: 8 16;
+    -fx-font-size: 15px;
+}
+.notice-reject {
+    -fx-background-color: #ffe1e1;
+    -fx-text-fill: #9b1c1c;
+}
+.notice-info {
+    -fx-background-color: #e3eeff;
+    -fx-text-fill: #1d3f7a;
+}
+.notice-disconnected {
+    -fx-background-color: #fff1c2;
+    -fx-text-fill: #6b4a00;
+}
+
+/* 그림이 없을 때 대신 보이는 이름 칸 (FR-025) */
+.image-fallback {
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-color: #c9b8a6;
+    -fx-padding: 6;
+}
+.image-fallback .label {
+    -fx-font-weight: bold;
+    -fx-text-alignment: center;
+}
+.image-fallback-chiikawa { -fx-background-color: #ffe4ec; }
+.image-fallback-hachiware { -fx-background-color: #dfeeff; }
+.image-fallback-usagi { -fx-background-color: #fff3c4; }
+.image-fallback-monster { -fx-background-color: #e5dcef; }
+.image-fallback-card { -fx-background-color: #ffffff; }
