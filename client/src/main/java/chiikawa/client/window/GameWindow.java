@@ -1,22 +1,16 @@
 package chiikawa.client.window;
 
-import chiikawa.common.protocol.Message;
-import chiikawa.common.protocol.Protocol;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -48,14 +42,15 @@ public final class GameWindow extends Application {
 
     @Override
     public void start(Stage stage) {
-        outbox = new ConnectionOutbox(message -> session.accept(message), () -> session.disconnected());
+        outbox = new ConnectionOutbox(message -> session.accept(message), () -> session.disconnected(),
+                (host, port) -> session.connectFailed(host, port));
         session = new GameSession(outbox);
         session.onChange(this::refresh);
+        ImageCatalog images = new ImageCatalog();
 
-        // 화면별 판은 해당 할 일에서 바꾼다: 접속 T015, 로비 T016, 전투 T021, 결과 T029.
-        screens.put(ScreenState.CONNECT, new TemporaryConnectScreen());
-        screens.put(ScreenState.LOBBY, placeholder("로비",
-                () -> "닉네임: " + session.room().nickname() + " · 참가자 " + session.room().players().size() + "명"));
+        // 전투(T021)와 결과(T029) 판은 해당 할 일에서 바꾼다.
+        screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
+        screens.put(ScreenState.LOBBY, new LobbyPane(session, images));
         screens.put(ScreenState.BATTLE, placeholder("전투",
                 () -> "라운드 " + session.battle().round() + " · 차례: " + session.battle().turn()));
         screens.put(ScreenState.RESULT, placeholder("결과",
@@ -132,41 +127,5 @@ public final class GameWindow extends Application {
             @Override public Node node() { return box; }
             @Override public void refresh() { body.setText(detail.get()); }
         };
-    }
-
-    /** 바탕 확인용 임시 접속 판. T015의 ConnectPane으로 바뀐다. */
-    private final class TemporaryConnectScreen implements Screen {
-        private final TextField host = new TextField("localhost");
-        private final TextField port = new TextField(String.valueOf(Protocol.DEFAULT_PORT));
-        private final TextField nickname = new TextField();
-        private final Button connect = new Button("접속");
-        private final VBox box;
-
-        TemporaryConnectScreen() {
-            Label heading = new Label("먼작귀 토벌대");
-            heading.getStyleClass().add("screen-title");
-            nickname.setPromptText("닉네임 (1~12자)");
-            HBox fields = new HBox(8, host, port, nickname, connect);
-            fields.setAlignment(Pos.CENTER);
-            box = new VBox(24, heading, fields);
-            box.setAlignment(Pos.CENTER);
-            box.setPadding(new Insets(24));
-            connect.setOnAction(event -> {
-                int portNumber;
-                try {
-                    portNumber = Integer.parseInt(port.getText().trim());
-                } catch (NumberFormatException exception) {
-                    return;
-                }
-                String address = host.getText().trim();
-                connect.setDisable(true);
-                outbox.connect(address, portNumber, Message.hello(nickname.getText().trim()),
-                        failure -> session.connectFailed(address, portNumber));
-            });
-        }
-
-        @Override public Node node() { return box; }
-
-        @Override public void refresh() { connect.setDisable(false); }
     }
 }

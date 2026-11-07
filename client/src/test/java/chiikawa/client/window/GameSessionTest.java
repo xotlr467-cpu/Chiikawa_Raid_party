@@ -1,6 +1,7 @@
 package chiikawa.client.window;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,7 +23,14 @@ class GameSessionTest {
     /** 보낸 메시지와 닫힘을 기록만 하는 가짜 연결. */
     static final class FakeOutbox implements Outbox {
         final List<Message> sent = new ArrayList<>();
+        final List<String> connected = new ArrayList<>();
         int closed;
+
+        @Override
+        public void connect(String host, int port, Message first) {
+            connected.add(host + ":" + port);
+            sent.add(first);
+        }
 
         @Override
         public void send(Message message) { sent.add(message); }
@@ -170,5 +178,144 @@ class GameSessionTest {
 
         assertEquals(ScreenState.CONNECT, session.screen());
         assertEquals("방이 가득 찼습니다", session.notice().orElseThrow().text());
+    }
+
+    // US1 접속·로비 (T013)
+
+    @Test
+    void connectOpensConnectionAndSendsHello() {
+        session.connect(" localhost ", "5000", " 태식 ");
+
+        assertEquals(List.of("localhost:5000"), outbox.connected);
+        assertEquals(List.of(Message.hello("태식")), outbox.sent);
+        assertTrue(session.connecting());
+    }
+
+    @Test
+    void connectIgnoresSecondPressUntilAnswer() {
+        session.connect("localhost", "5000", "태식");
+        session.connect("localhost", "5000", "태식");
+
+        assertEquals(1, outbox.connected.size());
+
+        session.accept(Message.welcome("태식"));
+        assertFalse(session.connecting());
+    }
+
+    @Test
+    void connectWithBadPortShowsInfoAndSendsNothing() {
+        session.connect("localhost", "abc", "태식");
+        session.connect("localhost", "70000", "태식");
+
+        assertTrue(outbox.connected.isEmpty());
+        assertEquals(Notice.Kind.INFO, session.notice().orElseThrow().kind());
+        assertFalse(session.connecting());
+    }
+
+    @Test
+    void connectFailureAllowsRetry() {
+        session.connect("localhost", "5000", "태식");
+        session.connectFailed("localhost", 5000);
+
+        assertFalse(session.connecting());
+        session.connect("localhost", "5000", "태식");
+        assertEquals(2, outbox.connected.size());
+    }
+
+    @Test
+    void nicknameRejectKeepsConnectionForRetry() {
+        for (RejectCode code : List.of(RejectCode.NICKNAME_INVALID, RejectCode.NICKNAME_TAKEN)) {
+            session.connect("localhost", "5000", "태식");
+            session.accept(Message.reject(MessageType.HELLO, code, code.defaultMessage()));
+
+            assertEquals(ScreenState.CONNECT, session.screen());
+            assertEquals(code.defaultMessage(), session.notice().orElseThrow().text());
+            assertFalse(session.connecting());
+        }
+        assertEquals(0, outbox.closed);
+    }
+
+    @Test
+    void nicknameRetryOnOpenConnectionSendsOnlyHello() {
+        session.connect("localhost", "5000", "태식");
+        session.accept(Message.reject(MessageType.HELLO, RejectCode.NICKNAME_TAKEN, "이미 사용 중인 닉네임입니다"));
+        session.connect("localhost", "5000", "태식2");
+
+        // 연결은 살아 있으므로 다시 연결하지 않고 HELLO만 보낸다.
+        assertEquals(1, outbox.connected.size());
+        assertEquals(Message.hello("태식2"), outbox.sent.get(outbox.sent.size() - 1));
+    }
+
+    @Test
+    void roomRejectClosesConnectionAndStaysOnConnect() {
+        for (RejectCode code : List.of(RejectCode.ROOM_FULL, RejectCode.GAME_IN_PROGRESS, RejectCode.VERSION_MISMATCH)) {
+            FakeOutbox fresh = new FakeOutbox();
+            GameSession other = new GameSession(fresh);
+            other.connect("localhost", "5000", "태식");
+            other.accept(Message.reject(MessageType.HELLO, code, code.defaultMessage()));
+
+            assertEquals(1, fresh.closed, code.name());
+            assertEquals(ScreenState.CONNECT, other.screen());
+            assertEquals(code.defaultMessage(), other.notice().orElseThrow().text());
+            assertFalse(other.connecting());
+
+            // 닫은 뒤에는 다시 연결한다.
+            other.connect("localhost", "5000", "태식");
+            assertEquals(2, fresh.connected.size(), code.name());
+        }
+    }
+
+    @Test
+    void lobbyActionsSendRequests() {
+        enterLobby().forEach(session::accept);
+        session.select(Character.HACHIWARE);
+        session.ready();
+        session.unready();
+
+        assertEquals(List.of(Message.select(Character.HACHIWARE), Message.ready(), Message.unready()),
+                outbox.sent.subList(outbox.sent.size() - 3, outbox.sent.size()));
+    }
+
+    @Test
+    void leaveSendsLeaveClosesAndReturnsToConnect() {
+        enterLobby().forEach(session::accept);
+        session.leave();
+
+        assertEquals(Message.leave(), outbox.sent.get(outbox.sent.size() - 1));
+        assertEquals(1, outbox.closed);
+        assertEquals(ScreenState.CONNECT, session.screen());
+        assertTrue(session.notice().isEmpty());
+        assertEquals(null, session.room().nickname());
+    }
+
+    @Test
+    void selectingWhileReadyStillSendsAndShowsHint() {
+        session.accept(Message.welcome("태식"));
+        session.accept(Message.roomState("WAITING", List.of(new PlayerEntry("태식", Character.USAGI, true))));
+        session.select(Character.CHIIKAWA);
+
+        assertEquals(Message.select(Character.CHIIKAWA), outbox.sent.get(outbox.sent.size() - 1));
+        Notice notice = session.notice().orElseThrow();
+        assertEquals(Notice.Kind.INFO, notice.kind());
+        assertEquals("먼저 준비를 취소하세요", notice.text());
+    }
+
+    @Test
+    void myEntryFollowsRoomState() {
+        enterLobby().forEach(session::accept);
+        assertEquals(new PlayerEntry("태식", null, false), session.me().orElseThrow());
+
+        session.accept(Message.roomState("WAITING", List.of(new PlayerEntry("지용", Character.USAGI, false),
+                new PlayerEntry("태식", Character.CHIIKAWA, true))));
+        assertEquals(new PlayerEntry("태식", Character.CHIIKAWA, true), session.me().orElseThrow());
+    }
+
+    @Test
+    void nextActionClearsOldRejectNotice() {
+        enterLobby().forEach(session::accept);
+        session.accept(Message.reject(MessageType.SELECT, RejectCode.CHARACTER_TAKEN, "이미 선택된 캐릭터입니다"));
+        session.ready();
+
+        assertTrue(session.notice().isEmpty());
     }
 }

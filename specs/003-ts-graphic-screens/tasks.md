@@ -75,13 +75,13 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 
 ### 시험 먼저
 
-- [ ] T013 [US1] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 로비 시험을 추가한다: 접속 요청이 `HELLO version=1|nickname=<닉네임>`을 보내는지, `NICKNAME_INVALID`·`NICKNAME_TAKEN` 거절은 `CONNECT`에 머물고 연결을 닫지 않는지, `ROOM_FULL`·`GAME_IN_PROGRESS`·`VERSION_MISMATCH`는 `CONNECT`에 머물고 연결을 닫는지, 캐릭터 고르기·준비·준비 취소·나가기가 `SELECT character=<키>`·`READY`·`UNREADY`·`LEAVE`를 보내는지, 나가기 뒤 `CONNECT`인지, 준비 상태에서 캐릭터를 고르면 요청은 보내고 "먼저 준비를 취소하세요" `INFO` 알림이 생기는지(FR-005) [@ts]
+- [x] T013 [US1] `client/src/test/java/chiikawa/client/window/GameSessionTest.java`에 로비 시험을 추가한다: 접속 요청이 `HELLO version=1|nickname=<닉네임>`을 보내는지, `NICKNAME_INVALID`·`NICKNAME_TAKEN` 거절은 `CONNECT`에 머물고 연결을 닫지 않는지, `ROOM_FULL`·`GAME_IN_PROGRESS`·`VERSION_MISMATCH`는 `CONNECT`에 머물고 연결을 닫는지, 캐릭터 고르기·준비·준비 취소·나가기가 `SELECT character=<키>`·`READY`·`UNREADY`·`LEAVE`를 보내는지, 나가기 뒤 `CONNECT`인지, 준비 상태에서 캐릭터를 고르면 요청은 보내고 "먼저 준비를 취소하세요" `INFO` 알림이 생기는지(FR-005) [@ts]
 
 ### 구현
 
-- [ ] T014 [US1] `GameSession.java`에 로비 조작(`connect`, `select`, `ready`, `unready`, `leave`)을 넣는다 (T013 통과) [@ts]
-- [ ] T015 [P] [US1] `client/src/main/java/chiikawa/client/window/ConnectPane.java`를 만든다: contracts/screens.md 1번 — 주소(기본 `localhost`), 포트(기본 `5000`), 닉네임(1~12자), 접속 버튼(응답이 오거나 실패할 때까지 한 번만 누를 수 있음), 연결 실패 문구 "서버에 연결할 수 없습니다"와 주소·포트. 연결(`ServerConnection.connect`)은 보내기 스레드에서 한다 [@ts]
-- [ ] T016 [P] [US1] `client/src/main/java/chiikawa/client/window/LobbyPane.java`를 만든다: contracts/screens.md 2번 — 참가자 목록(순서, 닉네임, 캐릭터, 준비), 캐릭터 카드 3장(그림, 이름, 역할, 고른 사람 닉네임), 준비/준비 취소 버튼(내 상태에 따라 하나만), 나가기. 12자 닉네임 3명이 1280×720에서 잘리지 않게 한다(SC-006) [@ts]
+- [x] T014 [US1] `GameSession.java`에 로비 조작(`connect`, `select`, `ready`, `unready`, `leave`)을 넣는다 (T013 통과) [@ts]
+- [x] T015 [P] [US1] `client/src/main/java/chiikawa/client/window/ConnectPane.java`를 만든다: contracts/screens.md 1번 — 주소(기본 `localhost`), 포트(기본 `5000`), 닉네임(1~12자), 접속 버튼(응답이 오거나 실패할 때까지 한 번만 누를 수 있음), 연결 실패 문구 "서버에 연결할 수 없습니다"와 주소·포트. 연결(`ServerConnection.connect`)은 보내기 스레드에서 한다 [@ts]
+- [x] T016 [P] [US1] `client/src/main/java/chiikawa/client/window/LobbyPane.java`를 만든다: contracts/screens.md 2번 — 참가자 목록(순서, 닉네임, 캐릭터, 준비), 캐릭터 카드 3장(그림, 이름, 역할, 고른 사람 닉네임), 준비/준비 취소 버튼(내 상태에 따라 하나만), 나가기. 12자 닉네임 3명이 1280×720에서 잘리지 않게 한다(SC-006) [@ts]
 
 **Checkpoint**: quickstart 시나리오 B 1번과 시나리오 D 1·2번이 된다.
 
