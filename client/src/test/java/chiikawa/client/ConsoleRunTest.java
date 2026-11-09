@@ -101,4 +101,49 @@ class ConsoleRunTest {
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
+
+    static final String REWARD = "RUN_STATE phase=REWARD|floor=1|node=1-1|path=1-1|options=|votes=|waiting=ts,jy"
+            + "|timeLeftMs=30000|totalRounds=3";
+
+    @Test
+    void 보상_후보를_보이고_번호나_skip으로_고른다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println(REWARD);
+            assertEquals("보상을 고르는 중 (남은 시간 30초) · 아직: ts, jy", console.await("고르는 중"));
+            console.sent.println("CHOICES kind=REWARD|options=r1:KONG,r2:TEARY_PUNCH+,r3:CHEER");
+            console.await("보상 카드를 한 장 고르세요");
+            assertEquals("  1. 콩 (기력 1) - 피해 5", console.await("1. 콩"));
+            assertEquals("  2. 울먹 펀치+ (기력 1) - 피해 7, 자신 보호막 6", console.await("2. 울먹 펀치+"));
+            console.await("명령 안내: pick <1~3> / pick skip / leave");
+            console.type("pick 4");
+            console.await("1~3 중에서 고르거나 skip을 입력하세요");
+            console.type("pick");
+            console.await("사용법: pick <번호|skip>");
+            console.type("pick 2");
+            assertEquals("CHOOSE option=r2", console.received.readLine());
+            console.type("pick skip");
+            assertEquals("CHOOSE option=SKIP", console.received.readLine());
+            console.type("pick r3");
+            assertEquals("CHOOSE option=r3", console.received.readLine());
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 보상_기록과_남은_사람이_보인다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println(REWARD);
+            console.sent.println("RUN_LOG event=REVIVE|target=ts|value=6");
+            assertEquals("ts HP 6으로 다시 일어남", console.await("다시 일어남"));
+            console.sent.println("RUN_LOG event=GAIN|target=jy|value=CHEER_SONG");
+            assertEquals("jy 카드 얻음: 응원가", console.await("카드 얻음"));
+            console.sent.println(REWARD.replace("waiting=ts,jy", "waiting=ts"));
+            console.await("다른 사람을 기다리는 중: ts");
+            console.type("pick 1");
+            console.await("지금은 고를 것이 없습니다");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
 }

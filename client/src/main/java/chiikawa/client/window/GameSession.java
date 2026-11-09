@@ -24,8 +24,9 @@ public final class GameSession {
     static final String BAD_MESSAGE_TEXT = "서버에서 읽을 수 없는 메시지를 받아 연결을 끊었습니다";
     static final String UNREADY_FIRST_TEXT = "먼저 준비를 취소하세요";
     static final String BAD_PORT_TEXT = "포트는 1~65535 사이의 숫자로 입력하세요";
-    /** 004 US4(지도 화면) 전까지 창에서는 투표할 수 없다. 투표 시간이 끝나면 서버가 첫 칸으로 정한다. */
+    /** 004 US4(지도·선택 화면) 전까지 창에서는 투표·선택을 할 수 없다. 마감이 되면 서버가 정한다. */
     static final String MAP_PENDING_TEXT = "지도 화면은 준비 중입니다. 투표 시간이 끝나면 길이 자동으로 정해집니다";
+    static final String CHOICE_PENDING_TEXT = "보상 화면은 준비 중입니다. 시간이 끝나면 자동으로 건너뜁니다";
 
     /** 이 거절을 받으면 서버가 더는 받아 주지 않으므로 연결을 닫는다. 닉네임 거절은 연결을 두고 다시 시도한다. */
     private static final Set<String> CLOSING_HELLO_REJECTS = Set.of(
@@ -231,6 +232,8 @@ public final class GameSession {
                     screen = ScreenState.RESULT;
                 } else if (phase == RunPhase.VOTE) {
                     notice = new Notice(MAP_PENDING_TEXT, Notice.Kind.INFO);
+                } else if (phase == RunPhase.REWARD || phase == RunPhase.UPGRADE) {
+                    notice = new Notice(CHOICE_PENDING_TEXT, Notice.Kind.INFO);
                 }
             }
             case REJECT -> {

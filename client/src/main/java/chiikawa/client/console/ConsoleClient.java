@@ -12,6 +12,8 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
+import chiikawa.common.protocol.RunEntries.ChoiceKind;
+import chiikawa.common.protocol.RunEntries.ChoiceOption;
 import chiikawa.common.protocol.RunEntries.MapNode;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -163,6 +165,11 @@ public final class ConsoleClient {
                     output.flush();
                     return;
                 }
+                if (command[0].equalsIgnoreCase("pick")) {
+                    pick(command);
+                    output.flush();
+                    return;
+                }
                 if (command[0].equalsIgnoreCase("play")) {
                     if (command.length < 2 || command.length > 3) {
                         output.println("사용법: play <번호> [닉네임]");
@@ -189,8 +196,8 @@ public final class ConsoleClient {
                     case "map" -> printMap();
                     case "hand" -> printHand();
                     case "help" -> printBattleHelp();
-                    default -> output.println("게임 명령: map / vote <칸> / hand / play <번호> [닉네임] / end / status"
-                            + " / help / leave");
+                    default -> output.println("게임 명령: map / vote <칸> / pick <번호|skip> / hand"
+                            + " / play <번호> [닉네임] / end / status / help / leave");
                 }
                 output.flush();
                 return;
@@ -281,6 +288,7 @@ public final class ConsoleClient {
                         }
                         printVote();
                     }
+                    case REWARD, UPGRADE -> printWaiting();
                     case VICTORY -> {
                         output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
                         printRunSummary();
@@ -296,7 +304,10 @@ public final class ConsoleClient {
                 run.accept(message);
                 output.println(RunLogText.format(message));
             }
-            case CHOICES -> run.accept(message);
+            case CHOICES -> {
+                run.accept(message);
+                printChoices();
+            }
             case BATTLE_STATE -> {
                 boolean wasMyTurn = battle.isMyTurn();
                 int previousRound = battle.round();
@@ -380,7 +391,8 @@ public final class ConsoleClient {
     }
 
     private void printBattleHelp() {
-        output.println("명령: map (지도), vote <칸> (갈 칸 투표), hand (손패), play <번호> [닉네임] (카드 사용), "
+        output.println("명령: map (지도), vote <칸> (갈 칸 투표), pick <번호|skip> (보상·강화 고르기), "
+                + "hand (손패), play <번호> [닉네임] (카드 사용), "
                 + "end (턴 종료), status (지금 상태), help (도움말), leave (나가기)");
     }
 
@@ -421,6 +433,65 @@ public final class ConsoleClient {
             output.println("  " + option + " " + name + (voters.isEmpty() ? "" : " ← " + voters));
         }
         output.println("명령 안내: vote <칸> (예: vote " + run.options().getFirst() + ") / map / leave");
+    }
+
+    /** pick 1~3은 받은 후보의 순서, pick r2·c7처럼 번호를 바로 써도 된다. 고를 수 있는지는 서버가 정한다. */
+    private void pick(String[] command) throws IOException {
+        if (command.length != 2) {
+            output.println("사용법: pick <번호|skip> (예: pick 1)");
+            return;
+        }
+        String choice = command[1];
+        String option;
+        if (choice.equalsIgnoreCase("skip")) {
+            option = Message.SKIP;
+        } else if (choice.matches("[0-9]+")) {
+            int index = Integer.parseInt(choice);
+            if (index < 1 || index > run.choices().size()) {
+                output.println(run.choices().isEmpty() ? "지금은 고를 것이 없습니다"
+                        : "1~" + run.choices().size() + " 중에서 고르거나 skip을 입력하세요");
+                return;
+            }
+            option = run.choices().get(index - 1).id();
+        } else {
+            option = choice;
+        }
+        try {
+            connection.send(Message.choose(option));
+        } catch (MessageFormatException exception) {
+            output.println("메시지 형식이 올바르지 않습니다");
+        }
+    }
+
+    private void printChoices() {
+        boolean reward = run.choiceKind().orElse(ChoiceKind.REWARD) == ChoiceKind.REWARD;
+        if (run.choices().isEmpty()) {
+            output.println(reward ? "고를 보상이 없습니다. pick skip으로 넘어가세요"
+                    : "강화할 카드가 없습니다. pick skip으로 넘어가세요");
+            return;
+        }
+        output.println(reward ? "보상 카드를 한 장 고르세요 (덱에 더해집니다)" : "강화할 카드를 한 장 고르세요");
+        int order = 1;
+        for (ChoiceOption option : run.choices()) {
+            var card = reward ? option.card() : option.card().upgrade();
+            output.println("  " + order++ + ". " + (reward ? "" : option.id() + " " + option.card().displayName() + " → ")
+                    + card.displayName() + " (기력 " + card.cost() + ") - " + card.description());
+        }
+        output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave");
+    }
+
+    private void printWaiting() {
+        long timeLeftMs = run.timeLeftMs();
+        long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
+        String kind = run.phase().orElseThrow() == RunPhase.REWARD ? "보상을" : "강화할 카드를";
+        if (run.waiting().isEmpty()) {
+            return;
+        }
+        if (run.waiting().contains(view.nickname())) {
+            output.println(kind + " 고르는 중 (남은 시간 " + seconds + "초) · 아직: " + String.join(", ", run.waiting()));
+        } else {
+            output.println("다른 사람을 기다리는 중: " + String.join(", ", run.waiting()) + " (남은 시간 " + seconds + "초)");
+        }
     }
 
     private void printRunSummary() {

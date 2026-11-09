@@ -82,7 +82,7 @@ class RunFlowTest {
         assertTrue(types(out).contains(MessageType.BATTLE_END));
         // 1-1 → 2-1(휴식, 아직은 지나가기만) → 3-1 중간보스
         List<Message> moves = out.stream().map(Outgoing::message)
-                .filter(message -> message.type() == MessageType.RUN_LOG).toList();
+                .filter(message -> message.type() == MessageType.RUN_LOG && field(message, Message.EVENT).equals("MOVE")).toList();
         assertEquals(List.of("2-1", "3-1"), moves.stream().map(message -> field(message, Message.TARGET)).toList());
         assertEquals("GREEN_BIG", field(last(out, MessageType.BATTLE_STATE), Message.MONSTER_KIND));
         Message state = runState(out);
