@@ -146,4 +146,53 @@ class ConsoleRunTest {
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
+
+    @Test
+    void 휴식_결과와_강화_후보를_보이고_카드_번호로_고른다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println("RUN_LOG event=MOVE|target=2-1|value=REST");
+            console.sent.println("RUN_LOG event=HEAL|target=jy|value=9");
+            assertEquals("jy HP 9 회복", console.await("회복"));
+            console.sent.println(REWARD.replace("REWARD", "UPGRADE"));
+            assertEquals("강화할 카드를 고르는 중 (남은 시간 30초) · 아직: ts, jy", console.await("고르는 중"));
+            console.sent.println("CHOICES kind=UPGRADE|options=c3:KONG,c7:GUARD");
+            console.await("강화할 카드를 한 장 고르세요");
+            assertEquals("  1. c3 콩 → 콩+ (기력 1) - 피해 8", console.await("1. c3"));
+            assertEquals("  2. c7 막기 → 막기+ (기력 1) - 보호막 9", console.await("2. c7"));
+            console.type("pick 2");
+            assertEquals("CHOOSE option=c7", console.received.readLine());
+            console.type("pick c3");
+            assertEquals("CHOOSE option=c3", console.received.readLine());
+            console.sent.println("RUN_LOG event=UPGRADE|target=jy|value=GUARD+");
+            assertEquals("jy 카드 강화: 막기+", console.await("카드 강화"));
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 강화할_카드가_없으면_건너뛰기를_안내한다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println(REWARD.replace("REWARD", "UPGRADE"));
+            console.sent.println("CHOICES kind=UPGRADE|options=");
+            console.await("강화할 카드가 없습니다. pick skip으로 넘어가세요");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 손패의_강화_카드는_더하기와_강화_효과로_보인다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println("HAND cards=c3:KONG+,c5:GUARD");
+            console.sent.println("BATTLE_STATE round=1|turn=jy|timeLeftMs=60000|result=ONGOING"
+                    + "|monster=개미지옥:38:38:0:0:DRAG"
+                    + "|players=ts:USAGI:30:30:0:0:0:0:10:0:ALIVE,jy:CHIIKAWA:40:40:0:0:3:2:8:0:ALIVE"
+                    + "|monsterKind=ANTLION");
+            assertEquals("c3 콩+ (기력 1) - 피해 8", console.await("c3 콩+"));
+            assertEquals("c5 막기 (기력 1) - 보호막 6", console.await("c5 막기"));
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
 }

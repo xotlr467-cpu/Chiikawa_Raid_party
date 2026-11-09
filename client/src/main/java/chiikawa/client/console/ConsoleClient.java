@@ -506,8 +506,9 @@ public final class ConsoleClient {
             output.println("손패가 비어 있습니다");
         }
         for (var card : battle.hand()) {
-            output.println(card.id() + " " + card.kind().displayName() + " (기력 "
-                    + card.kind().cost() + ") - " + card.kind().description());
+            var ref = card.card(); // 강화된 카드는 "콩+"와 강화 효과로 보인다
+            output.println(card.id() + " " + ref.displayName() + " (기력 "
+                    + ref.cost() + ") - " + ref.description());
         }
     }
 

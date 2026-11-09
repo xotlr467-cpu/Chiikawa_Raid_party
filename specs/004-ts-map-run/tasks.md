@@ -146,18 +146,20 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 ### 시험 (먼저 쓰고 실패 확인)
 
-- [ ] T049 [P] [US3] `server/src/test/java/chiikawa/server/battle/EffectResolverTest.java`에 더한다: 강화된 카드가 강화 효과로 처리되는지(`KONG+` 피해 8, `COMBO+` 4 × 2, `URA+` 기력 +2·HP 2 잃음, `TEARY_PUNCH+` 피해 7·자신 보호막 6), `BATTLE_LOG`의 `action`이 `KONG+`인지 [@ts]
-- [ ] T050 [P] [US3] `server/src/test/java/chiikawa/server/run/RunRestUpgradeTest.java`: 휴식 — 연결된 사람만 `maxHp × 30%`(내림) 회복, 최대 HP를 넘지 않음, 사람마다 `RUN_LOG(HEAL, 실제 오른 값)`, 기다리지 않고 다음으로(다음 칸이 하나면 바로 처리). 강화 — `RUN_STATE(UPGRADE)` → 사람별 `CHOICES(kind=UPGRADE, 강화 안 된 내 카드 번호)`, `CHOOSE option=c7` → 그 카드 강화와 `RUN_LOG(UPGRADE, KONG+)`, 강화할 카드가 없으면 빈 선택지와 `SKIP`만 받음, 이미 강화된 카드·남의 카드 번호는 `OPTION_INVALID`, 30초 마감, 휴식·강화 중 `PLAY` → `NOT_IN_BATTLE` [@ts]
-- [ ] T051 [P] [US3] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`에 더한다: 휴식 결과 출력, 강화 후보 출력(내 덱 카드 번호와 강화 뒤 효과), `pick c7`, 손패에 "콩+"와 강화 효과 표시 [@ts]
+- [x] T049 [P] [US3] `server/src/test/java/chiikawa/server/battle/EffectResolverUpgradeTest.java`(새 파일): 강화된 카드가 강화 효과로 처리되는지(`KONG+` 피해 8, `COMBO+` 4 × 2, `URA+` 기력 +2·HP 2 잃음, `TEARY_PUNCH+` 피해 7·자신 보호막 6), `BATTLE_LOG`의 `action`이 `KONG+`인지 [@ts]
+- [x] T050 [P] [US3] `server/src/test/java/chiikawa/server/run/RunRestUpgradeTest.java`: 휴식 — 연결된 사람만 `maxHp × 30%`(내림) 회복, 최대 HP를 넘지 않음, 사람마다 `RUN_LOG(HEAL, 실제 오른 값)`, 기다리지 않고 다음으로(다음 칸이 하나면 바로 처리). 강화 — `RUN_STATE(UPGRADE)` → 사람별 `CHOICES(kind=UPGRADE, 강화 안 된 내 카드 번호)`, `CHOOSE option=c7` → 그 카드 강화와 `RUN_LOG(UPGRADE, KONG+)`, 강화할 카드가 없으면 빈 선택지와 `SKIP`만 받음, 이미 강화된 카드·남의 카드 번호는 `OPTION_INVALID`, 30초 마감, 휴식·강화 중 `PLAY` → `NOT_IN_BATTLE` [@ts]
+- [x] T051 [P] [US3] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`에 더한다: 휴식 결과 출력, 강화 후보 출력(내 덱 카드 번호와 강화 뒤 효과), `pick c7`, 손패에 "콩+"와 강화 효과 표시 [@ts]
 
 ### 구현
 
 - [x] T052 [US3] `server/src/main/java/chiikawa/server/battle/EffectResolver.java`·`Card.java`: 카드의 `CardRef.effects()`(강화면 강화 효과)로 처리하고, 기록의 `action`은 `CardRef.key()`로 쓴다 [@ts] — US1(T029)에서 함께 함. 확인은 `BattleSeatTest`의 강화 카드 시험
-- [ ] T053 [US3] `server/src/main/java/chiikawa/server/run/Run.java`: 휴식 처리(상수 `REST_HEAL_PERCENT = 30`), 단계 `UPGRADE`와 강화 선택(보상과 같은 선택 흐름을 함께 쓴다). 임시로 지나가던 휴식·강화 칸 처리를 바꾼다 [@ts]
-- [ ] T054 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`: 휴식·강화 출력과 `pick c<번호>` [@ts]
-- [ ] T055 [US3] `./gradlew.bat test` 통과, 콘솔로 quickstart 시나리오 A 4번(휴식·강화)을 확인하고 PR 4를 연다 [@ts]
+- [x] T053 [US3] `server/src/main/java/chiikawa/server/run/Run.java`: 휴식 처리(상수 `REST_HEAL_PERCENT = 30`), 단계 `UPGRADE`와 강화 선택(보상과 같은 선택 흐름을 함께 쓴다). 임시로 지나가던 휴식·강화 칸 처리를 바꾼다 [@ts]
+- [x] T054 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`: 휴식·강화 출력과 `pick c<번호>` [@ts]
+- [x] T055 [US3] `./gradlew.bat test` 통과, 콘솔로 quickstart 시나리오 A 4번(휴식·강화)을 확인하고 PR 4를 연다 [@ts]
 
 **Checkpoint**: 콘솔로 모든 칸 종류를 포함한 한 판을 끝낼 수 있다(US1~US3).
+
+**US3 확인 기록 (2026-11-09)**: `./gradlew.bat test` 모두 통과. 실제 서버에 자동 플레이 1·2·3명(휴식·강화 칸 우선 투표)으로 판 끝까지 진행해 휴식 회복(`HEAL ts 9`)과 강화(`UPGRADE COMBO+`)를 확인했다. 세 판 모두 최종보스에서 패배, 총 7~9라운드 — US5에서 맞춘다.
 
 ---
 
