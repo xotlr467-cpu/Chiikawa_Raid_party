@@ -108,9 +108,10 @@ class RunFlowTest {
     void HP는_다음_전투로_이어지고_보호막_강화는_0이다() {
         Run run = run("가");
         run.start();
-        run.vote("가", "1-1");
+        run.vote("가", "1-2");
         BattleTestAccess.setPlayerHp(run.battle(), "가", 13);
-        var out = win(run);
+        win(run);
+        var out = accepted(run.vote("가", "2-2")); // 휴식 칸을 거치지 않고 바로 다음 전투
 
         BattlePlayerEntry me = battlePlayer(out, "가");
         assertEquals(13, me.hp());

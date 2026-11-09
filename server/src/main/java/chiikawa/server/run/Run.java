@@ -33,7 +33,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 한 판의 규칙 (004 data-model 1번): 지도, 투표, 칸 처리, 전투 이어가기, 보상.
+ * 한 판의 규칙 (004 data-model 1번): 지도, 투표, 칸 처리(전투·휴식·강화), 전투 이어가기, 보상.
  * 소켓·스레드·시간을 모르는 순수 로직이며 게임 스레드(GameLoop)에서만 부른다.
  * 전투 한 번은 칸에 도착할 때마다 새로 만드는 {@link Battle}이 맡는다.
  */
@@ -45,6 +45,8 @@ public final class Run {
     public static final long CHOICE_LIMIT_MS = 30000;
     /** 전투 승리 뒤 쓰러져 있던 사람이 살아나는 HP (최대 HP의 %, 내림, 최소 1). */
     static final int REVIVE_PERCENT = 20;
+    /** 휴식 칸에서 회복하는 HP (최대 HP의 %, 내림). */
+    static final int REST_HEAL_PERCENT = 30;
 
     private final RunMap map;
     private final List<RunPlayer> players;
@@ -350,8 +352,32 @@ public final class Run {
         offers.forEach((nickname, candidates) -> out.add(to(nickname, Message.choices(choiceKind, candidates))));
     }
 
-    /** 고른 것을 바로 덱에 반영하고 모두에게 알린다. */
+    /** FR-021: 연결된 사람 모두 최대 HP의 30%(내림)만큼 회복하고 기다리지 않고 다음으로 간다. */
+    private void rest(List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (player.connected()) {
+                int before = player.hp();
+                player.setHp(before + player.maxHp() * REST_HEAL_PERCENT / 100);
+                out.add(all(Message.runLog(LogEvent.HEAL, player.nickname(), String.valueOf(player.hp() - before))));
+            }
+        }
+        goNext(out);
+    }
+
+    /** 강화 후보: 내 덱에서 아직 강화하지 않은 카드. 후보 번호는 카드 번호(c7 등)이다. */
+    private static List<ChoiceOption> upgradable(RunPlayer player) {
+        return player.deck().stream().filter(card -> !card.card().upgraded())
+                .map(card -> new ChoiceOption(card.id(), card.card())).toList();
+    }
+
+    /** 고른 것을 바로 덱에 반영하고 모두에게 알린다. 보상은 새 카드, 강화는 같은 번호의 카드를 바꾼다. */
     private void apply(RunPlayer player, ChoiceOption chosen, List<Outgoing> out) {
+        if (phase == RunPhase.UPGRADE) {
+            Card card = new Card(chosen.id(), chosen.card().upgrade());
+            player.replaceCard(card);
+            out.add(all(Message.runLog(LogEvent.UPGRADE, player.nickname(), card.card().key())));
+            return;
+        }
         Card card = new Card("c" + nextCardId, chosen.card());
         nextCardId += 1;
         player.addCard(card);
@@ -393,11 +419,10 @@ public final class Run {
         options = List.of();
         votes.clear();
         out.add(all(Message.runLog(RunEntries.LogEvent.MOVE, id, target.kind().name())));
-        if (target.kind().isBattle()) {
-            startBattle(target, out);
-        } else {
-            // 휴식·강화 칸은 US3에서 처리한다. 그 전에는 지나가기만 한다.
-            goNext(out);
+        switch (target.kind()) {
+            case REST -> rest(out);
+            case UPGRADE -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
+            default -> startBattle(target, out);
         }
     }
 
