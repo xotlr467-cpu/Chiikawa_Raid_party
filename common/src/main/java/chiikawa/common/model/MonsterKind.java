@@ -7,13 +7,13 @@ import java.util.List;
  * 그림 파일 이름은 종류 키와 같다(예: {@code images/monster/BUG.png}).
  */
 public enum MonsterKind {
-    BUG("기치기치벌레", Tier.NORMAL, List.of(20, 32, 44),
+    BUG("기치기치벌레", Tier.NORMAL, List.of(20, 32, 56),
             MonsterAction.BITE, MonsterAction.BITE, MonsterAction.SCREECH),
-    ANTLION("개미지옥", Tier.NORMAL, List.of(24, 38, 52),
+    ANTLION("개미지옥", Tier.NORMAL, List.of(24, 38, 66),
             MonsterAction.DRAG, MonsterAction.BURROW, MonsterAction.DRAG),
-    GREEN_BIG("초록큰녀석", Tier.MID_BOSS, List.of(50, 85, 120),
+    GREEN_BIG("초록큰녀석", Tier.MID_BOSS, List.of(40, 85, 200),
             MonsterAction.CLAW, MonsterAction.SWEEP, MonsterAction.HUNKER),
-    ANOKO("아노코", Tier.FINAL_BOSS, List.of(90, 150, 210),
+    ANOKO("아노코", Tier.FINAL_BOSS, List.of(45, 150, 430),
             MonsterAction.ROAR, MonsterAction.SMASH, MonsterAction.QUAKE, MonsterAction.SMASH);
 
     /** 몬스터 단계. */

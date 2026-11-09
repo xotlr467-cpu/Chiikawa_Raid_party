@@ -15,13 +15,13 @@ class MonsterKindTest {
 
     @Test
     void 몬스터_4종의_이름_단계_HP_행동이_표와_같다() {
-        check(MonsterKind.BUG, "기치기치벌레", MonsterKind.Tier.NORMAL, List.of(20, 32, 44),
+        check(MonsterKind.BUG, "기치기치벌레", MonsterKind.Tier.NORMAL, List.of(20, 32, 56),
                 List.of(MonsterAction.BITE, MonsterAction.BITE, MonsterAction.SCREECH));
-        check(MonsterKind.ANTLION, "개미지옥", MonsterKind.Tier.NORMAL, List.of(24, 38, 52),
+        check(MonsterKind.ANTLION, "개미지옥", MonsterKind.Tier.NORMAL, List.of(24, 38, 66),
                 List.of(MonsterAction.DRAG, MonsterAction.BURROW, MonsterAction.DRAG));
-        check(MonsterKind.GREEN_BIG, "초록큰녀석", MonsterKind.Tier.MID_BOSS, List.of(50, 85, 120),
+        check(MonsterKind.GREEN_BIG, "초록큰녀석", MonsterKind.Tier.MID_BOSS, List.of(40, 85, 200),
                 List.of(MonsterAction.CLAW, MonsterAction.SWEEP, MonsterAction.HUNKER));
-        check(MonsterKind.ANOKO, "아노코", MonsterKind.Tier.FINAL_BOSS, List.of(90, 150, 210),
+        check(MonsterKind.ANOKO, "아노코", MonsterKind.Tier.FINAL_BOSS, List.of(45, 150, 430),
                 List.of(MonsterAction.ROAR, MonsterAction.SMASH, MonsterAction.QUAKE, MonsterAction.SMASH));
         assertEquals(4, MonsterKind.values().length);
         assertEquals(List.of(MonsterKind.BUG, MonsterKind.ANTLION), MonsterKind.normals());
