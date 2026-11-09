@@ -41,7 +41,7 @@ class ConsoleClientTest {
 
     @Test void validatesNicknameLocallyDisplaysRosterAndLeavesWithoutDisconnectWarning() throws Exception {
         String output = run("\na|b\n  지용  \nhelp\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=1|nickname=지용", reader.readLine());
+            assertEquals("HELLO version=2|nickname=지용", reader.readLine());
             writer.println("WELCOME nickname=지용");
             writer.println("ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT");
             assertEquals("LEAVE", reader.readLine());
@@ -56,9 +56,9 @@ class ConsoleClientTest {
 
     @Test void rejectedNicknamePromptsAgainOnSameConnection() throws Exception {
         String output = run("ts\njy\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=1|nickname=ts", reader.readLine());
+            assertEquals("HELLO version=2|nickname=ts", reader.readLine());
             writer.println("REJECT request=HELLO|code=NICKNAME_TAKEN|message=다른 닉네임을 골라주세요");
-            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=2|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
             writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT");
             assertEquals("LEAVE", reader.readLine());
@@ -69,7 +69,7 @@ class ConsoleClientTest {
 
     @Test void fullRoomShowsServerReasonAndExitsWithoutSendingMoreInput() throws Exception {
         String output = run("jy\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=2|nickname=jy", reader.readLine());
             writer.println("REJECT request=HELLO|code=ROOM_FULL|message=방이 가득 찼습니다");
             assertNull(reader.readLine());
         });
@@ -89,7 +89,7 @@ class ConsoleClientTest {
             try (Socket socket = server.accept()) {
                 keyboard.write("jy\n"); keyboard.flush();
                 socket.setSoTimeout(2000);
-                assertEquals("HELLO version=1|nickname=jy", new BufferedReader(
+                assertEquals("HELLO version=2|nickname=jy", new BufferedReader(
                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)).readLine());
             }
             client.get(2, TimeUnit.SECONDS);
@@ -138,7 +138,7 @@ class ConsoleClientTest {
                 BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 PrintWriter writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
                 keyboard.write("jy\n"); keyboard.flush();
-                assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+                assertEquals("HELLO version=2|nickname=jy", reader.readLine());
                 writer.println("WELCOME nickname=jy");
                 writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:-:WAIT");
                 awaitLine(screen, "치이카와 (방어 · 회복) - ts 선택");
@@ -190,7 +190,7 @@ class ConsoleClientTest {
 
     @Test void readyAndUnreadyAreRequestsAndRejectionsUseServerMessage() throws Exception {
         String output = run("jy\nready\nunready\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=2|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
             writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT");
             assertEquals("READY", reader.readLine());
@@ -206,7 +206,7 @@ class ConsoleClientTest {
     @Test void serverStartDisplaysOrderedCharactersAndReplacesLobbyHelp() throws Exception {
         // GAME_START가 처음부터 도착한 경우에도 서버가 보낸 참가자 목록으로 그린다.
         String output = run("jy\nhelp\nselect usagi\nready\nunready\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=2|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
             writer.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
             assertEquals("LEAVE", reader.readLine());
@@ -220,7 +220,7 @@ class ConsoleClientTest {
 
     @Test void inGameSnapshotDoesNotOfferCharacterSelection() throws Exception {
         String output = run("jy\nhelp\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=1|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=2|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
             writer.println("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY");
             assertEquals("LEAVE", reader.readLine());

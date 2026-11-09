@@ -1,6 +1,8 @@
 package chiikawa.common.protocol;
 
 import chiikawa.common.model.Character;
+import chiikawa.common.model.MonsterKind;
+import chiikawa.common.model.RunPhase;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +35,26 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String ACTOR = "actor";
     public static final String ACTION = "action";
     public static final String EFFECTS = "effects";
+    // 004 (contracts/run-protocol.md)
+    public static final String MONSTER_KIND = "monsterKind";
+    public static final String NODE = "node";
+    public static final String OPTION = "option";
+    public static final String NODES = "nodes";
+    public static final String EDGES = "edges";
+    public static final String FLOOR = "floor";
+    public static final String PATH = "path";
+    public static final String OPTIONS = "options";
+    public static final String VOTES = "votes";
+    public static final String WAITING = "waiting";
+    public static final String TOTAL_ROUNDS = "totalRounds";
+    public static final String KIND = "kind";
+    public static final String EVENT = "event";
+    public static final String VALUE = "value";
+
+    /** 판을 시작하기 전의 위치. */
+    public static final String START = "START";
+    /** CHOOSE에서 건너뛰기. */
+    public static final String SKIP = "SKIP";
 
     /** 거절한 요청의 종류를 읽을 수 없을 때 request 항목에 넣는 값. */
     public static final String UNKNOWN_REQUEST = "UNKNOWN";
@@ -82,6 +104,14 @@ public record Message(MessageType type, Map<String, String> fields) {
                 TIME_LEFT_MS, String.valueOf(timeLeftMs), RESULT, result, MONSTER, monster.encode(),
                 PLAYERS, BattleEntries.BattlePlayerEntry.encodeList(players));
     }
+    /** 004: 끝에 몬스터 종류를 붙인다. */
+    public static Message battleState(int round, String turn, long timeLeftMs, String result,
+            BattleEntries.MonsterEntry monster, List<BattleEntries.BattlePlayerEntry> players, MonsterKind monsterKind) {
+        Map<String, String> fields = new LinkedHashMap<>(
+                battleState(round, turn, timeLeftMs, result, monster, players).fields());
+        fields.put(MONSTER_KIND, monsterKind.name());
+        return new Message(MessageType.BATTLE_STATE, fields);
+    }
     public static Message hand(List<BattleEntries.HandCard> cards) {
         return of(MessageType.HAND, CARDS, BattleEntries.HandCard.encodeList(cards));
     }
@@ -89,6 +119,28 @@ public record Message(MessageType type, Map<String, String> fields) {
         return of(MessageType.BATTLE_LOG, ACTOR, actor, ACTION, action, EFFECTS, BattleEntries.EffectEntry.encodeList(effects));
     }
     public static Message battleEnd(String result) { return of(MessageType.BATTLE_END, RESULT, result); }
+
+    // 004 지도 따라 토벌하기
+
+    public static Message vote(String node) { return of(MessageType.VOTE, NODE, node); }
+    /** @param option 후보 번호(r1, c7 등) 또는 {@link #SKIP} */
+    public static Message choose(String option) { return of(MessageType.CHOOSE, OPTION, option); }
+    public static Message runMap(List<RunEntries.MapNode> nodes, List<RunEntries.MapEdge> edges) {
+        return of(MessageType.RUN_MAP, NODES, RunEntries.MapNode.encodeList(nodes), EDGES, RunEntries.MapEdge.encodeList(edges));
+    }
+    public static Message runState(RunPhase phase, int floor, String node, List<String> path, List<String> options,
+            List<RunEntries.Vote> votes, List<String> waiting, long timeLeftMs, int totalRounds) {
+        return of(MessageType.RUN_STATE, PHASE, phase.name(), FLOOR, String.valueOf(floor), NODE, node,
+                PATH, RunEntries.encodeIds(path), OPTIONS, RunEntries.encodeIds(options),
+                VOTES, RunEntries.Vote.encodeList(votes), WAITING, RunEntries.encodeIds(waiting),
+                TIME_LEFT_MS, String.valueOf(timeLeftMs), TOTAL_ROUNDS, String.valueOf(totalRounds));
+    }
+    public static Message choices(RunEntries.ChoiceKind kind, List<RunEntries.ChoiceOption> options) {
+        return of(MessageType.CHOICES, KIND, kind.name(), OPTIONS, RunEntries.ChoiceOption.encodeList(options));
+    }
+    public static Message runLog(RunEntries.LogEvent event, String target, String value) {
+        return of(MessageType.RUN_LOG, EVENT, event.name(), TARGET, target, VALUE, value);
+    }
 
     public static Message welcome(String nickname) {
         return of(MessageType.WELCOME, NICKNAME, nickname);

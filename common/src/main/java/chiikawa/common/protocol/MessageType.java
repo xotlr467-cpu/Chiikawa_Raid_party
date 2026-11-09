@@ -10,6 +10,8 @@ public enum MessageType {
     LEAVE(true),
     PLAY(true),
     END_TURN(true),
+    VOTE(true),
+    CHOOSE(true),
 
     // 서버 → 클라이언트
     WELCOME(false),
@@ -19,7 +21,11 @@ public enum MessageType {
     BATTLE_STATE(false),
     HAND(false),
     BATTLE_LOG(false),
-    BATTLE_END(false);
+    BATTLE_END(false),
+    RUN_MAP(false),
+    RUN_STATE(false),
+    CHOICES(false),
+    RUN_LOG(false);
 
     private final boolean fromClient;
 

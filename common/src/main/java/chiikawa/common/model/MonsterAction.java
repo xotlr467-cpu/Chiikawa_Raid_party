@@ -1,16 +1,57 @@
 package chiikawa.common.model;
 
-/** 예고 표시용 정의. 행동 처리는 서버에 둔다. */
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 몬스터 행동의 정의. 효과는 한 명 피해, 모두 피해, 보호막, 다음 공격 강화의 수치로 적고 0이면 없는 것이다.
+ * 예고 설명 글자는 수치로 만든다. 행동 처리(대상 고르기, 강화 더하기)는 서버가 맡는다.
+ */
 public enum MonsterAction {
-    CLAW("할퀴기","한 명에게 피해 8"),
-    SWEEP("휩쓸기","모두에게 피해 5"),
-    HUNKER("웅크리기","보호막 10, 다음 공격 +3");
+    BITE("물기", 6, 0, 0, 0),
+    SCREECH("기치기치", 0, 0, 0, 3),
+    DRAG("끌어당기기", 7, 0, 0, 0),
+    BURROW("숨기", 0, 0, 8, 0),
+    CLAW("할퀴기", 8, 0, 0, 0),
+    SWEEP("휩쓸기", 0, 5, 0, 0),
+    HUNKER("웅크리기", 0, 0, 10, 3),
+    ROAR("포효", 0, 0, 15, 4),
+    SMASH("내려치기", 14, 0, 0, 0),
+    QUAKE("땅울림", 0, 8, 0, 0);
 
     private final String displayName;
+    private final int damageOne;
+    private final int damageAll;
+    private final int shield;
+    private final int buff;
     private final String description;
-    MonsterAction(String displayName,String description) {
-        this.displayName=displayName; this.description=description;
+
+    MonsterAction(String displayName, int damageOne, int damageAll, int shield, int buff) {
+        this.displayName = displayName;
+        this.damageOne = damageOne;
+        this.damageAll = damageAll;
+        this.shield = shield;
+        this.buff = buff;
+        List<String> parts = new ArrayList<>();
+        if (damageOne > 0) parts.add("한 명에게 피해 " + damageOne);
+        if (damageAll > 0) parts.add("모두에게 피해 " + damageAll);
+        if (shield > 0) parts.add("보호막 " + shield);
+        if (buff > 0) parts.add("다음 공격 +" + buff);
+        this.description = String.join(", ", parts);
     }
+
     public String displayName() { return displayName; }
+    /** 살아 있는 한 명에게 주는 피해. */
+    public int damageOne() { return damageOne; }
+    /** 살아 있는 모두에게 주는 피해. */
+    public int damageAll() { return damageAll; }
+    public int shield() { return shield; }
+    /** 다음 공격에 더해지는 피해. */
+    public int buff() { return buff; }
     public String description() { return description; }
+
+    /** 강화를 빼고 한 번의 공격으로 한 사람이 받는 가장 큰 피해. */
+    public int hit() {
+        return Math.max(damageOne, damageAll);
+    }
 }

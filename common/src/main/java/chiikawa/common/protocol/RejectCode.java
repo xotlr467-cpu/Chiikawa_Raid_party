@@ -20,7 +20,13 @@ public enum RejectCode {
     NOT_YOUR_TURN("지금은 내 차례가 아닙니다"),
     CARD_NOT_IN_HAND("손패에 없는 카드입니다"),
     NOT_ENOUGH_ENERGY("기력이 부족합니다"),
-    TARGET_INVALID("대상을 다시 고르세요");
+    TARGET_INVALID("대상을 다시 고르세요"),
+    // 004 지도 따라 토벌하기 (contracts/run-protocol.md)
+    NOT_VOTING("지금은 길을 고를 때가 아닙니다"),
+    NODE_INVALID("갈 수 없는 칸입니다"),
+    NOT_CHOOSING("지금은 고를 것이 없습니다"),
+    ALREADY_CHOSEN("이미 골랐습니다"),
+    OPTION_INVALID("고를 수 없는 항목입니다");
 
     private final String defaultMessage;
 

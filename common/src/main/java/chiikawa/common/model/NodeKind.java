@@ -1,0 +1,27 @@
+package chiikawa.common.model;
+
+/** 지도 칸의 종류. 메시지에는 enum 이름으로 쓴다. */
+public enum NodeKind {
+    BATTLE("일반 전투", true),
+    REST("휴식", false),
+    UPGRADE("강화", false),
+    MID_BOSS("중간보스", true),
+    FINAL_BOSS("최종보스", true);
+
+    private final String displayName;
+    private final boolean battle;
+
+    NodeKind(String displayName, boolean battle) {
+        this.displayName = displayName;
+        this.battle = battle;
+    }
+
+    public String displayName() {
+        return displayName;
+    }
+
+    /** 몬스터와 싸우는 칸인지. */
+    public boolean isBattle() {
+        return battle;
+    }
+}
