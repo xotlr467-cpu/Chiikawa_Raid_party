@@ -40,11 +40,28 @@ class GameLoopBattleTest {
         return connection;
     }
 
-    /** 혼자 준비하면 바로 1인 전투가 시작된다. */
+    /** 혼자 준비하면 판이 시작되고, 1층 첫 칸(1-1, 일반 전투)에 투표하면 1인 전투가 시작된다. */
     private FakeConnection ready(String nickname, Character character) {
         FakeConnection connection = selected(nickname, character);
         loop.handleMessage(connection, Message.ready());
+        loop.handleMessage(connection, Message.vote("1-1"));
         return connection;
+    }
+
+    /** 모두 1층 첫 칸에 투표해 전투를 연다. */
+    private void voteFirst(FakeConnection... connections) {
+        for (FakeConnection connection : connections) {
+            loop.handleMessage(connection, Message.vote("1-1"));
+        }
+    }
+
+    private static Message lastOf(FakeConnection connection, MessageType type) {
+        for (int i = connection.sent.size() - 1; i >= 0; i--) {
+            if (connection.sent.get(i).type() == type) {
+                return connection.sent.get(i);
+            }
+        }
+        throw new AssertionError(type + "를 받지 못했다");
     }
 
     private static String field(Message message, String key) {
@@ -65,7 +82,7 @@ class GameLoopBattleTest {
     }
 
     @Test
-    void gameStartIsFollowedByHandForFirstPlayerThenStateForAll() {
+    void gameStartIsFollowedByMapThenVote() {
         FakeConnection a = selected("태식", Character.USAGI);
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
@@ -74,14 +91,71 @@ class GameLoopBattleTest {
 
         loop.handleMessage(b, Message.ready());
 
-        assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START, MessageType.HAND,
-                MessageType.BATTLE_STATE), a.types());
-        assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START, MessageType.BATTLE_STATE), b.types());
-        Message state = a.last();
+        List<MessageType> expected = List.of(MessageType.ROOM_STATE, MessageType.GAME_START, MessageType.RUN_MAP,
+                MessageType.RUN_STATE);
+        assertEquals(expected, a.types());
+        assertEquals(expected, b.types());
+        assertEquals("VOTE", field(a.last(), Message.PHASE));
+        assertEquals("20000", field(a.last(), Message.TIME_LEFT_MS));
+        assertEquals(20000, timer.scheduledDelayMs());
+    }
+
+    @Test
+    void voteChangeGoesToEveryoneAndLastVoteOpensBattle() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(a, Message.vote("1-1"));
+        assertEquals(List.of(MessageType.RUN_STATE), b.types());
+        assertEquals("태식:1-1", field(b.last(), Message.VOTES));
+        long left = Long.parseLong(field(b.last(), Message.TIME_LEFT_MS));
+        assertTrue(left > 0 && left <= 20000, "남은 시간: " + left);
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(b, Message.vote("1-1"));
+
+        assertEquals(List.of(MessageType.RUN_LOG, MessageType.HAND, MessageType.BATTLE_STATE, MessageType.RUN_STATE),
+                a.types());
+        assertEquals(List.of(MessageType.RUN_LOG, MessageType.BATTLE_STATE, MessageType.RUN_STATE), b.types());
+        Message state = lastOf(a, MessageType.BATTLE_STATE);
         assertEquals("1", field(state, Message.ROUND));
         assertEquals("태식", field(state, Message.TURN));
         assertEquals(String.valueOf(TURN_LIMIT_MS), field(state, Message.TIME_LEFT_MS));
-        assertEquals(state, b.last());
+        assertEquals(TURN_LIMIT_MS, timer.scheduledDelayMs());
+    }
+
+    @Test
+    void voteTimeoutMovesToFirstNode() throws InterruptedException {
+        FakeConnection a = selected("태식", Character.USAGI);
+        loop.handleMessage(a, Message.ready());
+        a.clear();
+
+        timer.fire();
+        drainQueue();
+
+        assertEquals(MessageType.RUN_LOG, a.sent.get(0).type());
+        assertEquals("1-1", field(a.sent.get(0), Message.TARGET));
+    }
+
+    @Test
+    void invalidVoteIsRejectedOnlyToRequester() {
+        FakeConnection a = selected("태식", Character.USAGI);
+        FakeConnection b = selected("지용", Character.CHIIKAWA);
+        loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(a, Message.vote("5-1"));
+        assertRejected(a, MessageType.VOTE, RejectCode.NODE_INVALID);
+        loop.handleMessage(a, new Message(MessageType.VOTE));
+        assertRejected(a, MessageType.VOTE, RejectCode.BAD_FORMAT);
+        assertTrue(b.sent.isEmpty());
     }
 
     @Test
@@ -109,6 +183,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         a.clear();
         b.clear();
 
@@ -140,6 +215,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         long seq = timer.scheduledTurnSeq();
 
         loop.handleMessage(b, Message.endTurn());
@@ -153,6 +229,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         a.clear();
         b.clear();
 
@@ -217,8 +294,8 @@ class GameLoopBattleTest {
 
         FakeConnection next = ready("지용", Character.CHIIKAWA);
 
-        assertEquals("지용", field(next.last(), Message.TURN));
-        assertEquals("1", field(next.last(), Message.ROUND));
+        assertEquals("지용", field(lastOf(next, MessageType.BATTLE_STATE), Message.TURN));
+        assertEquals("1", field(lastOf(next, MessageType.BATTLE_STATE), Message.ROUND));
     }
 
     private static List<HandCard> lastHand(FakeConnection connection) {
@@ -265,6 +342,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         HandCard card = lastHand(a).stream()
                 .filter(c -> c.kind().target() == chiikawa.common.model.TargetKind.MONSTER
                         || c.kind().target() == chiikawa.common.model.TargetKind.SELF)
@@ -300,6 +378,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         a.clear();
         b.clear();
 
@@ -315,6 +394,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         a.clear();
         b.clear();
 
@@ -324,11 +404,11 @@ class GameLoopBattleTest {
         assertEquals(5, lastHand(b).size());
     }
 
-    /** 혼자 턴만 넘기면 몬스터에게 져서 전투가 끝난다. */
+    /** 혼자 턴만 넘기면 몬스터에게 져서 판이 끝난다. */
     private void endTurnUntilBattleEnds(FakeConnection connection) {
-        for (int i = 0; i < 50; i++) {
+        for (int i = 0; i < 80; i++) {
             loop.handleMessage(connection, Message.endTurn());
-            if (connection.last().type() == MessageType.BATTLE_END) {
+            if (connection.last().type() == MessageType.RUN_STATE) {
                 return;
             }
         }
@@ -336,28 +416,34 @@ class GameLoopBattleTest {
     }
 
     @Test
-    void battleEndComesAfterStateAndCancelsTimer() {
+    void battleEndComesAfterStateThenRunEndsAndCancelsTimer() {
         FakeConnection a = ready("태식", Character.USAGI);
 
         endTurnUntilBattleEnds(a);
 
-        assertEquals(MessageType.BATTLE_STATE, a.sent.get(a.sent.size() - 2).type());
-        assertEquals("DEFEAT", field(a.last(), Message.RESULT));
-        assertEquals("", field(a.sent.get(a.sent.size() - 2), Message.TURN));
-        assertEquals("0", field(a.sent.get(a.sent.size() - 2), Message.TIME_LEFT_MS));
+        int size = a.sent.size();
+        assertEquals(MessageType.BATTLE_STATE, a.sent.get(size - 3).type());
+        assertEquals("DEFEAT", field(a.sent.get(size - 2), Message.RESULT));
+        assertEquals("DEFEAT", field(a.last(), Message.PHASE));
+        assertEquals("", field(a.sent.get(size - 3), Message.TURN));
+        assertEquals("0", field(a.sent.get(size - 3), Message.TIME_LEFT_MS));
+        assertEquals("0", field(a.last(), Message.TIME_LEFT_MS));
         assertNull(timer.scheduledTurnSeq());
     }
 
     @Test
-    void requestsAfterBattleEndAreRejected() {
+    void requestsAfterRunEndAreRejected() {
         FakeConnection a = ready("태식", Character.USAGI);
         endTurnUntilBattleEnds(a);
 
         loop.handleMessage(a, Message.endTurn());
-        assertRejected(a, MessageType.END_TURN, RejectCode.BATTLE_OVER);
+        assertRejected(a, MessageType.END_TURN, RejectCode.NOT_IN_BATTLE);
 
         loop.handleMessage(a, Message.play("c1"));
-        assertRejected(a, MessageType.PLAY, RejectCode.BATTLE_OVER);
+        assertRejected(a, MessageType.PLAY, RejectCode.NOT_IN_BATTLE);
+
+        loop.handleMessage(a, Message.vote("1-1"));
+        assertRejected(a, MessageType.VOTE, RejectCode.NOT_VOTING);
     }
 
     @Test
@@ -366,6 +452,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         a.clear();
         b.clear();
 
@@ -383,12 +470,13 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         long seq = timer.scheduledTurnSeq();
         b.clear();
 
         loop.handleDisconnect(a);
 
-        assertEquals("지용", field(b.last(), Message.TURN));
+        assertEquals("지용", field(lastOf(b, MessageType.BATTLE_STATE), Message.TURN));
         assertEquals(5, lastHand(b).size());
         assertTrue(timer.scheduledTurnSeq() > seq);
     }
@@ -399,6 +487,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         a.clear();
 
         loop.handleMessage(b, Message.leave());
@@ -413,6 +502,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         loop.handleDisconnect(b);
         a.clear();
 
@@ -434,8 +524,11 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
 
-        assertLogged("[전투 시작] 2명, 큰괴물 HP 80");
+        assertLogged("[이동] 1-1 일반 전투");
+        assertTrue(logs.stream().anyMatch(line -> line.equals("[전투 시작] 2명, 기치기치벌레 HP 32")
+                || line.equals("[전투 시작] 2명, 개미지옥 HP 38")), logs.toString());
     }
 
     @Test
@@ -457,7 +550,7 @@ class GameLoopBattleTest {
         loop.handleMessage(a, Message.endTurn());
 
         assertLogged("[턴 종료] 태식");
-        assertLogged("[몬스터] 할퀴기 → 태식");
+        assertTrue(logs.stream().anyMatch(line -> line.startsWith("[몬스터] ")), logs.toString());
     }
 
     @Test
@@ -466,6 +559,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
 
         loop.handleTimeout(timer.scheduledTurnSeq());
 
@@ -480,8 +574,9 @@ class GameLoopBattleTest {
         endTurnUntilBattleEnds(a);
 
         assertLogged("[쓰러짐] 태식");
-        Message state = a.sent.get(a.sent.size() - 2);
+        Message state = lastOf(a, MessageType.BATTLE_STATE);
         assertLogged("[전투 끝] 패배 (라운드 " + field(state, Message.ROUND) + ")");
+        assertLogged("[판 끝] 패배 (1층, 총 라운드 " + field(state, Message.ROUND) + ")");
     }
 
     @Test
@@ -490,6 +585,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
 
         loop.handleDisconnect(b);
 
@@ -502,6 +598,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        voteFirst(a, b);
         logs.clear();
 
         loop.handleMessage(b, Message.endTurn());

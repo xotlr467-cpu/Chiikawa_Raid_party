@@ -96,7 +96,7 @@ class BattleTest {
 
             assertEquals(MessageType.BATTLE_STATE, snapshot.type());
             assertEquals("ONGOING", field(snapshot, "result"));
-            assertEquals(new MonsterEntry("큰괴물", 80, 80, 0, 0, MonsterAction.CLAW),
+            assertEquals(new MonsterEntry("초록큰녀석", 85, 85, 0, 0, MonsterAction.CLAW),
                     MonsterEntry.decode(field(snapshot, "monster")));
             assertEquals(List.of("태식", "지용"), BattlePlayerEntry.decodeList(field(snapshot, "players"))
                     .stream().map(BattlePlayerEntry::nickname).toList());
@@ -129,9 +129,9 @@ class BattleTest {
 
         @Test
         void startGivesMonsterHpByPlayerCount() {
-            assertEquals(45, monsterHpAfterStart(entry("가", Character.USAGI)));
-            assertEquals(80, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI)));
-            assertEquals(110, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI),
+            assertEquals(50, monsterHpAfterStart(entry("가", Character.USAGI)));
+            assertEquals(85, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI)));
+            assertEquals(120, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI),
                     entry("다", Character.USAGI)));
         }
 
@@ -550,7 +550,7 @@ class BattleTest {
             assertEquals(2, player.energy());
             assertEquals(handBefore - 1, player.handSize());
             assertEquals(discardBefore + 1, player.discardSize());
-            assertEquals(39, MonsterEntry.decode(field(state(result), "monster")).hp());
+            assertEquals(44, MonsterEntry.decode(field(state(result), "monster")).hp());
         }
 
         @Test

@@ -1,0 +1,104 @@
+package chiikawa.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import chiikawa.client.ConsoleBattleTest.Console;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+/** 004 콘솔: 지도 글자, 투표 명령, 전투 머리말, 판 기록. */
+@Timeout(10)
+class ConsoleRunTest {
+
+    static final String MAP = "RUN_MAP nodes=1-1:BATTLE:BUG,1-2:BATTLE:ANTLION,2-1:REST:-,2-2:BATTLE:BUG,"
+            + "3-1:MID_BOSS:GREEN_BIG,4-1:BATTLE:BUG,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO"
+            + "|edges=1-1:2-1,1-2:2-1,1-2:2-2,2-1:3-1,2-2:3-1,3-1:4-1,3-1:4-2,4-1:5-1,4-2:5-1";
+    static final String VOTE = "RUN_STATE phase=VOTE|floor=0|node=START|path=|options=1-1,1-2|votes=|waiting="
+            + "|timeLeftMs=20000|totalRounds=0";
+
+    private static void startRun(Console console) throws Exception {
+        console.sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY");
+        console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
+        console.sent.println(MAP);
+        console.await("지도를 받았습니다");
+        console.sent.println(VOTE);
+        console.await("갈 칸을 고르세요");
+    }
+
+    @Test
+    void 지도를_위층부터_글자로_보인다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.type("map");
+            assertEquals("5층   5-1 최종보스(아노코)", console.await("5층"));
+            assertEquals("3층   3-1 중간보스(초록큰녀석)", console.await("3층"));
+            assertEquals("2층   2-1 휴식  2-2 일반 전투(기치기치벌레)", console.await("2층"));
+            assertEquals("1층  >1-1 일반 전투(기치기치벌레) >1-2 일반 전투(개미지옥)", console.await("1층"));
+            assertEquals("시작 *", console.await("시작"));
+            console.await("길: 1-1→2-1 1-2→2-1");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 처음_투표에서는_고를_칸이_표시된_지도를_보인다() throws Exception {
+        try (Console console = new Console()) {
+            console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
+            console.sent.println(MAP);
+            console.sent.println(VOTE);
+            console.await("1층  >1-1 일반 전투(기치기치벌레) >1-2 일반 전투(개미지옥)");
+            console.await("갈 칸을 고르세요");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 투표_명령을_보내고_현황을_보인다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.await("1-1 일반 전투(기치기치벌레)");
+            console.await("명령 안내: vote <칸> (예: vote 1-1)");
+            console.type("vote 1-2");
+            assertEquals("VOTE node=1-2", console.received.readLine());
+            console.type("vote");
+            console.await("사용법: vote <칸>");
+            console.sent.println(VOTE.replace("votes=", "votes=ts:1-2,jy:1-2").replace("20000", "15000"));
+            assertEquals("  1-2 일반 전투(개미지옥) ← ts, jy", console.await("1-2 일반 전투(개미지옥)"));
+            console.type("status");
+            console.await("갈 칸을 고르세요");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 이동_기록과_전투_머리말에_층과_칸_종류가_보인다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println("RUN_LOG event=MOVE|target=1-2|value=BATTLE");
+            assertEquals("1-2 일반 전투 칸으로 갑니다", console.await("칸으로 갑니다"));
+            // 규약 순서: RUN_LOG(MOVE) → BATTLE_STATE → RUN_STATE(BATTLE)
+            console.sent.println("BATTLE_STATE round=1|turn=ts|timeLeftMs=60000|result=ONGOING"
+                    + "|monster=개미지옥:38:38:0:0:DRAG"
+                    + "|players=ts:USAGI:30:30:0:0:3:5:5:0:ALIVE,jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE"
+                    + "|monsterKind=ANTLION");
+            assertEquals("[1층 · 일반 전투] 개미지옥", console.await("[1층"));
+            console.await("개미지옥 HP 38/38 보호막 0 | 다음 행동: 끌어당기기 (한 명에게 피해 7)");
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void 전투가_끝나도_판이_이어지면_명령을_받는다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println("BATTLE_END result=VICTORY");
+            console.await("전투 승리!");
+            console.sent.println(VOTE.replace("floor=0|node=START|path=", "floor=1|node=1-1|path=1-1")
+                    .replace("options=1-1,1-2", "options=2-1"));
+            console.await("2-1 휴식");
+            console.type("vote 2-1");
+            assertEquals("VOTE node=2-1", console.received.readLine());
+            console.type("leave"); assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+}

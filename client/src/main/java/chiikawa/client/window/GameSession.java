@@ -3,7 +3,9 @@ package chiikawa.client.window;
 import chiikawa.client.BattleView;
 import chiikawa.client.BattleLogText;
 import chiikawa.client.RoomView;
+import chiikawa.client.RunView;
 import chiikawa.common.model.Character;
+import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
@@ -22,6 +24,8 @@ public final class GameSession {
     static final String BAD_MESSAGE_TEXT = "서버에서 읽을 수 없는 메시지를 받아 연결을 끊었습니다";
     static final String UNREADY_FIRST_TEXT = "먼저 준비를 취소하세요";
     static final String BAD_PORT_TEXT = "포트는 1~65535 사이의 숫자로 입력하세요";
+    /** 004 US4(지도 화면) 전까지 창에서는 투표할 수 없다. 투표 시간이 끝나면 서버가 첫 칸으로 정한다. */
+    static final String MAP_PENDING_TEXT = "지도 화면은 준비 중입니다. 투표 시간이 끝나면 길이 자동으로 정해집니다";
 
     /** 이 거절을 받으면 서버가 더는 받아 주지 않으므로 연결을 닫는다. 닉네임 거절은 연결을 두고 다시 시도한다. */
     private static final Set<String> CLOSING_HELLO_REJECTS = Set.of(
@@ -30,6 +34,7 @@ public final class GameSession {
     private final Outbox outbox;
     private RoomView room = new RoomView();
     private BattleView battle = new BattleView();
+    private RunView run = new RunView();
     private ScreenState screen = ScreenState.CONNECT;
     private Notice notice;
     /** 연결을 열었거나 여는 중이다. 닉네임 거절 뒤에는 이 연결로 HELLO만 다시 보낸다. */
@@ -51,6 +56,7 @@ public final class GameSession {
     public ScreenState screen() { return screen; }
     public RoomView room() { return room; }
     public BattleView battle() { return battle; }
+    public RunView run() { return run; }
     public Optional<Notice> notice() { return Optional.ofNullable(notice); }
     public boolean connecting() { return connecting; }
 
@@ -198,6 +204,7 @@ public final class GameSession {
         try {
             room.accept(message);
             battle.accept(message);
+            run.accept(message);
         } catch (RuntimeException exception) {
             // 읽을 수 없는 서버 메시지. 일부만 적용된 화면을 믿을 수 없으므로 연결을 끊고 처음으로 돌아간다.
             outbox.close();
@@ -217,7 +224,15 @@ public final class GameSession {
                     screen = ScreenState.BATTLE;
                 }
             }
-            case BATTLE_END -> screen = ScreenState.RESULT;
+            // 004: BATTLE_END는 전투 하나의 끝이다. 결과 화면은 판이 끝났을 때(RUN_STATE)만 연다.
+            case RUN_STATE -> {
+                RunPhase phase = run.phase().orElseThrow();
+                if (phase.isOver()) {
+                    screen = ScreenState.RESULT;
+                } else if (phase == RunPhase.VOTE) {
+                    notice = new Notice(MAP_PENDING_TEXT, Notice.Kind.INFO);
+                }
+            }
             case REJECT -> {
                 notice = new Notice(rejectText(message), Notice.Kind.REJECT);
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.HELLO.name())) {
@@ -279,6 +294,7 @@ public final class GameSession {
         // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).
         room = new RoomView();
         battle = new BattleView();
+        run = new RunView();
         changes = List.of();
         targetSelection = null;
         screen = ScreenState.CONNECT;

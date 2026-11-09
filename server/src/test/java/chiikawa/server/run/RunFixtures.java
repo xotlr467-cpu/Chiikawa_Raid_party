@@ -1,0 +1,90 @@
+package chiikawa.server.run;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import chiikawa.common.model.Character;
+import chiikawa.common.model.MonsterKind;
+import chiikawa.common.model.NodeKind;
+import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.MessageType;
+import chiikawa.common.protocol.PlayerEntry;
+import chiikawa.common.protocol.RejectCode;
+import chiikawa.common.protocol.RunEntries.MapEdge;
+import chiikawa.common.protocol.RunEntries.MapNode;
+import chiikawa.server.battle.Battle;
+import chiikawa.server.battle.BattleTestAccess;
+import chiikawa.server.run.RunResult.Outgoing;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** Run 시험에서 함께 쓰는 지도와 도우미. */
+final class RunFixtures {
+
+    private RunFixtures() {
+    }
+
+    /**
+     * 정해 둔 지도.
+     * <pre>
+     * 1-1 전투(벌레) ─ 2-1 휴식 ─┐               ┌ 4-1 전투(벌레) ┐
+     * 1-2 전투(개미) ┬ 2-1       ├ 3-1 중간보스 ┤                ├ 5-1 최종보스
+     *                └ 2-2 전투(벌레) ┘           └ 4-2 강화 ──────┘
+     * </pre>
+     */
+    static final RunMap MAP = new RunMap(List.of(
+            new MapNode("1-1", NodeKind.BATTLE, MonsterKind.BUG),
+            new MapNode("1-2", NodeKind.BATTLE, MonsterKind.ANTLION),
+            new MapNode("2-1", NodeKind.REST, null),
+            new MapNode("2-2", NodeKind.BATTLE, MonsterKind.BUG),
+            new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.GREEN_BIG),
+            new MapNode("4-1", NodeKind.BATTLE, MonsterKind.BUG),
+            new MapNode("4-2", NodeKind.UPGRADE, null),
+            new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO)), List.of(
+            new MapEdge("1-1", "2-1"), new MapEdge("1-2", "2-1"), new MapEdge("1-2", "2-2"),
+            new MapEdge("2-1", "3-1"), new MapEdge("2-2", "3-1"),
+            new MapEdge("3-1", "4-1"), new MapEdge("3-1", "4-2"),
+            new MapEdge("4-1", "5-1"), new MapEdge("4-2", "5-1")));
+
+    /** 모두 우사기(손패에 공격 카드가 꼭 있다). */
+    static Run run(String... nicknames) {
+        List<PlayerEntry> players = new ArrayList<>();
+        for (String nickname : nicknames) {
+            players.add(new PlayerEntry(nickname, Character.USAGI, true));
+        }
+        return new Run(players, MAP, new Random(1));
+    }
+
+    static List<Outgoing> accepted(RunResult result) {
+        return assertInstanceOf(RunResult.Accepted.class, result).messages();
+    }
+
+    static RejectCode rejected(RunResult result) {
+        return assertInstanceOf(RunResult.Rejected.class, result).code();
+    }
+
+    static List<MessageType> types(List<Outgoing> messages) {
+        return messages.stream().map(outgoing -> outgoing.message().type()).toList();
+    }
+
+    static Message last(List<Outgoing> messages, MessageType type) {
+        return messages.stream().map(Outgoing::message).filter(message -> message.type() == type)
+                .reduce((first, second) -> second).orElseThrow();
+    }
+
+    static String field(Message message, String key) {
+        return message.field(key).orElseThrow();
+    }
+
+    static String node(Run run) {
+        return field(run.snapshot(0), Message.NODE);
+    }
+
+    /** 지금 차례인 사람이 몬스터 HP를 1로 만든 뒤 공격해 이긴다. */
+    static List<Outgoing> win(Run run) {
+        Battle battle = run.battle();
+        String turn = battle.currentTurn().orElseThrow();
+        BattleTestAccess.setMonsterHp(battle, 1);
+        return accepted(run.play(turn, BattleTestAccess.attackCard(battle, turn), null));
+    }
+}

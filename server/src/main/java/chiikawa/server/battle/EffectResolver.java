@@ -2,6 +2,7 @@ package chiikawa.server.battle;
 
 import chiikawa.common.model.CardEffect;
 import chiikawa.common.model.CardKind;
+import chiikawa.common.model.CardRef;
 import chiikawa.common.protocol.BattleEntries.EffectEntry;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,9 +24,14 @@ final class EffectResolver {
      * @param targets 카드 대상인 플레이어. 몬스터 대상 카드면 비어 있다. 피해 효과는 항상 몬스터에게 간다
      */
     static List<EffectEntry> resolve(CardKind kind, BattlePlayer user, List<BattlePlayer> targets, Monster monster) {
+        return resolve(CardRef.of(kind), user, targets, monster);
+    }
+
+    /** 강화된 카드는 강화 효과로 처리한다 (004 FR-023). */
+    static List<EffectEntry> resolve(CardRef card, BattlePlayer user, List<BattlePlayer> targets, Monster monster) {
         List<EffectEntry> log = new ArrayList<>();
         boolean attacked = false;
-        for (CardEffect effect : kind.effects()) {
+        for (CardEffect effect : card.effects()) {
             List<BattlePlayer> receivers = effect.onSelf() ? List.of(user) : targets;
             switch (effect.kind()) {
                 case DAMAGE -> {

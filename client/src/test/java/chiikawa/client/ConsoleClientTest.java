@@ -214,7 +214,7 @@ class ConsoleClientTest {
         assertTrue(output.contains("게임 시작!"));
         assertTrue(output.contains("P1 ts - 우사기"));
         assertTrue(output.contains("P2 jy - 치이카와"));
-        assertTrue(output.contains("전투 상태를 기다리고 있습니다"));
+        assertTrue(output.contains("지도를 기다리고 있습니다"));
         assertFalse(output.contains("명령: select"));
     }
 
@@ -226,7 +226,7 @@ class ConsoleClientTest {
             assertEquals("LEAVE", reader.readLine());
         });
         assertTrue(output.contains("P1 jy [치이카와] 준비완료"));
-        assertTrue(output.contains("전투 상태를 기다리고 있습니다"));
+        assertTrue(output.contains("지도를 기다리고 있습니다"));
         assertFalse(output.contains("선택 가능"));
         assertFalse(output.contains("명령 안내: select"));
     }

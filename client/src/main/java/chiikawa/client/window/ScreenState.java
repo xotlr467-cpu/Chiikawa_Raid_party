@@ -8,6 +8,6 @@ public enum ScreenState {
     LOBBY,
     /** 첫 BATTLE_STATE를 받음. */
     BATTLE,
-    /** BATTLE_END를 받음. */
+    /** 판이 끝남 (RUN_STATE의 VICTORY·DEFEAT, 004). */
     RESULT
 }

@@ -181,6 +181,7 @@
 |---|---|
 | `map` (칸, 길) | `RUN_MAP` |
 | `phase`, `floor`, `node`, `path`, `options`, `votes`, `totalRounds` | `RUN_STATE` |
+| `node`, `floor` (전투 칸 도착 때) | `RUN_LOG event=MOVE`의 칸. 규약 순서상 새 칸의 `BATTLE_STATE`가 `RUN_STATE`보다 먼저 오므로, 전투 화면 머리말(층·칸 종류)이 바로 맞게 보이도록 이동 기록으로 먼저 바꾼다 |
 | `timeLeftMs()` | `RUN_STATE`의 `timeLeftMs`를 받은 때부터 줄여 계산 (BattleView와 같은 방식) |
 | `choices` (종류, 후보) | `CHOICES` (본인), 다음 `RUN_STATE`에서 단계가 바뀌면 비움 |
 | `logs` | `RUN_LOG` 최근 10개 |

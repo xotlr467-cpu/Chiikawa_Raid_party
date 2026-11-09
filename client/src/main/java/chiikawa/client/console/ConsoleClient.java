@@ -3,12 +3,16 @@ package chiikawa.client.console;
 import chiikawa.client.RoomView;
 import chiikawa.client.BattleView;
 import chiikawa.client.BattleLogText;
+import chiikawa.client.RunLogText;
+import chiikawa.client.RunView;
 import chiikawa.client.ServerConnection;
 import chiikawa.common.model.Character;
+import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
+import chiikawa.common.protocol.RunEntries.MapNode;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -32,9 +36,12 @@ public final class ConsoleClient {
     private final Deque<Event> pendingInput = new ArrayDeque<>();
     private final RoomView view = new RoomView();
     private final BattleView battle = new BattleView();
+    private final RunView run = new RunView();
     private ServerConnection connection;
     private Stage stage;
     private boolean gameStarted;
+    /** 첫 투표 때 한 번만 지도를 저절로 보인다. 그 뒤로는 map 명령으로 본다. */
+    private boolean mapShown;
     private volatile boolean running;
 
     public ConsoleClient(Reader input, PrintWriter output) {
@@ -136,12 +143,26 @@ public final class ConsoleClient {
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
-                if (!battle.result().equals("ONGOING")) {
-                    output.println("전투가 끝났습니다. leave로 나갈 수 있습니다");
+                if (run.isOver()) {
+                    output.println("판이 끝났습니다. leave로 나갈 수 있습니다");
                     output.flush();
                     return;
                 }
                 String[] command = line.trim().split("\\s+");
+                if (command[0].equalsIgnoreCase("vote")) {
+                    if (command.length != 2) {
+                        output.println("사용법: vote <칸> (예: vote 1-2)");
+                    } else {
+                        try {
+                            // 갈 수 있는 칸인지는 서버가 정한다.
+                            connection.send(Message.vote(command[1]));
+                        } catch (MessageFormatException exception) {
+                            output.println("메시지 형식이 올바르지 않습니다");
+                        }
+                    }
+                    output.flush();
+                    return;
+                }
                 if (command[0].equalsIgnoreCase("play")) {
                     if (command.length < 2 || command.length > 3) {
                         output.println("사용법: play <번호> [닉네임]");
@@ -158,10 +179,18 @@ public final class ConsoleClient {
                 }
                 switch (normalized) {
                     case "end" -> connection.send(Message.endTurn());
-                    case "status" -> printBattleState();
+                    case "status" -> {
+                        if (run.phase().orElse(null) == RunPhase.VOTE) {
+                            printVote();
+                        } else {
+                            printBattleState();
+                        }
+                    }
+                    case "map" -> printMap();
                     case "hand" -> printHand();
                     case "help" -> printBattleHelp();
-                    default -> output.println("전투 명령: hand / play <번호> [닉네임] / end / status / help / leave");
+                    default -> output.println("게임 명령: map / vote <칸> / hand / play <번호> [닉네임] / end / status"
+                            + " / help / leave");
                 }
                 output.flush();
                 return;
@@ -219,8 +248,8 @@ public final class ConsoleClient {
                     }
                 }
                 if (gameStarted || view.phase().equals("IN_GAME")) {
-                    if (battle.round() == 0) {
-                        output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
+                    if (battle.round() == 0 && run.phase().isEmpty()) {
+                        output.println("지도를 기다리고 있습니다. leave로 나갈 수 있습니다");
                     }
                 } else {
                     output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / help / leave");
@@ -234,8 +263,40 @@ public final class ConsoleClient {
                 for (PlayerEntry player : PlayerEntry.decodeList(message.field(Message.PLAYERS).orElseThrow())) {
                     output.println("P" + order++ + " " + player.nickname() + " - " + player.character().displayName());
                 }
-                output.println("전투 상태를 기다리고 있습니다. status로 확인하거나 leave로 나갈 수 있습니다");
+                output.println("지도를 기다리고 있습니다. leave로 나갈 수 있습니다");
             }
+            case RUN_MAP -> {
+                run.accept(message);
+                output.println("지도를 받았습니다. 5층 최종보스까지 함께 갑니다 (map으로 다시 볼 수 있습니다)");
+            }
+            case RUN_STATE -> {
+                run.accept(message);
+                gameStarted = true;
+                stage = Stage.JOINED;
+                switch (run.phase().orElseThrow()) {
+                    case VOTE -> {
+                        if (!mapShown) {
+                            mapShown = true;
+                            printMap();
+                        }
+                        printVote();
+                    }
+                    case VICTORY -> {
+                        output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
+                        printRunSummary();
+                    }
+                    case DEFEAT -> {
+                        output.println("패배… " + run.floor() + "층에서 모두 쓰러졌습니다");
+                        printRunSummary();
+                    }
+                    default -> { /* 전투 상태는 BATTLE_STATE로 보인다. */ }
+                }
+            }
+            case RUN_LOG -> {
+                run.accept(message);
+                output.println(RunLogText.format(message));
+            }
+            case CHOICES -> run.accept(message);
             case BATTLE_STATE -> {
                 boolean wasMyTurn = battle.isMyTurn();
                 int previousRound = battle.round();
@@ -249,9 +310,9 @@ public final class ConsoleClient {
             }
             case HAND -> battle.accept(message);
             case BATTLE_END -> {
+                // 004: 전투 하나의 끝이다. 판의 끝은 RUN_STATE로 안다.
                 battle.accept(message);
-                output.println(battle.result().equals("VICTORY") ? "승리!" : "패배…");
-                printBattleState();
+                output.println(battle.result().equals("VICTORY") ? "전투 승리!" : "전투 패배…");
             }
             case BATTLE_LOG -> {
                 battle.accept(message);
@@ -292,6 +353,11 @@ public final class ConsoleClient {
         long timeLeftMs = battle.timeLeftMs();
         long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
         boolean ongoing = battle.result().equals("ONGOING");
+        var here = run.mapNode(run.node());
+        if (here.isPresent()) {
+            output.println("[" + run.floor() + "층 · " + here.get().kind().displayName() + "] "
+                    + battle.monster().name());
+        }
         output.println("라운드 " + battle.round() + (ongoing ? " | 차례: " + battle.turn()
                 + " (남은 시간 " + seconds + "초)" : " | 전투 종료"));
         var monster = battle.monster();
@@ -309,13 +375,58 @@ public final class ConsoleClient {
                     + "] HP " + player.hp() + "/" + player.maxHp() + " 보호막 " + player.shield()
                     + " 기력 " + player.energy() + " 손패 " + player.handSize() + state);
         }
-        output.println(ongoing ? "명령 안내: hand / play <번호> [닉네임] / end / status / help / leave"
+        output.println(ongoing ? "명령 안내: hand / play <번호> [닉네임] / end / status / map / help / leave"
                 : "명령 안내: leave (나가기)");
     }
 
     private void printBattleHelp() {
-        output.println("명령: hand (손패), play <번호> [닉네임] (카드 사용), "
-                + "end (턴 종료), status (전투 상태), help (도움말), leave (나가기)");
+        output.println("명령: map (지도), vote <칸> (갈 칸 투표), hand (손패), play <번호> [닉네임] (카드 사용), "
+                + "end (턴 종료), status (지금 상태), help (도움말), leave (나가기)");
+    }
+
+    /** 지도를 위층부터 글자로 보인다. 표시는 서버가 보낸 위치·지나온 칸·고를 칸 그대로이다. */
+    private void printMap() {
+        if (run.nodes().isEmpty()) {
+            output.println("지도를 기다리고 있습니다");
+            return;
+        }
+        output.println("지도 (* 지금 위치, v 지나옴, > 고를 수 있음)");
+        for (int floor = 5; floor >= 1; floor--) {
+            StringBuilder row = new StringBuilder(floor + "층 ");
+            for (MapNode node : run.nodes()) {
+                if (node.floor() != floor) {
+                    continue;
+                }
+                String mark = node.id().equals(run.node()) ? "*"
+                        : run.path().contains(node.id()) ? "v"
+                        : run.options().contains(node.id()) ? ">" : " ";
+                row.append(" ").append(mark).append(node.id()).append(" ").append(RunLogText.node(node));
+            }
+            output.println(row);
+        }
+        output.println("시작 " + (run.node().equals(Message.START) ? "*" : "v"));
+        StringBuilder roads = new StringBuilder("길:");
+        run.edges().forEach(edge -> roads.append(" ").append(edge.from()).append("→").append(edge.to()));
+        output.println(roads);
+    }
+
+    private void printVote() {
+        long timeLeftMs = run.timeLeftMs();
+        long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
+        output.println("갈 칸을 고르세요 (남은 시간 " + seconds + "초)");
+        for (String option : run.options()) {
+            String voters = String.join(", ", run.votes().stream()
+                    .filter(vote -> vote.node().equals(option)).map(vote -> vote.nickname()).toList());
+            String name = run.mapNode(option).map(RunLogText::node).orElse("");
+            output.println("  " + option + " " + name + (voters.isEmpty() ? "" : " ← " + voters));
+        }
+        output.println("명령 안내: vote <칸> (예: vote " + run.options().getFirst() + ") / map / leave");
+    }
+
+    private void printRunSummary() {
+        output.println("지나온 길: " + (run.path().isEmpty() ? "없음" : String.join(" → ", run.path())));
+        output.println("총 라운드: " + run.totalRounds());
+        output.println("명령 안내: leave (나가기)");
     }
 
     private void printHand() {
