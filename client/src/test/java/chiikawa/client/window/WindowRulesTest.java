@@ -24,6 +24,7 @@ class WindowRulesTest {
             Path.of("window", "CardChoice.java"),
             Path.of("window", "TargetSelection.java"),
             Path.of("window", "StateChange.java"),
+            Path.of("window", "MapLayout.java"),
             Path.of("BattleLogText.java"));
 
     @Test
