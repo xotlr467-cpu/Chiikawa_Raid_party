@@ -129,9 +129,9 @@ class BattleTest {
 
         @Test
         void startGivesMonsterHpByPlayerCount() {
-            assertEquals(50, monsterHpAfterStart(entry("가", Character.USAGI)));
+            assertEquals(40, monsterHpAfterStart(entry("가", Character.USAGI)));
             assertEquals(85, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI)));
-            assertEquals(120, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI),
+            assertEquals(200, monsterHpAfterStart(entry("가", Character.USAGI), entry("나", Character.USAGI),
                     entry("다", Character.USAGI)));
         }
 
@@ -550,7 +550,7 @@ class BattleTest {
             assertEquals(2, player.energy());
             assertEquals(handBefore - 1, player.handSize());
             assertEquals(discardBefore + 1, player.discardSize());
-            assertEquals(44, MonsterEntry.decode(field(state(result), "monster")).hp());
+            assertEquals(34, MonsterEntry.decode(field(state(result), "monster")).hp());
         }
 
         @Test

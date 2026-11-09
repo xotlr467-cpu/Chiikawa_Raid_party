@@ -49,8 +49,9 @@
 ## 밸런스 측정 (SC-006~SC-008)
 
 ```powershell
-javac -cp common/build/classes/java/main;server/build/classes/java/main -d build/verification tools/verification/RunBalance.java
-java -cp common/build/classes/java/main;server/build/classes/java/main;build/verification RunBalance 3 20
+./gradlew.bat :common:classes :server:classes
+javac -encoding UTF-8 -cp "common/build/classes/java/main;server/build/classes/java/main" -d build/verification tools/verification/RunBalance.java
+java "-Dstdout.encoding=UTF-8" -cp "common/build/classes/java/main;server/build/classes/java/main;build/verification" RunBalance 3 20
 ```
 
 **기대 결과**: 3인 20판 총 라운드 평균 15~30, 최종 승리 30~80%, 중간보스 전 패배 30% 이하. 1인·2인 최종 승리 20~90%.
