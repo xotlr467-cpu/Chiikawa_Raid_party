@@ -112,6 +112,16 @@ class GameSessionTest {
     }
 
     @Test
+    void rewardBeforeChoiceScreenShowsPendingNotice() {
+        enterLobby().forEach(session::accept);
+        session.accept(battleState("태식"));
+        session.accept(runState(RunPhase.REWARD));
+
+        assertEquals(ScreenState.BATTLE, session.screen());
+        assertEquals(GameSession.CHOICE_PENDING_TEXT, session.notice().orElseThrow().text());
+    }
+
+    @Test
     void disconnectReturnsToConnectWithFreshViewsAndNotice() {
         enterLobby().forEach(session::accept);
         session.accept(battleState("태식"));

@@ -9,6 +9,7 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
+import chiikawa.common.protocol.RunEntries;
 import chiikawa.common.protocol.RunEntries.MapEdge;
 import chiikawa.common.protocol.RunEntries.MapNode;
 import chiikawa.server.battle.Battle;
@@ -80,11 +81,22 @@ final class RunFixtures {
         return field(run.snapshot(0), Message.NODE);
     }
 
-    /** 지금 차례인 사람이 몬스터 HP를 1로 만든 뒤 공격해 이긴다. */
-    static List<Outgoing> win(Run run) {
+    /** 지금 차례인 사람이 몬스터 HP를 1로 만든 뒤 공격해 이긴다. 보상 단계에서 멈춘다. */
+    static List<Outgoing> winBattle(Run run) {
         Battle battle = run.battle();
         String turn = battle.currentTurn().orElseThrow();
         BattleTestAccess.setMonsterHp(battle, 1);
         return accepted(run.play(turn, BattleTestAccess.attackCard(battle, turn), null));
+    }
+
+    /** 이기고, 보상이 열리면 모두 건너뛴다. 이어서 보낸 메시지를 모두 돌려준다. */
+    static List<Outgoing> win(Run run) {
+        List<Outgoing> out = new ArrayList<>(winBattle(run));
+        if (run.phase() == chiikawa.common.model.RunPhase.REWARD) {
+            for (String nickname : RunEntries.decodeIds(field(run.snapshot(0), Message.WAITING))) {
+                out.addAll(accepted(run.choose(nickname, Message.SKIP)));
+            }
+        }
+        return out;
     }
 }

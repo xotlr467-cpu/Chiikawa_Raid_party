@@ -119,20 +119,22 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 ### 시험 (먼저 쓰고 실패 확인)
 
-- [ ] T040 [P] [US2] `server/src/test/java/chiikawa/server/run/RewardsTest.java`: 후보가 그 캐릭터의 카드 묶음 중 서로 다른 3종인지, 번호가 `r1`~`r3`인지, 중간보스 보상은 정확히 한 장이 강화된 카드인지(FR-018), 일반 전투 보상은 강화 카드가 없는지, 사람마다 따로 정해지는지(시드 여러 개) [@ts]
-- [ ] T041 [P] [US2] `server/src/test/java/chiikawa/server/run/RunRewardTest.java`: 전투 승리 뒤 `RUN_LOG(REVIVE)`(쓰러진 연결된 사람만, `maxHp × 20%` 내림·최소 1) → `RUN_STATE(REWARD, waiting=모두)` → 사람별 `CHOICES` 순서, `CHOOSE option=r2` → 덱에 카드 추가와 `RUN_LOG(GAIN)`·`waiting` 갱신, `SKIP` → 덱 그대로와 `RUN_LOG(SKIP)`, 모두 고르면 다음(투표 또는 보스), 30초 마감 때 안 고른 사람은 `SKIP`, 끊긴 사람은 건너뜀, 끊긴 사람은 살아나지 않음, 거절 `NOT_CHOOSING`(투표 중), `ALREADY_CHOSEN`, `OPTION_INVALID`(`r4`, 남의 번호), 보상 중 `PLAY` → `NOT_IN_BATTLE`, 최종보스 승리 뒤에는 보상 없이 `VICTORY` [@ts]
-- [ ] T042 [P] [US2] `client/src/test/java/chiikawa/client/RunViewTest.java`에 더한다: `CHOICES`를 보관하고 단계가 바뀐 `RUN_STATE`에서 비우는지, `waiting` 보관 [@ts]
-- [ ] T043 [P] [US2] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`에 더한다: 보상 후보 출력("1. 콩 (피해 5)", 강화면 "콩+ (피해 8)"), `pick 2` → `CHOOSE option=r2`, `pick skip` → `CHOOSE option=SKIP`, 기다리는 사람 출력, 범위 밖 번호는 보내지 않고 안내 [@ts]
+- [x] T040 [P] [US2] `server/src/test/java/chiikawa/server/run/RewardsTest.java`: 후보가 그 캐릭터의 카드 묶음 중 서로 다른 3종인지, 번호가 `r1`~`r3`인지, 중간보스 보상은 정확히 한 장이 강화된 카드인지(FR-018), 일반 전투 보상은 강화 카드가 없는지, 사람마다 따로 정해지는지(시드 여러 개) [@ts]
+- [x] T041 [P] [US2] `server/src/test/java/chiikawa/server/run/RunRewardTest.java`: 전투 승리 뒤 `RUN_LOG(REVIVE)`(쓰러진 연결된 사람만, `maxHp × 20%` 내림·최소 1) → `RUN_STATE(REWARD, waiting=모두)` → 사람별 `CHOICES` 순서, `CHOOSE option=r2` → 덱에 카드 추가와 `RUN_LOG(GAIN)`·`waiting` 갱신, `SKIP` → 덱 그대로와 `RUN_LOG(SKIP)`, 모두 고르면 다음(투표 또는 보스), 30초 마감 때 안 고른 사람은 `SKIP`, 끊긴 사람은 건너뜀, 끊긴 사람은 살아나지 않음, 거절 `NOT_CHOOSING`(투표 중), `ALREADY_CHOSEN`, `OPTION_INVALID`(`r4`, 남의 번호), 보상 중 `PLAY` → `NOT_IN_BATTLE`, 최종보스 승리 뒤에는 보상 없이 `VICTORY` [@ts]
+- [x] T042 [P] [US2] `client/src/test/java/chiikawa/client/RunViewTest.java`에 더한다: `CHOICES`를 보관하고 단계가 바뀐 `RUN_STATE`에서 비우는지, `waiting` 보관 [@ts]
+- [x] T043 [P] [US2] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`에 더한다: 보상 후보 출력("1. 콩 (피해 5)", 강화면 "콩+ (피해 8)"), `pick 2` → `CHOOSE option=r2`, `pick skip` → `CHOOSE option=SKIP`, 기다리는 사람 출력, 범위 밖 번호는 보내지 않고 안내 [@ts]
 
 ### 구현
 
-- [ ] T044 [P] [US2] `server/src/main/java/chiikawa/server/run/Rewards.java`(새로): 후보 3장 고르기(일반·중간보스) [@ts]
-- [ ] T045 [US2] `server/src/main/java/chiikawa/server/run/Run.java`: 단계 `REWARD`, 승리 뒤 부활, `choose(nick, option)`, 사람별 선택지·`picked`, 마감 상수 `CHOICE_LIMIT_MS = 30000`, 모두 고르면 다음 칸으로. `RunPlayer`에 카드 더하기(새 번호) [@ts]
-- [ ] T046 [US2] `server/src/main/java/chiikawa/server/GameLoop.java`: `CHOOSE` 요청을 `Run`에 넘긴다 [@ts]
-- [ ] T047 [US2] `client/src/main/java/chiikawa/client/RunView.java`·`console/ConsoleClient.java`: 선택지 보관과 `pick <번호|skip>` 명령, 보상 출력 [@ts]
-- [ ] T048 [US2] `./gradlew.bat test` 통과, 콘솔 2개로 quickstart 시나리오 B 4·5번(보상 기다리기, 쓰러진 사람 부활)과 시나리오 D 2·3번을 확인하고 PR 3을 연다 [@ts]
+- [x] T044 [P] [US2] `server/src/main/java/chiikawa/server/run/Rewards.java`(새로): 후보 3장 고르기(일반·중간보스) [@ts]
+- [x] T045 [US2] `server/src/main/java/chiikawa/server/run/Run.java`: 단계 `REWARD`, 승리 뒤 부활, `choose(nick, option)`, 사람별 선택지·`picked`, 마감 상수 `CHOICE_LIMIT_MS = 30000`, 모두 고르면 다음 칸으로. `RunPlayer`에 카드 더하기(새 번호) [@ts]
+- [x] T046 [US2] `server/src/main/java/chiikawa/server/GameLoop.java`: `CHOOSE` 요청을 `Run`에 넘긴다 [@ts]
+- [x] T047 [US2] `client/src/main/java/chiikawa/client/RunView.java`·`console/ConsoleClient.java`: 선택지 보관과 `pick <번호|skip>` 명령, 보상 출력 [@ts]
+- [x] T048 [US2] `./gradlew.bat test` 통과, 콘솔 2개로 quickstart 시나리오 B 4·5번(보상 기다리기, 쓰러진 사람 부활)과 시나리오 D 2·3번을 확인하고 PR 3을 연다 [@ts]
 
 **Checkpoint**: 콘솔로 덱을 키우며 한 판을 끝낼 수 있다.
+
+**US2 확인 기록 (2026-11-09)**: `./gradlew.bat test` 모두 통과. 실제 서버에 자동 플레이 1·2·3명(투표 첫 칸, 보상 첫 후보)으로 판 끝까지 진행해 전투마다 보상 기록(`GAIN`)과 중간보스 강화 카드(예: `FLURRY+`)를 확인했다. 창은 아직 고르지 못해 30초 뒤 건너뛴다("보상 화면은 준비 중" 알림, US4에서 바꿈).
 
 ---
 

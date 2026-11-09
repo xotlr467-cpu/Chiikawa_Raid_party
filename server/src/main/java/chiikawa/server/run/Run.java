@@ -9,24 +9,31 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
 import chiikawa.common.protocol.RunEntries;
+import chiikawa.common.protocol.RunEntries.ChoiceKind;
+import chiikawa.common.protocol.RunEntries.ChoiceOption;
+import chiikawa.common.protocol.RunEntries.LogEvent;
 import chiikawa.common.protocol.RunEntries.MapNode;
 import chiikawa.common.protocol.RunEntries.Vote;
 import chiikawa.server.battle.Battle;
 import chiikawa.server.battle.BattleOutcome;
 import chiikawa.server.battle.BattleResult;
+import chiikawa.server.battle.Card;
 import chiikawa.server.battle.Seat;
 import chiikawa.server.run.RunResult.Outgoing;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 한 판의 규칙 (004 data-model 1번): 지도, 투표, 칸 처리, 전투 이어가기.
+ * 한 판의 규칙 (004 data-model 1번): 지도, 투표, 칸 처리, 전투 이어가기, 보상.
  * 소켓·스레드·시간을 모르는 순수 로직이며 게임 스레드(GameLoop)에서만 부른다.
  * 전투 한 번은 칸에 도착할 때마다 새로 만드는 {@link Battle}이 맡는다.
  */
@@ -34,6 +41,10 @@ public final class Run {
 
     /** 투표 마감. 시간을 재는 일은 GameLoop가 맡는다. */
     public static final long VOTE_LIMIT_MS = 20000;
+    /** 보상·강화 선택 마감. */
+    public static final long CHOICE_LIMIT_MS = 30000;
+    /** 전투 승리 뒤 쓰러져 있던 사람이 살아나는 HP (최대 HP의 %, 내림, 최소 1). */
+    static final int REVIVE_PERCENT = 20;
 
     private final RunMap map;
     private final List<RunPlayer> players;
@@ -43,6 +54,11 @@ public final class Run {
     private final List<String> path = new ArrayList<>();
     private List<String> options = List.of();
     private final Map<String, String> votes = new HashMap<>();
+    /** 보상·강화 중 사람별 후보. 연결된 사람만 있다. */
+    private final Map<String, List<ChoiceOption>> offers = new LinkedHashMap<>();
+    private final Set<String> picked = new HashSet<>();
+    /** 새로 얻는 카드의 번호. 판 안에서 겹치지 않는다. */
+    private int nextCardId;
     private Battle battle;
     private int finishedRounds;
     /** 마감이 바뀔 때마다 늘어나는 번호의 바탕. 전투 중에는 전투의 차례 번호를 더한다. */
@@ -63,6 +79,7 @@ public final class Run {
             created.add(new RunPlayer(seat.nickname(), seat.character(), seat.deck()));
         }
         this.players = List.copyOf(created);
+        this.nextCardId = 1 + created.stream().mapToInt(player -> player.deck().size()).sum();
     }
 
     // ---- 요청 ----
@@ -108,9 +125,36 @@ public final class Run {
         return inBattle(() -> battle.endTurn(nickname));
     }
 
-    /** 보상·강화 선택. 보상은 US2, 강화는 US3에서 받는다. */
+    /** 보상·강화 선택. 한 번 고르면 바꿀 수 없고, {@code SKIP}이면 건너뛴다. */
     public RunResult choose(String nickname, String option) {
-        return new RunResult.Rejected(RejectCode.NOT_CHOOSING);
+        if (!choosing()) {
+            return new RunResult.Rejected(RejectCode.NOT_CHOOSING);
+        }
+        Optional<RunPlayer> chooser = find(nickname).filter(RunPlayer::connected);
+        if (chooser.isEmpty()) {
+            return new RunResult.Rejected(RejectCode.NOT_JOINED);
+        }
+        if (picked.contains(nickname)) {
+            return new RunResult.Rejected(RejectCode.ALREADY_CHOSEN);
+        }
+        List<Outgoing> out = new ArrayList<>();
+        if (Message.SKIP.equals(option)) {
+            out.add(all(Message.runLog(LogEvent.SKIP, nickname, "")));
+        } else {
+            Optional<ChoiceOption> chosen = offers.getOrDefault(nickname, List.of()).stream()
+                    .filter(candidate -> candidate.id().equals(option)).findFirst();
+            if (chosen.isEmpty()) {
+                return new RunResult.Rejected(RejectCode.OPTION_INVALID);
+            }
+            apply(chooser.get(), chosen.get(), out);
+        }
+        picked.add(nickname);
+        if (allPicked()) {
+            finishChoice(out);
+        } else {
+            out.add(all(state()));
+        }
+        return new RunResult.Accepted(out);
     }
 
     /** 마감. 지금 마감의 번호가 아니면(늦게 온 시간 초과) 무시한다. */
@@ -122,6 +166,15 @@ public final class Run {
         switch (phase) {
             case VOTE -> resolveVote(out);
             case BATTLE -> afterBattleAction(battle.timeout(battle.turnSeq()), out);
+            case REWARD, UPGRADE -> {
+                // 마감까지 안 고른 사람은 건너뛴 것으로 한다(FR-019).
+                for (RunPlayer player : players) {
+                    if (player.connected() && !picked.contains(player.nickname())) {
+                        out.add(all(Message.runLog(LogEvent.SKIP, player.nickname(), "")));
+                    }
+                }
+                finishChoice(out);
+            }
             default -> {
             }
         }
@@ -143,6 +196,8 @@ public final class Run {
             end(RunPhase.DEFEAT, out);
         } else if (phase == RunPhase.VOTE && allVoted()) {
             resolveVote(out);
+        } else if (choosing() && allPicked()) {
+            finishChoice(out);
         } else {
             out.add(all(state()));
         }
@@ -164,6 +219,7 @@ public final class Run {
     public long timerLimitMs() {
         return switch (phase) {
             case VOTE -> VOTE_LIMIT_MS;
+            case REWARD, UPGRADE -> CHOICE_LIMIT_MS;
             case BATTLE -> battle.currentTurn().isPresent() ? Battle.TURN_LIMIT_MS : 0;
             default -> 0;
         };
@@ -181,7 +237,15 @@ public final class Run {
                 }
             }
         }
-        return Message.runState(phase, floor(), node, path, voting ? options : List.of(), voteList, List.of(),
+        List<String> waiting = new ArrayList<>();
+        if (choosing()) {
+            for (RunPlayer player : players) {
+                if (player.connected() && !picked.contains(player.nickname())) {
+                    waiting.add(player.nickname());
+                }
+            }
+        }
+        return Message.runState(phase, floor(), node, path, voting ? options : List.of(), voteList, waiting,
                 timerLimitMs() > 0 && phase != RunPhase.BATTLE ? timeLeftMs : 0, totalRounds());
     }
 
@@ -253,8 +317,59 @@ public final class Run {
         } else if (map.node(node).kind() == NodeKind.FINAL_BOSS) {
             end(RunPhase.VICTORY, out);
         } else {
-            goNext(out);
+            startReward(out);
         }
+    }
+
+    /** FR-016: 연결된 사람 중 쓰러진 사람을 살리고, 사람마다 보상 후보를 보낸다. */
+    private void startReward(List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (player.connected() && player.hp() == 0) {
+                int hp = Math.max(1, player.maxHp() * REVIVE_PERCENT / 100);
+                player.setHp(hp);
+                out.add(all(Message.runLog(LogEvent.REVIVE, player.nickname(), String.valueOf(hp))));
+            }
+        }
+        boolean midBoss = map.node(node).kind() == NodeKind.MID_BOSS;
+        openChoice(RunPhase.REWARD, out, player -> Rewards.offer(player.character(), midBoss, random));
+    }
+
+    /** 선택 단계를 연다: RUN_STATE(모두) → CHOICES(사람마다). */
+    private void openChoice(RunPhase kind, List<Outgoing> out, Function<RunPlayer, List<ChoiceOption>> offerer) {
+        seqBase = timerSeq() + 1;
+        phase = kind;
+        offers.clear();
+        picked.clear();
+        for (RunPlayer player : players) {
+            if (player.connected()) {
+                offers.put(player.nickname(), offerer.apply(player));
+            }
+        }
+        out.add(all(state()));
+        ChoiceKind choiceKind = kind == RunPhase.REWARD ? ChoiceKind.REWARD : ChoiceKind.UPGRADE;
+        offers.forEach((nickname, candidates) -> out.add(to(nickname, Message.choices(choiceKind, candidates))));
+    }
+
+    /** 고른 것을 바로 덱에 반영하고 모두에게 알린다. */
+    private void apply(RunPlayer player, ChoiceOption chosen, List<Outgoing> out) {
+        Card card = new Card("c" + nextCardId, chosen.card());
+        nextCardId += 1;
+        player.addCard(card);
+        out.add(all(Message.runLog(LogEvent.GAIN, player.nickname(), card.card().key())));
+    }
+
+    private void finishChoice(List<Outgoing> out) {
+        offers.clear();
+        picked.clear();
+        goNext(out);
+    }
+
+    private boolean choosing() {
+        return phase == RunPhase.REWARD || phase == RunPhase.UPGRADE;
+    }
+
+    private boolean allPicked() {
+        return players.stream().filter(RunPlayer::connected).allMatch(player -> picked.contains(player.nickname()));
     }
 
     /** 다음 칸이 하나면 투표 없이 바로 가고(FR-009), 여럿이면 투표를 연다. */
@@ -335,6 +450,8 @@ public final class Run {
         battle = null;
         options = List.of();
         votes.clear();
+        offers.clear();
+        picked.clear();
         out.add(all(state()));
     }
 
