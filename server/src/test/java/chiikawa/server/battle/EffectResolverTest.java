@@ -46,38 +46,38 @@ class EffectResolverTest {
     @Test
     void kongHitsFive() {
         assertEquals(List.of(effect(M, "DAMAGE", 5)), onMonster(CardKind.KONG));
-        assertEquals(75, monster.hp());
+        assertEquals(80, monster.hp());
     }
 
     @Test
     void hitHitsSix() {
         assertEquals(List.of(effect(M, "DAMAGE", 6)), onMonster(CardKind.HIT));
-        assertEquals(74, monster.hp());
+        assertEquals(79, monster.hp());
     }
 
     @Test
     void scratchHitsSix() {
         assertEquals(List.of(effect(M, "DAMAGE", 6)), onMonster(CardKind.SCRATCH));
-        assertEquals(74, monster.hp());
+        assertEquals(79, monster.hp());
     }
 
     @Test
     void comboRecordsEachHit() {
         assertEquals(List.of(effect(M, "DAMAGE", 3), effect(M, "DAMAGE", 3)), onMonster(CardKind.COMBO));
-        assertEquals(74, monster.hp());
+        assertEquals(79, monster.hp());
     }
 
     @Test
     void flurryRecordsEachHit() {
         assertEquals(List.of(effect(M, "DAMAGE", 4), effect(M, "DAMAGE", 4), effect(M, "DAMAGE", 4)),
                 onMonster(CardKind.FLURRY));
-        assertEquals(68, monster.hp());
+        assertEquals(73, monster.hp());
     }
 
     @Test
     void halfHalfHitsThenShieldsUser() {
         assertEquals(List.of(effect(M, "DAMAGE", 7), effect("태식", "SHIELD", 5)), onMonster(CardKind.HALF_HALF));
-        assertEquals(73, monster.hp());
+        assertEquals(78, monster.hp());
         assertEquals(5, user.shield());
     }
 
@@ -90,7 +90,7 @@ class EffectResolverTest {
         assertEquals(List.of(effect(M, "BLOCKED", 2), effect(M, "DAMAGE", 3)), onMonster(CardKind.KONG));
 
         assertEquals(0, monster.shield());
-        assertEquals(77, monster.hp());
+        assertEquals(82, monster.hp());
     }
 
     @Test
@@ -100,7 +100,7 @@ class EffectResolverTest {
         assertEquals(List.of(effect(M, "BLOCKED", 5)), onMonster(CardKind.KONG));
 
         assertEquals(5, monster.shield());
-        assertEquals(80, monster.hp());
+        assertEquals(85, monster.hp());
     }
 
     @Test
@@ -110,7 +110,7 @@ class EffectResolverTest {
         assertEquals(List.of(effect(M, "BLOCKED", 3), effect(M, "BLOCKED", 1), effect(M, "DAMAGE", 2)),
                 onMonster(CardKind.COMBO));
 
-        assertEquals(78, monster.hp());
+        assertEquals(83, monster.hp());
     }
 
     // ---- 여러 번 피해 도중 HP 0 ----

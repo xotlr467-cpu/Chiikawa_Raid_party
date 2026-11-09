@@ -26,10 +26,20 @@ final class BattlePlayer extends Combatant {
     private State state = State.ALIVE;
 
     BattlePlayer(String nickname, Character character, CardPile pile) {
-        super(character.maxHp());
+        this(nickname, character, character.maxHp(), character.maxHp(), pile);
+    }
+
+    /** 004: 지난 전투의 HP로 시작한다. */
+    BattlePlayer(String nickname, Character character, int hp, int maxHp, CardPile pile) {
+        super(maxHp);
+        setHp(hp);
         this.nickname = nickname;
         this.character = character;
         this.pile = pile;
+    }
+
+    Character character() {
+        return character;
     }
 
     String nickname() {
@@ -99,7 +109,7 @@ final class BattlePlayer extends Combatant {
     }
 
     List<HandCard> handCards() {
-        return pile.hand().stream().map(card -> new HandCard(card.id(), card.kind())).toList();
+        return pile.hand().stream().map(card -> new HandCard(card.id(), card.card())).toList();
     }
 
     BattlePlayerEntry toEntry() {

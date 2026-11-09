@@ -80,32 +80,34 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 ### 시험 (먼저 쓰고 실패 확인)
 
-- [ ] T019 [P] [US1] `server/src/test/java/chiikawa/server/run/RunMapTest.java`: 시드 100개로 만든 지도가 모두 data-model 2번을 지키는지 시험한다 — 층별 칸 수("1층 2~3, 2층 2~3, 3층 1, 4층 2~3, 5층 1"), 칸 종류("2층·4층은 `BATTLE` 1개 이상, `REST`·`UPGRADE` 중 1개 이상"), 길("1층 각 칸 → 2층 1~2칸, 2층 모든 칸은 들어오는 길 1개 이상, 2층 전부 → `3-1`, `3-1` → 4층 전부, 4층 전부 → `5-1`"), 일반 전투 칸만 일반 몬스터, 보스 칸 몬스터, 모든 칸이 시작에서 닿고 `5-1`까지 이어짐(SC-002) [@ts]
-- [ ] T020 [P] [US1] `server/src/test/java/chiikawa/server/battle/BattleSeatTest.java`: `Battle(List<Seat>, MonsterKind, Random)`이 시작 HP를 그대로 쓰고(최대 HP가 아님), 보호막·강화 0, 받은 덱 전체를 섞어 쓰며 카드 번호를 그대로 쓰는지, 끊긴 자리는 `LEFT`로 시작해 차례를 받지 않는지, 몬스터 HP가 `MonsterKind.maxHp(인원)`인지, 몬스터 종류별 행동(`BITE` 6, `SCREECH` 다음 공격 +3, `BURROW` 보호막 8, `ROAR`, `SMASH` 14, `QUAKE` 모두 8)이 처리되는지, 끝난 뒤 `seats()`로 남은 HP와 쓰러짐을 돌려주는지 시험한다 [@ts]
-- [ ] T021 [P] [US1] `server/src/test/java/chiikawa/server/run/RunVoteTest.java`: FR-007/SC-003 — 모두 투표하면 바로 결정, 최다 득표 칸, 동점이면 P1의 칸, P1이 동점 칸에 안 찍었으면 `options` 순서상 첫 동점 칸, 아무도 안 고르면 첫 칸, 마감 전 투표 바꾸기, 끊긴 사람 표는 버리고 남은 사람이 다 찍었으면 바로 결정, `NOT_VOTING`(전투 중 투표), `NODE_INVALID`(이어지지 않은 칸·지난 층 칸), 늦게 온 `timeout(seq)`는 무시 [@ts]
-- [ ] T022 [P] [US1] `server/src/test/java/chiikawa/server/run/RunFlowTest.java`: 게임 시작 때 `RUN_MAP` → `RUN_STATE(VOTE, floor=0, node=START)` 순서, 칸 결정 때 `RUN_LOG(MOVE)` → `HAND` → `BATTLE_STATE` → `RUN_STATE(BATTLE)` 순서, 전투 승리 뒤 다음 층이 여럿이면 `VOTE`·하나면 투표 없이 보스 전투(FR-009), HP가 다음 전투로 이어짐(FR-014), 최종보스 승리 → `VICTORY`, 전원 쓰러짐 → `DEFEAT`(진 층 남음), 지도 중 `PLAY`·`END_TURN` → `NOT_IN_BATTLE`, 연결된 사람이 없으면 `DEFEAT`, `totalRounds` 합, 휴식·강화 칸은 `RUN_LOG(MOVE)`만 보내고 다음으로(US3 전 임시) [@ts]
-- [ ] T023 [P] [US1] `server/src/test/java/chiikawa/server/GameLoopRunTest.java`: `FakeTurnTimer`로 투표 20초·차례 60초 마감이 `run.timerSeq()`가 바뀔 때마다 다시 맞춰지는지, 지난 번호의 시간 초과는 버리는지, `VOTE` 요청이 `Run`에 넘어가 거절이 본인에게만 가는지, 끊김 때 `ROOM_STATE`를 먼저 보내는지 시험한다. 기존 `GameLoopBattleTest`는 새 흐름(투표 뒤 전투)에 맞게 고친다 [@ts]
-- [ ] T024 [P] [US1] `client/src/test/java/chiikawa/client/RunViewTest.java`: `RUN_MAP`·`RUN_STATE`·`RUN_LOG`를 받으면 지도, 단계, 층, 칸, 지나온 길, 고를 칸, 투표, 남은 시간(받은 때부터 줄어듦), 총 라운드, 최근 기록 10개가 맞게 보관되는지 [@ts]
-- [ ] T025 [P] [US1] `client/src/test/java/chiikawa/client/RunLogTextTest.java`: `MOVE`("2-1 휴식 칸으로 갑니다"), `HEAL`, `REVIVE`, `GAIN`, `UPGRADE`, `SKIP` 문장과, 강화 카드 이름("콩+") [@ts]
-- [ ] T026 [P] [US1] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`: `map`이 층별 칸·종류·길·지금 위치·고를 칸을 글자로 보이는지, `vote 1-2`가 `VOTE node=1-2`를 보내는지, 투표 현황·남은 시간 출력, 전투 상태에 "1층 · 일반 · 기치기치벌레"가 보이는지, `BATTLE_END` 뒤 게임이 끝나지 않고 `VICTORY`/`DEFEAT`에서 결과(최종 승리 또는 진 층, 지나온 길, 총 라운드)를 보이는지 [@ts]
+- [x] T019 [P] [US1] `server/src/test/java/chiikawa/server/run/RunMapTest.java`: 시드 100개로 만든 지도가 모두 data-model 2번을 지키는지 시험한다 — 층별 칸 수("1층 2~3, 2층 2~3, 3층 1, 4층 2~3, 5층 1"), 칸 종류("2층·4층은 `BATTLE` 1개 이상, `REST`·`UPGRADE` 중 1개 이상"), 길("1층 각 칸 → 2층 1~2칸, 2층 모든 칸은 들어오는 길 1개 이상, 2층 전부 → `3-1`, `3-1` → 4층 전부, 4층 전부 → `5-1`"), 일반 전투 칸만 일반 몬스터, 보스 칸 몬스터, 모든 칸이 시작에서 닿고 `5-1`까지 이어짐(SC-002) [@ts]
+- [x] T020 [P] [US1] `server/src/test/java/chiikawa/server/battle/BattleSeatTest.java`: `Battle(List<Seat>, MonsterKind, Random)`이 시작 HP를 그대로 쓰고(최대 HP가 아님), 보호막·강화 0, 받은 덱 전체를 섞어 쓰며 카드 번호를 그대로 쓰는지, 끊긴 자리는 `LEFT`로 시작해 차례를 받지 않는지, 몬스터 HP가 `MonsterKind.maxHp(인원)`인지, 몬스터 종류별 행동(`BITE` 6, `SCREECH` 다음 공격 +3, `BURROW` 보호막 8, `ROAR`, `SMASH` 14, `QUAKE` 모두 8)이 처리되는지, 끝난 뒤 `seats()`로 남은 HP와 쓰러짐을 돌려주는지 시험한다 [@ts]
+- [x] T021 [P] [US1] `server/src/test/java/chiikawa/server/run/RunVoteTest.java`: FR-007/SC-003 — 모두 투표하면 바로 결정, 최다 득표 칸, 동점이면 P1의 칸, P1이 동점 칸에 안 찍었으면 `options` 순서상 첫 동점 칸, 아무도 안 고르면 첫 칸, 마감 전 투표 바꾸기, 끊긴 사람 표는 버리고 남은 사람이 다 찍었으면 바로 결정, `NOT_VOTING`(전투 중 투표), `NODE_INVALID`(이어지지 않은 칸·지난 층 칸), 늦게 온 `timeout(seq)`는 무시 [@ts]
+- [x] T022 [P] [US1] `server/src/test/java/chiikawa/server/run/RunFlowTest.java`: 게임 시작 때 `RUN_MAP` → `RUN_STATE(VOTE, floor=0, node=START)` 순서, 칸 결정 때 `RUN_LOG(MOVE)` → `HAND` → `BATTLE_STATE` → `RUN_STATE(BATTLE)` 순서, 전투 승리 뒤 다음 층이 여럿이면 `VOTE`·하나면 투표 없이 보스 전투(FR-009), HP가 다음 전투로 이어짐(FR-014), 최종보스 승리 → `VICTORY`, 전원 쓰러짐 → `DEFEAT`(진 층 남음), 지도 중 `PLAY`·`END_TURN` → `NOT_IN_BATTLE`, 연결된 사람이 없으면 `DEFEAT`, `totalRounds` 합, 휴식·강화 칸은 `RUN_LOG(MOVE)`만 보내고 다음으로(US3 전 임시) [@ts]
+- [x] T023 [P] [US1] `server/src/test/java/chiikawa/server/GameLoopBattleTest.java`(새 파일 대신 기존 시험을 투표 → 전투 흐름으로 고침): `FakeTurnTimer`로 투표 20초·차례 60초 마감이 `run.timerSeq()`가 바뀔 때마다 다시 맞춰지는지, 지난 번호의 시간 초과는 버리는지, `VOTE` 요청이 `Run`에 넘어가 거절이 본인에게만 가는지, 끊김 때 `ROOM_STATE`를 먼저 보내는지 시험한다. 기존 `GameLoopBattleTest`는 새 흐름(투표 뒤 전투)에 맞게 고친다 [@ts]
+- [x] T024 [P] [US1] `client/src/test/java/chiikawa/client/RunViewTest.java`: `RUN_MAP`·`RUN_STATE`·`RUN_LOG`를 받으면 지도, 단계, 층, 칸, 지나온 길, 고를 칸, 투표, 남은 시간(받은 때부터 줄어듦), 총 라운드, 최근 기록 10개가 맞게 보관되는지 [@ts]
+- [x] T025 [P] [US1] `client/src/test/java/chiikawa/client/RunLogTextTest.java`: `MOVE`("2-1 휴식 칸으로 갑니다"), `HEAL`, `REVIVE`, `GAIN`, `UPGRADE`, `SKIP` 문장과, 강화 카드 이름("콩+") [@ts]
+- [x] T026 [P] [US1] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`: `map`이 층별 칸·종류·길·지금 위치·고를 칸을 글자로 보이는지, `vote 1-2`가 `VOTE node=1-2`를 보내는지, 투표 현황·남은 시간 출력, 전투 상태에 "1층 · 일반 · 기치기치벌레"가 보이는지, `BATTLE_END` 뒤 게임이 끝나지 않고 `VICTORY`/`DEFEAT`에서 결과(최종 승리 또는 진 층, 지나온 길, 총 라운드)를 보이는지 [@ts]
 
 ### 구현
 
-- [ ] T027 [P] [US1] `server/src/main/java/chiikawa/server/battle/Seat.java`(새로): record `Seat(String nickname, Character character, int hp, int maxHp, List<Card> deck, boolean connected)` [@ts]
-- [ ] T028 [US1] `server/src/main/java/chiikawa/server/battle/Monster.java`: `MonsterKind`로 만들고(`Monster.of(kind, playerCount)`), 상수 대신 `MonsterAction`의 효과·수치로 행동한다. `toEntry()`는 종류의 이름을 쓴다 [@ts]
-- [ ] T029 [US1] `server/src/main/java/chiikawa/server/battle/Battle.java`·`BattlePlayer.java`·`Card.java`: 생성자 `Battle(List<Seat>, MonsterKind, Random)`을 더하고, 기존 `Battle(List<PlayerEntry>, Random)`은 "시작 덱, 최대 HP, `GREEN_BIG`"으로 새 생성자를 부르게 남긴다(research 2번). `seats()`로 전투 뒤 HP·쓰러짐을 돌려준다. 몬스터 행동 처리를 `Monster`의 정의로 바꾼다. `snapshot`에 `monsterKind` [@ts]
-- [ ] T030 [P] [US1] `server/src/main/java/chiikawa/server/run/RunMap.java`(새로): `generate(Random)`, 칸·길 조회(`node(id)`, `next(id)`, `firstFloor()`), `toMessage()`(`RUN_MAP`) [@ts]
-- [ ] T031 [P] [US1] `server/src/main/java/chiikawa/server/run/RunPlayer.java`(새로): 닉네임, 캐릭터, `hp`, `maxHp`, 덱(판 안에서 겹치지 않는 `c1`… 번호, 판 끝까지 같은 번호), `connected`, `down`, `toSeat()` [@ts]
-- [ ] T032 [P] [US1] `server/src/main/java/chiikawa/server/run/RunResult.java`(새로): sealed `Accepted(List<Outgoing> messages)` / `Rejected(RejectCode)`. `Outgoing`은 "모두에게" 또는 "한 사람에게" 보낼 메시지를 보낼 순서대로 담는다 [@ts]
-- [ ] T033 [US1] `server/src/main/java/chiikawa/server/run/Run.java`(새로): `start()`, `vote(nick, node)`, `play`/`endTurn`(전투에 넘김), `leave(nick)`, `timeout(seq)`, `timerSeq()`, `timerLimitMs()`, `snapshot(timeLeftMs)`. 단계 `VOTE`/`BATTLE`/`VICTORY`/`DEFEAT`, 투표 결정(data-model 1번 "투표 결정"), 칸 처리, 다음 칸이 하나면 바로 처리, 전투 끝나면 HP를 `RunPlayer`로 돌려받기, 휴식·강화 칸은 `MOVE`만 보내고 지나가기(US3에서 채움). 마감 상수 `VOTE_LIMIT_MS = 20000` [@ts]
-- [ ] T034 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`: `battle` 대신 `run`을 갖고, `GAME_START` 뒤 `Run`을 만들고, `VOTE`·`PLAY`·`END_TURN`·`LEAVE`·끊김을 `Run`에 넘기고, `RunResult.Accepted`의 메시지를 순서대로 보낸다. 타이머는 `run.timerSeq()`가 바뀌면 `run.timerLimitMs()`로 다시 맞춘다(research 4번). 게임이 끝나는 기준을 `BATTLE_END`에서 `RUN_STATE`의 `VICTORY`/`DEFEAT`로 바꾼다 [@ts]
-- [ ] T035 [P] [US1] `client/src/main/java/chiikawa/client/RunView.java`(새로)와 `RunLogText.java`(새로): data-model 7번 [@ts]
-- [ ] T036 [US1] `client/src/main/java/chiikawa/client/BattleView.java`: `monsterKind`를 보관하고, 새 전투의 첫 `BATTLE_STATE`(라운드 1)를 받으면 지난 전투 기록을 비운다 [@ts]
-- [ ] T037 [US1] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`: `RunView`를 쓰고, `map`·`vote <칸>` 명령, 투표 현황·이동 기록 출력, 전투 상태 머리에 층·칸 종류·몬스터 이름, `BATTLE_END`에서 끝내지 않고 `VICTORY`/`DEFEAT`에서 결과 출력, 도움말 갱신 [@ts]
-- [ ] T038 [US1] 창이 깨지지 않게 최소한만 맞춘다: `client/src/main/java/chiikawa/client/window/GameSession.java`가 `RunView`를 갖고, `RESULT` 화면 기준을 `RUN_STATE`의 `VICTORY`/`DEFEAT`로 바꾸고, 투표 중에는 전투 화면 대신 "지도 화면 준비 중" 알림을 둔다(지도 화면은 US4). `client/src/test/java/chiikawa/client/window/GameSessionBattleTest.java`를 맞춘다 [@ts]
-- [ ] T039 [US1] `./gradlew.bat test` 통과, 서버 + 콘솔 2개로 quickstart 시나리오 E의 지도·투표·전투 부분과 시나리오 D 1번(이어지지 않은 칸 투표 거절)을 직접 확인하고 PR 2를 연다 [@ts]
+- [x] T027 [P] [US1] `server/src/main/java/chiikawa/server/battle/Seat.java`(새로): record `Seat(String nickname, Character character, int hp, int maxHp, List<Card> deck, boolean connected)` [@ts]
+- [x] T028 [US1] `server/src/main/java/chiikawa/server/battle/Monster.java`: `MonsterKind`로 만들고(`Monster.of(kind, playerCount)`), 상수 대신 `MonsterAction`의 효과·수치로 행동한다. `toEntry()`는 종류의 이름을 쓴다 [@ts]
+- [x] T029 [US1] `server/src/main/java/chiikawa/server/battle/Battle.java`·`BattlePlayer.java`·`Card.java`: 생성자 `Battle(List<Seat>, MonsterKind, Random)`을 더하고, 기존 `Battle(List<PlayerEntry>, Random)`은 "시작 덱, 최대 HP, `GREEN_BIG`"으로 새 생성자를 부르게 남긴다(research 2번). `seats()`로 전투 뒤 HP·쓰러짐을 돌려준다. 몬스터 행동 처리를 `Monster`의 정의로 바꾼다. `snapshot`에 `monsterKind` [@ts]
+- [x] T030 [P] [US1] `server/src/main/java/chiikawa/server/run/RunMap.java`(새로): `generate(Random)`, 칸·길 조회(`node(id)`, `next(id)`, `firstFloor()`), `toMessage()`(`RUN_MAP`) [@ts]
+- [x] T031 [P] [US1] `server/src/main/java/chiikawa/server/run/RunPlayer.java`(새로): 닉네임, 캐릭터, `hp`, `maxHp`, 덱(판 안에서 겹치지 않는 `c1`… 번호, 판 끝까지 같은 번호), `connected`, `down`, `toSeat()` [@ts]
+- [x] T032 [P] [US1] `server/src/main/java/chiikawa/server/run/RunResult.java`(새로): sealed `Accepted(List<Outgoing> messages)` / `Rejected(RejectCode)`. `Outgoing`은 "모두에게" 또는 "한 사람에게" 보낼 메시지를 보낼 순서대로 담는다 [@ts]
+- [x] T033 [US1] `server/src/main/java/chiikawa/server/run/Run.java`(새로): `start()`, `vote(nick, node)`, `play`/`endTurn`(전투에 넘김), `leave(nick)`, `timeout(seq)`, `timerSeq()`, `timerLimitMs()`, `snapshot(timeLeftMs)`. 단계 `VOTE`/`BATTLE`/`VICTORY`/`DEFEAT`, 투표 결정(data-model 1번 "투표 결정"), 칸 처리, 다음 칸이 하나면 바로 처리, 전투 끝나면 HP를 `RunPlayer`로 돌려받기, 휴식·강화 칸은 `MOVE`만 보내고 지나가기(US3에서 채움). 마감 상수 `VOTE_LIMIT_MS = 20000` [@ts]
+- [x] T034 [US1] `server/src/main/java/chiikawa/server/GameLoop.java`: `battle` 대신 `run`을 갖고, `GAME_START` 뒤 `Run`을 만들고, `VOTE`·`PLAY`·`END_TURN`·`LEAVE`·끊김을 `Run`에 넘기고, `RunResult.Accepted`의 메시지를 순서대로 보낸다. 타이머는 `run.timerSeq()`가 바뀌면 `run.timerLimitMs()`로 다시 맞춘다(research 4번). 게임이 끝나는 기준을 `BATTLE_END`에서 `RUN_STATE`의 `VICTORY`/`DEFEAT`로 바꾼다 [@ts]
+- [x] T035 [P] [US1] `client/src/main/java/chiikawa/client/RunView.java`(새로)와 `RunLogText.java`(새로): data-model 7번 [@ts]
+- [x] T036 [US1] `client/src/main/java/chiikawa/client/BattleView.java`: `monsterKind`를 보관하고, 새 전투의 첫 `BATTLE_STATE`(라운드 1)를 받으면 지난 전투 기록을 비운다 [@ts]
+- [x] T037 [US1] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`: `RunView`를 쓰고, `map`·`vote <칸>` 명령, 투표 현황·이동 기록 출력, 전투 상태 머리에 층·칸 종류·몬스터 이름, `BATTLE_END`에서 끝내지 않고 `VICTORY`/`DEFEAT`에서 결과 출력, 도움말 갱신 [@ts]
+- [x] T038 [US1] 창이 깨지지 않게 최소한만 맞춘다: `client/src/main/java/chiikawa/client/window/GameSession.java`가 `RunView`를 갖고, `RESULT` 화면 기준을 `RUN_STATE`의 `VICTORY`/`DEFEAT`로 바꾸고, 투표 중에는 전투 화면 대신 "지도 화면 준비 중" 알림을 둔다(지도 화면은 US4). `client/src/test/java/chiikawa/client/window/GameSessionBattleTest.java`를 맞춘다 [@ts]
+- [x] T039 [US1] `./gradlew.bat test` 통과, 서버 + 콘솔 2개로 quickstart 시나리오 E의 지도·투표·전투 부분과 시나리오 D 1번(이어지지 않은 칸 투표 거절)을 직접 확인하고 PR 2를 연다 [@ts]
 
 **Checkpoint**: 콘솔로 지도를 따라 최종보스까지 한 판을 끝낼 수 있다(MVP). 창은 투표를 못 해 20초마다 첫 칸으로 간다.
+
+**US1 확인 기록 (2026-11-09)**: `./gradlew.bat test` 모두 통과. 실제 서버에 자동 플레이 1·2·3명으로 지도 → 투표 → 전투 → 판 끝까지 진행(보상이 없어 4~5층에서 패배, 총 7~9라운드 — 길이는 US5에서 맞춘다). 콘솔로 `map`, `vote 9-9`(→ "갈 수 없는 칸입니다"), `vote 1-1`, 전투 머리말 "[1층 · 일반 전투] 개미지옥"을 확인했다.
 
 ---
 
@@ -148,7 +150,7 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 ### 구현
 
-- [ ] T052 [US3] `server/src/main/java/chiikawa/server/battle/EffectResolver.java`·`Card.java`: 카드의 `CardRef.effects()`(강화면 강화 효과)로 처리하고, 기록의 `action`은 `CardRef.key()`로 쓴다 [@ts]
+- [x] T052 [US3] `server/src/main/java/chiikawa/server/battle/EffectResolver.java`·`Card.java`: 카드의 `CardRef.effects()`(강화면 강화 효과)로 처리하고, 기록의 `action`은 `CardRef.key()`로 쓴다 [@ts] — US1(T029)에서 함께 함. 확인은 `BattleSeatTest`의 강화 카드 시험
 - [ ] T053 [US3] `server/src/main/java/chiikawa/server/run/Run.java`: 휴식 처리(상수 `REST_HEAL_PERCENT = 30`), 단계 `UPGRADE`와 강화 선택(보상과 같은 선택 흐름을 함께 쓴다). 임시로 지나가던 휴식·강화 칸 처리를 바꾼다 [@ts]
 - [ ] T054 [US3] `client/src/main/java/chiikawa/client/console/ConsoleClient.java`: 휴식·강화 출력과 `pick c<번호>` [@ts]
 - [ ] T055 [US3] `./gradlew.bat test` 통과, 콘솔로 quickstart 시나리오 A 4번(휴식·강화)을 확인하고 PR 4를 연다 [@ts]

@@ -69,6 +69,25 @@ class BattleIntegrationTest {
         for (Peer joined : peers) { joined.read(MessageType.ROOM_STATE); }
         return peer;
     }
+    /** 004: 게임이 시작되면 지도와 투표가 오고, 모두 1-1(1층 첫 칸, 일반 전투)에 투표하면 전투가 열린다. */
+    private void openFirstBattle() throws Exception {
+        for (Peer peer : peers) {
+            peer.read(MessageType.RUN_MAP);
+            assertEquals("VOTE", peer.read(MessageType.RUN_STATE).field(Message.PHASE).orElseThrow());
+        }
+        for (int i = 0; i < peers.size(); i++) {
+            peers.get(i).send("VOTE node=1-1");
+            if (i < peers.size() - 1) {
+                for (Peer peer : peers) { peer.read(MessageType.RUN_STATE); }
+            }
+        }
+        for (Peer peer : peers) { assertEquals("1-1", peer.read(MessageType.RUN_LOG).field(Message.TARGET).orElseThrow()); }
+    }
+
+    private void readBattlePhase() throws Exception {
+        for (Peer peer : peers) { assertEquals("BATTLE", peer.read(MessageType.RUN_STATE).field(Message.PHASE).orElseThrow()); }
+    }
+
     private void select(Peer peer, String character) throws Exception {
         peer.send("SELECT character=" + character);
         for (Peer joined : peers) { joined.read(MessageType.ROOM_STATE); }
@@ -92,9 +111,11 @@ class BattleIntegrationTest {
             assertEquals("ts:USAGI:READY,jy:CHIIKAWA:READY",
                     peer.read(MessageType.GAME_START).field(Message.PLAYERS).orElseThrow());
         }
+        openFirstBattle();
         assertEquals(5, handSize(first.read(MessageType.HAND)));
         Message initial = first.read(MessageType.BATTLE_STATE);
         assertEquals(initial, second.read(MessageType.BATTLE_STATE)); // P2에게 손패가 새지 않는다.
+        readBattlePhase();
         assertEquals("1", initial.field(Message.ROUND).orElseThrow());
         assertEquals("ts", initial.field(Message.TURN).orElseThrow());
 
@@ -141,9 +162,11 @@ class BattleIntegrationTest {
             for (Peer peer : peers) { peer.read(MessageType.ROOM_STATE); }
         }
         for (Peer peer : peers) { peer.read(MessageType.GAME_START); }
+        openFirstBattle();
         var hand = BattleEntries.HandCard.decodeList(peers.getFirst().read(MessageType.HAND).field(Message.CARDS).orElseThrow());
         Message state = peers.getFirst().read(MessageType.BATTLE_STATE);
         for (int i = 1; i < peers.size(); i++) { assertEquals(state, peers.get(i).read(MessageType.BATTLE_STATE)); }
+        readBattlePhase();
         return new Opening(hand, state);
     }
 
@@ -255,6 +278,10 @@ class BattleIntegrationTest {
                         assertEquals(message.field(Message.RESULT), end.field(Message.RESULT));
                         assertEquals("", message.field(Message.TURN).orElseThrow());
                         assertEquals("0", message.field(Message.TIME_LEFT_MS).orElseThrow());
+                        if (end.field(Message.RESULT).orElseThrow().equals("DEFEAT")) {
+                            // 004: 전원이 쓰러지면 판도 끝난다
+                            assertEquals("DEFEAT", peer.read(MessageType.RUN_STATE).field(Message.PHASE).orElseThrow());
+                        }
                     }
                     return new Update(List.copyOf(logs), hand, message, end);
                 }
@@ -279,7 +306,7 @@ class BattleIntegrationTest {
             for (String command : List.of("PLAY card=" + opening.hand().getFirst().id(), "END_TURN")) {
                 solo.send(command);
                 Message rejection = solo.read(MessageType.REJECT);
-                assertEquals("BATTLE_OVER", rejection.field(Message.CODE).orElseThrow());
+                assertEquals("NOT_IN_BATTLE", rejection.field(Message.CODE).orElseThrow());
             }
         }
         // 여분 상태 알림 없이 퇴장할 수 있어야 한다.

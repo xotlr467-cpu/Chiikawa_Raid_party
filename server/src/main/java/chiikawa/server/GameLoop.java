@@ -1,19 +1,21 @@
 package chiikawa.server;
 
-import chiikawa.common.model.CardKind;
+import chiikawa.common.model.CardRef;
 import chiikawa.common.model.MonsterAction;
+import chiikawa.common.model.NodeKind;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
 import chiikawa.common.protocol.RejectCode;
-import chiikawa.server.battle.Battle;
-import chiikawa.server.battle.BattleResult;
+import chiikawa.server.run.Run;
+import chiikawa.server.run.RunResult;
 import chiikawa.server.room.Room;
 import chiikawa.server.room.RoomPhase;
 import chiikawa.server.room.RoomResult;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -54,10 +56,11 @@ public final class GameLoop {
     private final TurnTimer turnTimer;
     private final Random random;
     // 게임이 시작되기 전과 모두 나간 뒤에는 null이다.
-    private Battle battle;
-    // 타이머를 맞춘 차례의 turnSeq와 그 차례가 시작된 시각.
-    private long timedTurnSeq;
-    private long turnStartedNanos;
+    private Run run;
+    // 타이머를 맞춘 마감의 번호, 그 마감이 시작된 시각, 제한 시간.
+    private long timedSeq;
+    private long timedStartNanos;
+    private long timedLimitMs;
     private Thread thread;
 
     /** 로그를 표준 출력에 쓴다. */
@@ -72,7 +75,7 @@ public final class GameLoop {
 
     /**
      * @param timerFactory 시간이 다 되면 부를 작업을 받아 타이머를 만드는 함수
-     * @param random       전투에 넘길 무작위 (시험에서는 시드를 고정한다)
+     * @param random       판(지도·전투)에 넘길 무작위 (시험에서는 시드를 고정한다)
      */
     GameLoop(Consumer<String> log, Function<LongConsumer, TurnTimer> timerFactory, Random random) {
         this.log = log;
@@ -92,7 +95,7 @@ public final class GameLoop {
         tasks.add(new Task.Disconnected(connection));
     }
 
-    /** 턴 시간 초과를 작업 큐에 넣는다. 타이머 스레드에서 부른다. */
+    /** 마감(차례·투표·선택)의 시간 초과를 작업 큐에 넣는다. 타이머 스레드에서 부른다. */
     public void submitTimeout(long turnSeq) {
         tasks.add(new Task.Timeout(turnSeq));
     }
@@ -150,14 +153,16 @@ public final class GameLoop {
                 removeAndLeave(connection);
                 connection.closeAfterFlush();
             }
-            case END_TURN -> handleBattleRequest(connection, nickname, who, type,
+            case END_TURN -> handleRunRequest(connection, nickname, who, type,
                     running -> running.endTurn(nickname));
-            case PLAY -> handleBattleRequest(connection, nickname, who, type,
+            case PLAY -> handleRunRequest(connection, nickname, who, type,
                     running -> playCard(running, nickname, message));
-            // 지도·선택은 004 US1·US2에서 Run에 넘긴다. 그 전에는 판이 없으므로 거절한다.
-            case VOTE -> reject(connection, who, type, nickname == null ? RejectCode.NOT_JOINED : RejectCode.NOT_VOTING);
-            case CHOOSE -> reject(connection, who, type,
-                    nickname == null ? RejectCode.NOT_JOINED : RejectCode.NOT_CHOOSING);
+            case VOTE -> handleRunRequest(connection, nickname, who, type,
+                    running -> message.field(Message.NODE).map(node -> running.vote(nickname, node))
+                            .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT)));
+            case CHOOSE -> handleRunRequest(connection, nickname, who, type,
+                    running -> message.field(Message.OPTION).map(option -> running.choose(nickname, option))
+                            .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT)));
             case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
                     RUN_MAP, RUN_STATE, CHOICES, RUN_LOG -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
@@ -168,38 +173,42 @@ public final class GameLoop {
         removeAndLeave(connection);
     }
 
-    /** 턴 시간 초과. 전투가 없거나 지난 턴의 것이면 아무 일도 하지 않는다. */
-    void handleTimeout(long turnSeq) {
-        if (battle != null && battle.timeout(turnSeq) instanceof BattleResult.Accepted accepted) {
-            sendBattleResult(accepted);
+    /** 마감 시간 초과. 판이 없거나 지난 마감의 것이면 아무 일도 하지 않는다. */
+    void handleTimeout(long seq) {
+        if (run != null && run.timeout(seq) instanceof RunResult.Accepted accepted) {
+            sendRunResult(accepted);
         }
     }
 
-    private void handleBattleRequest(Connection connection, String nickname, String who, MessageType request,
-            Function<Battle, BattleResult> action) {
+    private void handleRunRequest(Connection connection, String nickname, String who, MessageType request,
+            Function<Run, RunResult> action) {
         if (nickname == null) {
             reject(connection, who, request, RejectCode.NOT_JOINED);
             return;
         }
-        if (battle == null) {
-            reject(connection, who, request, RejectCode.NOT_IN_BATTLE);
+        if (run == null) {
+            reject(connection, who, request, switch (request) {
+                case VOTE -> RejectCode.NOT_VOTING;
+                case CHOOSE -> RejectCode.NOT_CHOOSING;
+                default -> RejectCode.NOT_IN_BATTLE;
+            });
             return;
         }
-        switch (action.apply(battle)) {
-            case BattleResult.Rejected rejected -> reject(connection, who, request, rejected.code());
-            case BattleResult.Accepted accepted -> {
+        switch (action.apply(run)) {
+            case RunResult.Rejected rejected -> reject(connection, who, request, rejected.code());
+            case RunResult.Accepted accepted -> {
                 if (request == MessageType.END_TURN) {
                     log.accept("[턴 종료] " + who);
                 }
-                sendBattleResult(accepted);
+                sendRunResult(accepted);
             }
         }
     }
 
-    private static BattleResult playCard(Battle battle, String nickname, Message message) {
+    private static RunResult playCard(Run run, String nickname, Message message) {
         return message.field(Message.CARD)
-                .map(card -> battle.play(nickname, card, message.field(Message.TARGET).orElse(null)))
-                .orElseGet(() -> new BattleResult.Rejected(RejectCode.BAD_FORMAT));
+                .map(card -> run.play(nickname, card, message.field(Message.TARGET).orElse(null)))
+                .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT));
     }
 
     private void handleHello(Connection connection, Message message) {
@@ -223,15 +232,15 @@ public final class GameLoop {
             return;
         }
         apply(connection, nickname, MessageType.LEAVE, room.leave(nickname));
-        if (battle == null) {
+        if (run == null) {
             return;
         }
         if (room.phase() == RoomPhase.WAITING) {
-            // 지난 전투의 시간 초과가 새로 들어온 사람에게 가지 않게 한다
-            battle = null;
+            // 지난 판의 시간 초과가 새로 들어온 사람에게 가지 않게 한다
+            run = null;
             turnTimer.cancel();
-        } else if (battle.leave(nickname) instanceof BattleResult.Accepted accepted) {
-            sendBattleResult(accepted);
+        } else if (run.leave(nickname) instanceof RunResult.Accepted accepted) {
+            sendRunResult(accepted);
         }
     }
 
@@ -254,45 +263,100 @@ public final class GameLoop {
                 accepted.toRequester().forEach(requester::send);
                 broadcast(accepted.toAll());
                 if (accepted.toAll().stream().anyMatch(message -> message.type() == MessageType.GAME_START)) {
-                    startBattle();
+                    startRun();
                 }
             }
         }
     }
 
     /** GAME_START를 보낸 같은 작업 안에서 부르므로 그 사이에 다른 요청이 끼어들지 않는다. */
-    private void startBattle() {
-        battle = new Battle(room.players(), random);
-        timedTurnSeq = battle.turnSeq();
-        if (battle.start() instanceof BattleResult.Accepted accepted) {
-            BattleEntries.MonsterEntry monster = BattleEntries.MonsterEntry.decode(
-                    accepted.toAll().get(0).field(Message.MONSTER).orElseThrow());
-            log.accept("[전투 시작] " + room.players().size() + "명, " + monster.name() + " HP " + monster.hp());
-            sendBattleResult(accepted);
-        }
+    private void startRun() {
+        run = new Run(room.players(), random);
+        timedSeq = run.timerSeq();
+        RunResult.Accepted accepted = (RunResult.Accepted) run.start();
+        log.accept("[판 시작] 지도 " + run.map().nodes().size() + "칸");
+        sendRunResult(accepted);
     }
 
-    /** 규약의 보내는 순서대로 보낸다: BATTLE_LOG → HAND(본인) → BATTLE_STATE·BATTLE_END. */
-    private void sendBattleResult(BattleResult.Accepted accepted) {
+    /**
+     * Run이 담은 순서(004 contracts "보내는 순서") 그대로 보낸다. 남은 시간이 있는 메시지는
+     * 보내기 직전에 실제 남은 시간으로 고친다.
+     */
+    private void sendRunResult(RunResult.Accepted accepted) {
         long now = System.nanoTime();
-        restartTimerIfTurnChanged(now);
-        logBattleResult(accepted);
-        broadcast(accepted.logs());
-        accepted.hands().forEach(this::sendToPlayer);
-        for (Message message : accepted.toAll()) {
-            broadcast(List.of(message.type() == MessageType.BATTLE_STATE
-                    ? battle.snapshot(timeLeftMs(now))
-                    : message));
+        restartTimerIfChanged(now);
+        RunLogger logger = new RunLogger();
+        for (RunResult.Outgoing outgoing : accepted.messages()) {
+            Message message = withTimeLeft(outgoing.message(), now);
+            logger.accept(message);
+            if (outgoing.toAll()) {
+                broadcast(List.of(message));
+            } else {
+                sendToPlayer(outgoing.to(), message);
+            }
         }
     }
 
-    private void logBattleResult(BattleResult.Accepted accepted) {
-        accepted.logs().forEach(message -> log.accept(describeBattleLog(message)));
-        for (Message message : accepted.toAll()) {
-            if (message.type() == MessageType.BATTLE_END) {
-                String result = message.field(Message.RESULT).orElseThrow();
-                String round = accepted.toAll().get(0).field(Message.ROUND).orElseThrow();
-                log.accept("[전투 끝] " + (result.equals("VICTORY") ? "승리" : "패배") + " (라운드 " + round + ")");
+    private Message withTimeLeft(Message message, long now) {
+        String timeLeft = message.fields().get(Message.TIME_LEFT_MS);
+        if (timeLeft == null || timeLeft.equals("0")) {
+            return message;
+        }
+        Map<String, String> fields = new LinkedHashMap<>(message.fields());
+        fields.put(Message.TIME_LEFT_MS, String.valueOf(timeLeftMs(now)));
+        return new Message(message.type(), fields);
+    }
+
+    /** 보낸 메시지를 서버 로그 한 줄로 남긴다. 전투 끝의 라운드는 같은 묶음의 BATTLE_STATE에서 읽는다. */
+    private final class RunLogger {
+        private Message lastBattleState;
+        private boolean battleOpening;
+
+        void accept(Message message) {
+            switch (message.type()) {
+                case BATTLE_LOG -> log.accept(describeBattleLog(message));
+                case BATTLE_STATE -> {
+                    lastBattleState = message;
+                    if (battleOpening) {
+                        battleOpening = false;
+                        BattleEntries.MonsterEntry monster = BattleEntries.MonsterEntry.decode(
+                                message.field(Message.MONSTER).orElseThrow());
+                        long fighters = BattleEntries.BattlePlayerEntry.decodeList(
+                                message.field(Message.PLAYERS).orElseThrow()).stream()
+                                .filter(player -> !player.state().equals("LEFT")).count();
+                        log.accept("[전투 시작] " + fighters + "명, " + monster.name() + " HP " + monster.hp());
+                    }
+                }
+                case BATTLE_END -> {
+                    String result = message.field(Message.RESULT).orElseThrow();
+                    String round = lastBattleState == null ? "?"
+                            : lastBattleState.field(Message.ROUND).orElseThrow();
+                    log.accept("[전투 끝] " + (result.equals("VICTORY") ? "승리" : "패배") + " (라운드 " + round + ")");
+                }
+                case RUN_LOG -> {
+                    String event = message.field(Message.EVENT).orElseThrow();
+                    String target = message.field(Message.TARGET).orElseThrow();
+                    String value = message.field(Message.VALUE).orElseThrow();
+                    if (event.equals("MOVE")) {
+                        NodeKind kind = NodeKind.valueOf(value);
+                        battleOpening = kind.isBattle();
+                        log.accept("[이동] " + target + " " + kind.displayName());
+                    } else {
+                        log.accept("[판] " + event + " " + target + (value.isEmpty() ? "" : " " + value));
+                    }
+                }
+                case RUN_STATE -> {
+                    String phase = message.field(Message.PHASE).orElseThrow();
+                    String rounds = message.field(Message.TOTAL_ROUNDS).orElseThrow();
+                    if (phase.equals("VICTORY")) {
+                        log.accept("[판 끝] 최종 승리 (총 라운드 " + rounds + ")");
+                    } else if (phase.equals("DEFEAT")) {
+                        log.accept("[판 끝] 패배 (" + message.field(Message.FLOOR).orElseThrow() + "층, 총 라운드 "
+                                + rounds + ")");
+                    }
+                }
+                default -> {
+                }
             }
         }
     }
@@ -307,7 +371,7 @@ public final class GameLoop {
             case "TIMEOUT" -> "[시간 초과] " + actor;
             case "DOWN" -> "[쓰러짐] " + actor;
             case "LEFT" -> "[연결 끊김] " + actor;
-            default -> "[카드] " + actor + " " + CardKind.valueOf(action).displayName() + targetsOf(message);
+            default -> "[카드] " + actor + " " + CardRef.parse(action).displayName() + targetsOf(message);
         };
     }
 
@@ -327,22 +391,24 @@ public final class GameLoop {
         });
     }
 
-    private void restartTimerIfTurnChanged(long now) {
-        if (battle.turnSeq() == timedTurnSeq) {
+    /** 마감 번호가 바뀌었으면 새 마감으로 타이머를 맞춘다. 마감이 없으면(몬스터 차례, 판 끝) 멈춘다. */
+    private void restartTimerIfChanged(long now) {
+        if (run.timerSeq() == timedSeq) {
             return;
         }
-        timedTurnSeq = battle.turnSeq();
-        turnStartedNanos = now;
-        if (battle.currentTurn().isPresent()) {
-            turnTimer.schedule(timedTurnSeq, Battle.TURN_LIMIT_MS);
+        timedSeq = run.timerSeq();
+        timedStartNanos = now;
+        timedLimitMs = run.timerLimitMs();
+        if (timedLimitMs > 0) {
+            turnTimer.schedule(timedSeq, timedLimitMs);
         } else {
             turnTimer.cancel();
         }
     }
 
     private long timeLeftMs(long now) {
-        long elapsedMs = TimeUnit.NANOSECONDS.toMillis(now - turnStartedNanos);
-        return Math.max(0, Battle.TURN_LIMIT_MS - elapsedMs);
+        long elapsedMs = TimeUnit.NANOSECONDS.toMillis(now - timedStartNanos);
+        return Math.max(0, timedLimitMs - elapsedMs);
     }
 
     /** 상태가 바뀐 요청만 남긴다 (같은 캐릭터 재선택 등 변화 없는 요청은 남기지 않는다). */

@@ -1,0 +1,349 @@
+package chiikawa.server.run;
+
+import static chiikawa.server.run.RunResult.Outgoing.all;
+import static chiikawa.server.run.RunResult.Outgoing.to;
+
+import chiikawa.common.model.NodeKind;
+import chiikawa.common.model.RunPhase;
+import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.PlayerEntry;
+import chiikawa.common.protocol.RejectCode;
+import chiikawa.common.protocol.RunEntries;
+import chiikawa.common.protocol.RunEntries.MapNode;
+import chiikawa.common.protocol.RunEntries.Vote;
+import chiikawa.server.battle.Battle;
+import chiikawa.server.battle.BattleOutcome;
+import chiikawa.server.battle.BattleResult;
+import chiikawa.server.battle.Seat;
+import chiikawa.server.run.RunResult.Outgoing;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.function.Supplier;
+
+/**
+ * 한 판의 규칙 (004 data-model 1번): 지도, 투표, 칸 처리, 전투 이어가기.
+ * 소켓·스레드·시간을 모르는 순수 로직이며 게임 스레드(GameLoop)에서만 부른다.
+ * 전투 한 번은 칸에 도착할 때마다 새로 만드는 {@link Battle}이 맡는다.
+ */
+public final class Run {
+
+    /** 투표 마감. 시간을 재는 일은 GameLoop가 맡는다. */
+    public static final long VOTE_LIMIT_MS = 20000;
+
+    private final RunMap map;
+    private final List<RunPlayer> players;
+    private final Random random;
+    private RunPhase phase = RunPhase.VOTE;
+    private String node = Message.START;
+    private final List<String> path = new ArrayList<>();
+    private List<String> options = List.of();
+    private final Map<String, String> votes = new HashMap<>();
+    private Battle battle;
+    private int finishedRounds;
+    /** 마감이 바뀔 때마다 늘어나는 번호의 바탕. 전투 중에는 전투의 차례 번호를 더한다. */
+    private long seqBase;
+    private boolean started;
+
+    /** @param roomPlayers 방 플레이어 (들어온 순서, 1~3명, 모두 캐릭터를 고른 상태) */
+    public Run(List<PlayerEntry> roomPlayers, Random random) {
+        this(roomPlayers, RunMap.generate(random), random);
+    }
+
+    /** 시험에서 지도를 정해 둘 때 쓴다. */
+    Run(List<PlayerEntry> roomPlayers, RunMap map, Random random) {
+        this.map = map;
+        this.random = random;
+        List<RunPlayer> created = new ArrayList<>();
+        for (Seat seat : Battle.startingSeats(roomPlayers)) {
+            created.add(new RunPlayer(seat.nickname(), seat.character(), seat.deck()));
+        }
+        this.players = List.copyOf(created);
+    }
+
+    // ---- 요청 ----
+
+    /** 판 시작: RUN_MAP → RUN_STATE(VOTE, 1층). 한 번만 부른다. */
+    public RunResult start() {
+        if (started) {
+            throw new IllegalStateException("이미 시작했습니다");
+        }
+        started = true;
+        List<Outgoing> out = new ArrayList<>();
+        out.add(all(map.toMessage()));
+        goNext(out);
+        return new RunResult.Accepted(out);
+    }
+
+    public RunResult vote(String nickname, String nodeId) {
+        if (phase != RunPhase.VOTE) {
+            return new RunResult.Rejected(RejectCode.NOT_VOTING);
+        }
+        if (!options.contains(nodeId)) {
+            return new RunResult.Rejected(RejectCode.NODE_INVALID);
+        }
+        Optional<RunPlayer> voter = find(nickname).filter(RunPlayer::connected);
+        if (voter.isEmpty()) {
+            return new RunResult.Rejected(RejectCode.NOT_JOINED);
+        }
+        votes.put(nickname, nodeId);
+        List<Outgoing> out = new ArrayList<>();
+        if (allVoted()) {
+            resolveVote(out);
+        } else {
+            out.add(all(state()));
+        }
+        return new RunResult.Accepted(out);
+    }
+
+    public RunResult play(String nickname, String cardId, String target) {
+        return inBattle(() -> battle.play(nickname, cardId, target));
+    }
+
+    public RunResult endTurn(String nickname) {
+        return inBattle(() -> battle.endTurn(nickname));
+    }
+
+    /** 보상·강화 선택. 보상은 US2, 강화는 US3에서 받는다. */
+    public RunResult choose(String nickname, String option) {
+        return new RunResult.Rejected(RejectCode.NOT_CHOOSING);
+    }
+
+    /** 마감. 지금 마감의 번호가 아니면(늦게 온 시간 초과) 무시한다. */
+    public RunResult timeout(long seq) {
+        if (seq != timerSeq()) {
+            return RunResult.Accepted.unchanged();
+        }
+        List<Outgoing> out = new ArrayList<>();
+        switch (phase) {
+            case VOTE -> resolveVote(out);
+            case BATTLE -> afterBattleAction(battle.timeout(battle.turnSeq()), out);
+            default -> {
+            }
+        }
+        return new RunResult.Accepted(out);
+    }
+
+    /** 연결 끊김 또는 나가기. 끊긴 사람은 돌아오지 않고, 표는 버리고, 다음 전투에서도 LEFT이다. */
+    public RunResult leave(String nickname) {
+        Optional<RunPlayer> leaving = find(nickname).filter(RunPlayer::connected);
+        if (leaving.isEmpty() || phase.isOver()) {
+            return RunResult.Accepted.unchanged();
+        }
+        leaving.get().disconnect();
+        votes.remove(nickname);
+        List<Outgoing> out = new ArrayList<>();
+        if (phase == RunPhase.BATTLE) {
+            afterBattleAction(battle.leave(nickname), out);
+        } else if (players.stream().noneMatch(RunPlayer::connected)) {
+            end(RunPhase.DEFEAT, out);
+        } else if (phase == RunPhase.VOTE && allVoted()) {
+            resolveVote(out);
+        } else {
+            out.add(all(state()));
+        }
+        return new RunResult.Accepted(out);
+    }
+
+    // ---- GameLoop가 읽는 값 ----
+
+    public RunPhase phase() {
+        return phase;
+    }
+
+    /** 마감이 바뀔 때마다 늘어나는 번호. GameLoop는 바뀌면 타이머를 다시 맞춘다. */
+    public long timerSeq() {
+        return phase == RunPhase.BATTLE && battle != null ? seqBase + battle.turnSeq() : seqBase;
+    }
+
+    /** 지금 마감까지의 시간. 마감이 없으면(몬스터 차례, 끝) 0. */
+    public long timerLimitMs() {
+        return switch (phase) {
+            case VOTE -> VOTE_LIMIT_MS;
+            case BATTLE -> battle.currentTurn().isPresent() ? Battle.TURN_LIMIT_MS : 0;
+            default -> 0;
+        };
+    }
+
+    /** 지금 판 상태 (RUN_STATE). */
+    public Message snapshot(long timeLeftMs) {
+        boolean voting = phase == RunPhase.VOTE;
+        List<Vote> voteList = new ArrayList<>();
+        if (voting) {
+            for (RunPlayer player : players) {
+                String chosen = votes.get(player.nickname());
+                if (chosen != null && player.connected()) {
+                    voteList.add(new Vote(player.nickname(), chosen));
+                }
+            }
+        }
+        return Message.runState(phase, floor(), node, path, voting ? options : List.of(), voteList, List.of(),
+                timerLimitMs() > 0 && phase != RunPhase.BATTLE ? timeLeftMs : 0, totalRounds());
+    }
+
+    public RunMap map() {
+        return map;
+    }
+
+    /** 지금 층. 시작 전이면 0. */
+    public int floor() {
+        return node.equals(Message.START) ? 0 : RunEntries.floorOf(node);
+    }
+
+    public int totalRounds() {
+        return finishedRounds + (battle != null ? battle.round() : 0);
+    }
+
+    /** 시험에서 HP 같은 상황을 만들 때 쓴다. */
+    RunPlayer player(String nickname) {
+        return find(nickname).orElseThrow();
+    }
+
+    /** 시험에서 지금 전투를 볼 때 쓴다. */
+    Battle battle() {
+        return battle;
+    }
+
+    // ---- 진행 ----
+
+    private RunResult inBattle(Supplier<BattleResult> action) {
+        if (phase != RunPhase.BATTLE) {
+            return new RunResult.Rejected(RejectCode.NOT_IN_BATTLE);
+        }
+        BattleResult result = action.get();
+        if (result instanceof BattleResult.Rejected rejected) {
+            return new RunResult.Rejected(rejected.code());
+        }
+        List<Outgoing> out = new ArrayList<>();
+        afterBattleAction(result, out);
+        return new RunResult.Accepted(out);
+    }
+
+    /** 002 순서(BATTLE_LOG → HAND → BATTLE_STATE·BATTLE_END)로 담고, 전투가 끝났으면 판을 잇는다. */
+    private void afterBattleAction(BattleResult result, List<Outgoing> out) {
+        if (!(result instanceof BattleResult.Accepted accepted)) {
+            return;
+        }
+        accepted.logs().forEach(message -> out.add(all(message)));
+        accepted.hands().forEach((nickname, message) -> out.add(to(nickname, message)));
+        accepted.toAll().forEach(message -> out.add(all(message)));
+        if (battle.outcome() != BattleOutcome.ONGOING) {
+            finishBattle(out);
+        }
+    }
+
+    private void finishBattle(List<Outgoing> out) {
+        for (Seat seat : battle.seats()) {
+            RunPlayer player = player(seat.nickname());
+            player.setHp(seat.hp());
+            if (!seat.connected()) {
+                player.disconnect();
+            }
+        }
+        BattleOutcome outcome = battle.outcome();
+        seqBase = timerSeq() + 1;
+        finishedRounds += battle.round();
+        battle = null;
+        if (outcome == BattleOutcome.DEFEAT) {
+            end(RunPhase.DEFEAT, out);
+        } else if (map.node(node).kind() == NodeKind.FINAL_BOSS) {
+            end(RunPhase.VICTORY, out);
+        } else {
+            goNext(out);
+        }
+    }
+
+    /** 다음 칸이 하나면 투표 없이 바로 가고(FR-009), 여럿이면 투표를 연다. */
+    private void goNext(List<Outgoing> out) {
+        List<String> next = map.next(node);
+        if (next.size() == 1) {
+            enter(next.getFirst(), out);
+            return;
+        }
+        seqBase = timerSeq() + 1;
+        phase = RunPhase.VOTE;
+        options = next;
+        votes.clear();
+        out.add(all(state()));
+    }
+
+    private void enter(String id, List<Outgoing> out) {
+        MapNode target = map.node(id);
+        node = id;
+        path.add(id);
+        options = List.of();
+        votes.clear();
+        out.add(all(Message.runLog(RunEntries.LogEvent.MOVE, id, target.kind().name())));
+        if (target.kind().isBattle()) {
+            startBattle(target, out);
+        } else {
+            // 휴식·강화 칸은 US3에서 처리한다. 그 전에는 지나가기만 한다.
+            goNext(out);
+        }
+    }
+
+    private void startBattle(MapNode target, List<Outgoing> out) {
+        List<Seat> seats = players.stream().map(RunPlayer::toSeat).toList();
+        if (seats.stream().noneMatch(Seat::canFight)) {
+            end(RunPhase.DEFEAT, out);
+            return;
+        }
+        seqBase = timerSeq() + 1;
+        battle = new Battle(seats, target.monster(), random);
+        phase = RunPhase.BATTLE;
+        BattleResult.Accepted start = (BattleResult.Accepted) battle.start();
+        start.hands().forEach((nickname, message) -> out.add(to(nickname, message)));
+        start.toAll().forEach(message -> out.add(all(message)));
+        out.add(all(state()));
+    }
+
+    /** FR-007: 연결된 사람의 표만 센다. 동점이면 P1의 표, 아니면 동점 칸 중 앞 칸. 표가 없으면 첫 칸. */
+    private void resolveVote(List<Outgoing> out) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        options.forEach(option -> counts.put(option, 0));
+        for (RunPlayer player : players) {
+            String chosen = votes.get(player.nickname());
+            if (player.connected() && chosen != null) {
+                counts.merge(chosen, 1, Integer::sum);
+            }
+        }
+        int best = counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        List<String> tied = counts.entrySet().stream().filter(entry -> entry.getValue() == best)
+                .map(Map.Entry::getKey).toList();
+        String p1Vote = p1Vote();
+        String chosen = p1Vote != null && tied.contains(p1Vote) ? p1Vote : tied.getFirst();
+        enter(chosen, out);
+    }
+
+    /** P1: 연결된 사람 중 들어온 순서가 가장 빠른 사람. */
+    private String p1Vote() {
+        return players.stream().filter(RunPlayer::connected).findFirst()
+                .map(player -> votes.get(player.nickname())).orElse(null);
+    }
+
+    private boolean allVoted() {
+        return players.stream().filter(RunPlayer::connected).allMatch(player -> votes.containsKey(player.nickname()));
+    }
+
+    private void end(RunPhase result, List<Outgoing> out) {
+        seqBase = timerSeq() + 1;
+        phase = result;
+        battle = null;
+        options = List.of();
+        votes.clear();
+        out.add(all(state()));
+    }
+
+    /** 지금 상태. 마감이 있으면 남은 시간 자리에 제한 시간 전체를 넣고, GameLoop가 보내기 직전에 고친다. */
+    private Message state() {
+        return snapshot(timerLimitMs());
+    }
+
+    private Optional<RunPlayer> find(String nickname) {
+        return players.stream().filter(player -> player.nickname().equals(nickname)).findFirst();
+    }
+}

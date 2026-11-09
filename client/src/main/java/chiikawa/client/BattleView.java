@@ -1,5 +1,6 @@
 package chiikawa.client;
 
+import chiikawa.common.model.MonsterKind;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
 import chiikawa.common.protocol.BattleEntries.EffectEntry;
 import chiikawa.common.protocol.BattleEntries.HandCard;
@@ -26,6 +27,7 @@ public final class BattleView {
     private String turn = "";
     private String result = "ONGOING";
     private MonsterEntry monster;
+    private MonsterKind monsterKind;
     private List<BattlePlayerEntry> players = List.of();
     private List<HandCard> hand = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
@@ -76,14 +78,20 @@ public final class BattleView {
         String nextResult = result(required(message, Message.RESULT));
         MonsterEntry nextMonster = MonsterEntry.decode(required(message, Message.MONSTER));
         List<BattlePlayerEntry> nextPlayers = BattlePlayerEntry.decodeList(required(message, Message.PLAYERS));
+        MonsterKind nextKind = message.field(Message.MONSTER_KIND).map(MonsterKind::valueOf).orElse(null);
         if (nextRound < 1 || nextTimeLeftMs < 0) {
             throw new IllegalArgumentException("라운드 또는 남은 시간이 올바르지 않습니다");
         }
         long nextReceivedAtNanos = nanoTime.getAsLong();
+        if (!result.equals("ONGOING") && nextResult.equals("ONGOING")) {
+            // 004: 지난 전투가 끝난 뒤 새 전투가 열렸다. 지난 전투 기록이 섞이지 않게 비운다.
+            logs.clear();
+        }
         round = nextRound;
         turn = nextTurn;
         result = nextResult;
         monster = nextMonster;
+        monsterKind = nextKind;
         players = nextPlayers;
         receivedTimeLeftMs = nextTimeLeftMs;
         receivedAtNanos = nextReceivedAtNanos;
@@ -95,6 +103,8 @@ public final class BattleView {
     public synchronized String result() { return result; }
     /** 첫 BATTLE_STATE를 받기 전에는 null이다. */
     public synchronized MonsterEntry monster() { return monster; }
+    /** 몬스터 종류. 받지 못했으면(버전 1 형식) null이다. */
+    public synchronized MonsterKind monsterKind() { return monsterKind; }
     public synchronized List<BattlePlayerEntry> players() { return players; }
     public synchronized List<HandCard> hand() { return hand; }
     public synchronized List<Message> logs() { return List.copyOf(logs); }

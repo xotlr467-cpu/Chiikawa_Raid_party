@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import chiikawa.common.model.Character;
+import chiikawa.common.model.RunPhase;
 import chiikawa.common.model.MonsterAction;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
 import chiikawa.common.protocol.BattleEntries.MonsterEntry;
@@ -76,8 +77,13 @@ class GameSessionTest {
         assertEquals(ScreenState.LOBBY, session.screen());
     }
 
+    private static Message runState(RunPhase phase) {
+        return Message.runState(phase, 1, "1-1", List.of("1-1"), phase == RunPhase.VOTE ? List.of("2-1") : List.of(),
+                List.of(), List.of(), phase == RunPhase.VOTE ? 20000 : 0, 3);
+    }
+
     @Test
-    void firstBattleStateOpensBattleAndEndOpensResult() {
+    void firstBattleStateOpensBattleAndRunEndOpensResult() {
         enterLobby().forEach(session::accept);
         session.accept(battleState("태식"));
 
@@ -85,10 +91,24 @@ class GameSessionTest {
         assertEquals("태식", session.battle().turn());
         assertTrue(session.battle().isMyTurn());
 
+        // 004: 전투 하나가 끝나도 판이 이어지면 결과 화면으로 가지 않는다.
         session.accept(Message.battleEnd("DEFEAT"));
+        assertEquals(ScreenState.BATTLE, session.screen());
 
+        session.accept(runState(RunPhase.DEFEAT));
         assertEquals(ScreenState.RESULT, session.screen());
         assertEquals("DEFEAT", session.battle().result());
+        assertEquals(3, session.run().totalRounds());
+    }
+
+    @Test
+    void voteBeforeMapScreenShowsPendingNotice() {
+        enterLobby().forEach(session::accept);
+        session.accept(runState(RunPhase.VOTE));
+
+        assertEquals(ScreenState.LOBBY, session.screen());
+        assertEquals(GameSession.MAP_PENDING_TEXT, session.notice().orElseThrow().text());
+        assertEquals(List.of("2-1"), session.run().options());
     }
 
     @Test
@@ -331,6 +351,7 @@ class GameSessionTest {
                 new MonsterEntry("큰괴물", 12, 45, 0, 0, MonsterAction.SWEEP),
                 List.of(new BattlePlayerEntry("태식", Character.USAGI, 0, 30, 0, 0, 0, 0, 0, 0, "DOWN"))));
         session.accept(Message.battleEnd(result));
+        session.accept(runState(result.equals("VICTORY") ? RunPhase.VICTORY : RunPhase.DEFEAT));
     }
 
     @Test

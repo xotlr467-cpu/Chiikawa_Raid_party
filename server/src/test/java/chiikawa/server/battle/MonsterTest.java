@@ -11,9 +11,9 @@ class MonsterTest {
 
     @Test
     void hpDependsOnPlayerCount() {
-        assertEquals(45, Monster.forPlayers(1).maxHp());
-        assertEquals(80, Monster.forPlayers(2).maxHp());
-        assertEquals(110, Monster.forPlayers(3).maxHp());
+        assertEquals(50, Monster.forPlayers(1).maxHp());
+        assertEquals(85, Monster.forPlayers(2).maxHp());
+        assertEquals(120, Monster.forPlayers(3).maxHp());
     }
 
     @Test
@@ -24,7 +24,7 @@ class MonsterTest {
 
     @Test
     void startsFullWithClawAsFirstIntent() {
-        assertEquals(new MonsterEntry("큰괴물", 80, 80, 0, 0, MonsterAction.CLAW),
+        assertEquals(new MonsterEntry("초록큰녀석", 85, 85, 0, 0, MonsterAction.CLAW),
                 Monster.forPlayers(2).toEntry());
     }
 
@@ -35,8 +35,8 @@ class MonsterTest {
         monster.setHp(-1);
         assertEquals(0, monster.hp());
 
-        monster.setHp(46);
-        assertEquals(45, monster.hp());
+        monster.setHp(51);
+        assertEquals(50, monster.hp());
     }
 
     @Test
@@ -57,6 +57,6 @@ class MonsterTest {
         monster.setShield(10);
         monster.setBuff(3);
 
-        assertEquals(new MonsterEntry("큰괴물", 20, 45, 10, 3, MonsterAction.CLAW), monster.toEntry());
+        assertEquals(new MonsterEntry("초록큰녀석", 20, 50, 10, 3, MonsterAction.CLAW), monster.toEntry());
     }
 }

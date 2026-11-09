@@ -292,6 +292,9 @@ class GameLoopTest {
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
         loop.handleMessage(b, Message.leave());
+        int mapSize = chiikawa.common.protocol.RunEntries.MapNode.decodeList(a.sent.stream()
+                .filter(message -> message.type() == MessageType.RUN_MAP).findFirst().orElseThrow()
+                .field(Message.NODES).orElseThrow()).size();
 
         assertEquals(List.of(
                 "[입장] 태식 (1/3)",
@@ -304,9 +307,8 @@ class GameLoopTest {
                 "[준비] 태식",
                 "[준비] 지용",
                 "[시작] P1 태식-우사기, P2 지용-치이카와",
-                "[전투 시작] 2명, 큰괴물 HP 80",
-                "[퇴장] 지용 (1/3)",
-                "[연결 끊김] 지용"), logs);
+                "[판 시작] 지도 " + mapSize + "칸",
+                "[퇴장] 지용 (1/3)"), logs);
     }
 
     @Test

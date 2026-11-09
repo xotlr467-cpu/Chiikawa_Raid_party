@@ -1,8 +1,9 @@
 package chiikawa.server.battle;
 
 import chiikawa.common.model.CardKind;
-import chiikawa.common.model.Character;
+import chiikawa.common.model.CardRef;
 import chiikawa.common.model.MonsterAction;
+import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.TargetKind;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
@@ -33,6 +34,7 @@ public final class Battle {
     private static final String DOWN_ACTION = "DOWN";
     private static final String LEFT_ACTION = "LEFT";
 
+    private final List<Seat> seats;
     private final List<BattlePlayer> players;
     private final Monster monster;
     private final Random random;
@@ -41,28 +43,89 @@ public final class Battle {
     private int turn = NO_TURN;
     private long turnSeq;
     private BattleOutcome result = BattleOutcome.ONGOING;
-    private int nextCardId = 1;
 
     /**
+     * 002 전투: 시작 덱, 최대 HP, 초록 큰 녀석으로 시작한다. 시험에서 쓴다.
+     *
      * @param roomPlayers 방 플레이어 (들어온 순서, 1~3명, 모두 캐릭터를 고른 상태)
      * @param random      덱 섞기와 몬스터 대상 고르기에 쓴다
      */
     public Battle(List<PlayerEntry> roomPlayers, Random random) {
-        if (roomPlayers.isEmpty() || roomPlayers.size() > Protocol.MAX_PLAYERS) {
-            throw new IllegalArgumentException("인원이 올바르지 않습니다: " + roomPlayers.size());
+        this(startingSeats(roomPlayers), MonsterKind.GREEN_BIG, random);
+    }
+
+    /**
+     * 004: 판이 넘겨 준 시작값으로 전투를 만든다. 몬스터 HP는 연결된 사람 수로 정한다.
+     *
+     * @param seats 들어온 순서, 1~3명. 싸울 수 있는 사람이 한 명 이상
+     */
+    public Battle(List<Seat> seats, MonsterKind monsterKind, Random random) {
+        if (seats.isEmpty() || seats.size() > Protocol.MAX_PLAYERS) {
+            throw new IllegalArgumentException("인원이 올바르지 않습니다: " + seats.size());
         }
+        if (seats.stream().noneMatch(Seat::canFight)) {
+            throw new IllegalArgumentException("싸울 수 있는 사람이 없습니다");
+        }
+        this.random = random;
+        this.seats = List.copyOf(seats);
+        List<BattlePlayer> created = new ArrayList<>();
+        for (Seat seat : seats) {
+            BattlePlayer player = new BattlePlayer(seat.nickname(), seat.character(), seat.hp(), seat.maxHp(),
+                    new CardPile(seat.deck(), random));
+            if (!seat.connected()) {
+                player.markLeft();
+            } else if (seat.hp() == 0) {
+                player.markDown();
+            }
+            created.add(player);
+        }
+        this.players = List.copyOf(created);
+        int connected = (int) seats.stream().filter(Seat::connected).count();
+        this.monster = Monster.of(monsterKind, connected);
+    }
+
+    /** 방 플레이어의 시작값: 최대 HP, 시작 덱(카드 번호 c1부터 차례로). */
+    public static List<Seat> startingSeats(List<PlayerEntry> roomPlayers) {
+        List<Seat> seats = new ArrayList<>();
+        int nextCardId = 1;
         for (PlayerEntry entry : roomPlayers) {
             if (entry.character() == null) {
                 throw new IllegalArgumentException("캐릭터를 고르지 않았습니다: " + entry.nickname());
             }
+            List<Card> deck = new ArrayList<>();
+            for (CardKind kind : StartingDecks.of(entry.character())) {
+                deck.add(new Card("c" + nextCardId, kind));
+                nextCardId += 1;
+            }
+            int maxHp = entry.character().maxHp();
+            seats.add(new Seat(entry.nickname(), entry.character(), maxHp, maxHp, deck, true));
         }
-        this.random = random;
-        List<BattlePlayer> created = new ArrayList<>();
-        for (PlayerEntry entry : roomPlayers) {
-            created.add(new BattlePlayer(entry.nickname(), entry.character(), startingPile(entry.character())));
+        return seats;
+    }
+
+    /** 끝난 뒤(또는 지금)의 HP와 연결 상태. 덱은 시작할 때 받은 그대로이다. */
+    public List<Seat> seats() {
+        List<Seat> result = new ArrayList<>();
+        for (int i = 0; i < seats.size(); i++) {
+            Seat seat = seats.get(i);
+            BattlePlayer player = players.get(i);
+            result.add(new Seat(seat.nickname(), seat.character(), player.hp(), seat.maxHp(), seat.deck(),
+                    player.state() != BattlePlayer.State.LEFT));
         }
-        this.players = List.copyOf(created);
-        this.monster = Monster.forPlayers(players.size());
+        return result;
+    }
+
+    public BattleOutcome outcome() {
+        return result;
+    }
+
+    /** 지금 라운드. 시작 전이면 0. */
+    public int round() {
+        return round;
+    }
+
+    public MonsterKind monsterKind() {
+        return monster.kind();
     }
 
     /** 지금 차례인 플레이어의 닉네임. 몬스터 차례이거나 시작 전·끝난 뒤면 빈 값. */
@@ -78,7 +141,7 @@ public final class Battle {
     /** @param timeLeftMs 플레이어 차례의 남은 시간. 플레이어 차례가 아니면 무시하고 0을 보낸다 */
     public Message snapshot(long timeLeftMs) {
         return Message.battleState(round, turnKey(), isPlayerTurn() ? timeLeftMs : 0, result.name(),
-                monster.toEntry(), players.stream().map(BattlePlayer::toEntry).toList());
+                monster.toEntry(), players.stream().map(BattlePlayer::toEntry).toList(), monster.kind());
     }
 
     /** 전투 시작. 한 번만 부른다. */
@@ -106,7 +169,7 @@ public final class Battle {
         if (card.isEmpty()) {
             return new BattleResult.Rejected(RejectCode.CARD_NOT_IN_HAND);
         }
-        CardKind kind = card.get().kind();
+        CardRef kind = card.get().card();
         if (user.energy() < kind.cost()) {
             return new BattleResult.Rejected(RejectCode.NOT_ENOUGH_ENERGY);
         }
@@ -119,7 +182,7 @@ public final class Battle {
         List<BattleEntries.EffectEntry> effects = EffectResolver.resolve(kind, user, targets.get(), monster);
         user.pile().discard(card.get());
         List<Message> logs = new ArrayList<>();
-        logs.add(Message.battleLog(user.nickname(), kind.name(), effects));
+        logs.add(Message.battleLog(user.nickname(), kind.key(), effects));
         settle(logs);
         if (result == BattleOutcome.ONGOING && !user.isAlive()) {
             return finishTurn(logs);
@@ -171,15 +234,6 @@ public final class Battle {
         return players.stream().filter(player -> player.nickname().equals(nickname)).findFirst();
     }
 
-    private CardPile startingPile(Character character) {
-        List<Card> cards = new ArrayList<>();
-        for (CardKind kind : StartingDecks.of(character)) {
-            cards.add(new Card("c" + nextCardId, kind));
-            nextCardId += 1;
-        }
-        return new CardPile(cards, random);
-    }
-
     private Optional<BattleResult> rejectUnlessTurnOf(String nickname) {
         if (result != BattleOutcome.ONGOING) {
             return Optional.of(new BattleResult.Rejected(RejectCode.BATTLE_OVER));
@@ -228,15 +282,20 @@ public final class Battle {
         MonsterAction action = monster.intent();
         List<BattleEntries.EffectEntry> effects = new ArrayList<>();
         List<BattlePlayer> alive = players.stream().filter(BattlePlayer::isAlive).toList();
-        switch (action) {
-            case CLAW -> monsterAttack(List.of(alive.get(random.nextInt(alive.size()))), Monster.CLAW_DAMAGE, effects);
-            case SWEEP -> monsterAttack(alive, Monster.SWEEP_DAMAGE, effects);
-            case HUNKER -> {
-                monster.setShield(Monster.HUNKER_SHIELD);
-                monster.setBuff(Monster.HUNKER_BUFF);
-                effects.add(new BattleEntries.EffectEntry(monster.logName(), "SHIELD", Monster.HUNKER_SHIELD));
-                effects.add(new BattleEntries.EffectEntry(monster.logName(), "BUFF", Monster.HUNKER_BUFF));
-            }
+        // 행동 정의(MonsterAction)의 효과를 적힌 순서대로: 한 명 피해, 모두 피해, 보호막, 다음 공격 강화
+        if (action.damageOne() > 0) {
+            monsterAttack(List.of(alive.get(random.nextInt(alive.size()))), action.damageOne(), effects);
+        }
+        if (action.damageAll() > 0) {
+            monsterAttack(alive, action.damageAll(), effects);
+        }
+        if (action.shield() > 0) {
+            monster.setShield(action.shield());
+            effects.add(new BattleEntries.EffectEntry(monster.logName(), "SHIELD", action.shield()));
+        }
+        if (action.buff() > 0) {
+            monster.setBuff(action.buff());
+            effects.add(new BattleEntries.EffectEntry(monster.logName(), "BUFF", action.buff()));
         }
         logs.add(Message.battleLog(monster.logName(), action.name(), effects));
         monster.advancePattern();

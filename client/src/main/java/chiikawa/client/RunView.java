@@ -1,0 +1,156 @@
+package chiikawa.client;
+
+import chiikawa.common.model.RunPhase;
+import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.RunEntries;
+import chiikawa.common.protocol.RunEntries.ChoiceKind;
+import chiikawa.common.protocol.RunEntries.ChoiceOption;
+import chiikawa.common.protocol.RunEntries.MapEdge;
+import chiikawa.common.protocol.RunEntries.MapNode;
+import chiikawa.common.protocol.RunEntries.Vote;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
+
+/**
+ * 서버에서 받은 판 상태(지도, 단계, 위치, 투표, 선택지, 판 기록)를 화면과 독립적으로 보관한다 (004 data-model 7번).
+ * 투표 결과나 갈 수 있는 칸을 계산하지 않고 받은 값만 둔다. 콘솔과 창이 함께 쓴다.
+ * RoomView·BattleView처럼 수신 스레드와 화면 사이의 접근을 동기화한다.
+ */
+public final class RunView {
+    private static final int MAX_LOGS = 10;
+
+    private final LongSupplier nanoTime;
+    private List<MapNode> nodes = List.of();
+    private List<MapEdge> edges = List.of();
+    private RunPhase phase;
+    private int floor;
+    private String node = Message.START;
+    private List<String> path = List.of();
+    private List<String> options = List.of();
+    private List<Vote> votes = List.of();
+    private List<String> waiting = List.of();
+    private int totalRounds;
+    private ChoiceKind choiceKind;
+    private List<ChoiceOption> choices = List.of();
+    private final Deque<Message> logs = new ArrayDeque<>();
+    private long receivedAtNanos;
+    private long receivedTimeLeftMs;
+
+    public RunView() {
+        this(System::nanoTime);
+    }
+
+    /** 시험에서는 잠들지 않고 시간 경과를 확인할 수 있다. */
+    RunView(LongSupplier nanoTime) {
+        this.nanoTime = Objects.requireNonNull(nanoTime);
+    }
+
+    public synchronized void accept(Message message) {
+        switch (message.type()) {
+            case RUN_MAP -> {
+                List<MapNode> nextNodes = MapNode.decodeList(required(message, Message.NODES));
+                edges = MapEdge.decodeList(required(message, Message.EDGES));
+                nodes = nextNodes;
+            }
+            case RUN_STATE -> acceptState(message);
+            case CHOICES -> {
+                ChoiceKind nextKind = ChoiceKind.valueOf(required(message, Message.KIND));
+                choices = ChoiceOption.decodeList(required(message, Message.OPTIONS));
+                choiceKind = nextKind;
+            }
+            case RUN_LOG -> {
+                RunEntries.LogEvent event = RunEntries.LogEvent.valueOf(required(message, Message.EVENT));
+                String target = required(message, Message.TARGET);
+                required(message, Message.VALUE);
+                if (event == RunEntries.LogEvent.MOVE) {
+                    // 규약 순서상 새 칸의 BATTLE_STATE가 RUN_STATE보다 먼저 온다. 이동 기록의 칸을 지금 위치로 둔다.
+                    floor = RunEntries.floorOf(target);
+                    node = target;
+                }
+                logs.addLast(message);
+                if (logs.size() > MAX_LOGS) {
+                    logs.removeFirst();
+                }
+            }
+            default -> { /* 판 상태와 관계없는 메시지 */ }
+        }
+    }
+
+    private void acceptState(Message message) {
+        // 모든 항목을 읽은 뒤 함께 바꾼다. 잘못된 메시지가 기존 상태를 일부만 바꾸면 안 된다.
+        RunPhase nextPhase = RunPhase.valueOf(required(message, Message.PHASE));
+        int nextFloor = Integer.parseInt(required(message, Message.FLOOR));
+        String nextNode = required(message, Message.NODE);
+        List<String> nextPath = RunEntries.decodeIds(required(message, Message.PATH));
+        List<String> nextOptions = RunEntries.decodeIds(required(message, Message.OPTIONS));
+        List<Vote> nextVotes = Vote.decodeList(required(message, Message.VOTES));
+        List<String> nextWaiting = RunEntries.decodeIds(required(message, Message.WAITING));
+        long nextTimeLeftMs = Long.parseLong(required(message, Message.TIME_LEFT_MS));
+        int nextTotalRounds = Integer.parseInt(required(message, Message.TOTAL_ROUNDS));
+        if (nextFloor < 0 || nextTimeLeftMs < 0 || nextTotalRounds < 0) {
+            throw new IllegalArgumentException("판 상태 값이 올바르지 않습니다");
+        }
+        if (nextPhase != phase) {
+            // 선택지는 그 단계에서만 쓴다. 새 단계의 선택지는 이 상태 뒤에 따로 온다.
+            choiceKind = null;
+            choices = List.of();
+        }
+        phase = nextPhase;
+        floor = nextFloor;
+        node = nextNode;
+        path = nextPath;
+        options = nextOptions;
+        votes = nextVotes;
+        waiting = nextWaiting;
+        totalRounds = nextTotalRounds;
+        receivedTimeLeftMs = nextTimeLeftMs;
+        receivedAtNanos = nanoTime.getAsLong();
+    }
+
+    /** 첫 RUN_STATE를 받기 전에는 빈 값이다. */
+    public synchronized Optional<RunPhase> phase() { return Optional.ofNullable(phase); }
+    public synchronized List<MapNode> nodes() { return nodes; }
+    public synchronized List<MapEdge> edges() { return edges; }
+    public synchronized int floor() { return floor; }
+    /** 지금 칸 번호. 시작 전이면 {@code START}. */
+    public synchronized String node() { return node; }
+    public synchronized List<String> path() { return path; }
+    public synchronized List<String> options() { return options; }
+    public synchronized List<Vote> votes() { return votes; }
+    public synchronized List<String> waiting() { return waiting; }
+    public synchronized int totalRounds() { return totalRounds; }
+    public synchronized Optional<ChoiceKind> choiceKind() { return Optional.ofNullable(choiceKind); }
+    public synchronized List<ChoiceOption> choices() { return choices; }
+    public synchronized List<Message> logs() { return List.copyOf(logs); }
+
+    /** 판이 끝났는지 (최종 승리 또는 패배). */
+    public synchronized boolean isOver() {
+        return phase != null && phase.isOver();
+    }
+
+    public synchronized Optional<MapNode> mapNode(String id) {
+        return nodes.stream().filter(entry -> entry.id().equals(id)).findFirst();
+    }
+
+    /** 이 사람이 투표한 칸. */
+    public synchronized Optional<String> voteOf(String nickname) {
+        return votes.stream().filter(vote -> vote.nickname().equals(nickname)).map(Vote::node).findFirst();
+    }
+
+    public synchronized long timeLeftMs() {
+        if (receivedTimeLeftMs == 0) {
+            return 0;
+        }
+        long elapsedMs = Math.max(0, TimeUnit.NANOSECONDS.toMillis(nanoTime.getAsLong() - receivedAtNanos));
+        return Math.max(0, receivedTimeLeftMs - elapsedMs);
+    }
+
+    private static String required(Message message, String key) {
+        return message.field(key).orElseThrow(() -> new IllegalArgumentException("필수 항목이 없습니다: " + key));
+    }
+}

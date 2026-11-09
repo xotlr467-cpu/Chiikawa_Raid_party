@@ -16,7 +16,7 @@ class ConsoleBattleTest {
             + "|monster=큰괴물:80:80:0:0:CLAW"
             + "|players=ts:USAGI:30:30:0:0:3:5:5:0:ALIVE,jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE";
 
-    private static final class Console implements AutoCloseable {
+    static final class Console implements AutoCloseable {
         final PipedReader input = new PipedReader();
         final PipedWriter keyboard = new PipedWriter(input);
         final ServerSocket server = new ServerSocket(0);
@@ -120,7 +120,7 @@ class ConsoleBattleTest {
     @Test void statusBeforeFirstBattleStateDoesNotInventRoundOrCrash() throws Exception {
         try (Console console = new Console()) {
             console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
-            console.await("전투 상태를 기다리고 있습니다");
+            console.await("지도를 기다리고 있습니다");
             console.type("status"); console.await("전투 상태를 기다리고 있습니다");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
@@ -199,12 +199,17 @@ class ConsoleBattleTest {
                                 .replace("jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE", "jy:CHIIKAWA:0:40:0:0:0:0:10:0:DOWN");
                 console.sent.println(finalState);
                 console.sent.println("BATTLE_END result=" + outcome);
-                console.await(outcome.equals("VICTORY") ? "승리!" : "패배…");
-                console.await(outcome.equals("VICTORY") ? "큰괴물 HP 0/80" : "큰괴물 HP 80/80");
+                console.await(outcome.equals("VICTORY") ? "전투 승리!" : "전투 패배…");
+                // 004: 판의 끝은 RUN_STATE로 안다.
+                console.sent.println("RUN_STATE phase=" + outcome + "|floor=5|node=5-1|path=1-1,2-1,3-1,4-1,5-1"
+                        + "|options=|votes=|waiting=|timeLeftMs=0|totalRounds=17");
+                console.await(outcome.equals("VICTORY") ? "최종 승리!" : "패배… 5층에서 모두 쓰러졌습니다");
+                assertEquals("지나온 길: 1-1 → 2-1 → 3-1 → 4-1 → 5-1", console.await("지나온 길"));
+                assertEquals("총 라운드: 17", console.await("총 라운드"));
                 String help = console.await("명령 안내:");
                 assertTrue(help.contains("leave")); assertFalse(help.contains("play")); assertFalse(help.contains("end"));
                 console.type("end"); console.type("play c7"); console.type("hand"); console.type("help");
-                console.await("전투가 끝났습니다. leave로 나갈 수 있습니다");
+                console.await("판이 끝났습니다. leave로 나갈 수 있습니다");
                 console.type("leave"); assertEquals("LEAVE", console.received.readLine());
             }
         }

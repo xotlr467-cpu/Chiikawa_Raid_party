@@ -1,6 +1,6 @@
 package chiikawa.client;
 
-import chiikawa.common.model.CardKind;
+import chiikawa.common.model.CardRef;
 import chiikawa.common.model.MonsterAction;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
@@ -47,7 +47,7 @@ public final class BattleLogText {
     }
 
     private static String actionName(String action) {
-        try { return CardKind.valueOf(action).displayName(); }
+        try { return CardRef.parse(action).displayName(); }
         catch (IllegalArgumentException cardUnknown) {
             try { return MonsterAction.valueOf(action).displayName(); }
             catch (IllegalArgumentException monsterUnknown) {
