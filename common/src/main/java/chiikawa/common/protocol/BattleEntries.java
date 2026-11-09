@@ -1,6 +1,7 @@
 package chiikawa.common.protocol;
 
 import chiikawa.common.model.CardKind;
+import chiikawa.common.model.CardRef;
 import chiikawa.common.model.Character;
 import chiikawa.common.model.MonsterAction;
 import java.util.Arrays;
@@ -31,9 +32,13 @@ public final class BattleEntries {
         public static String encodeList(List<BattlePlayerEntry> entries) { return encodeEntries(entries,BattlePlayerEntry::encode); }
         public static List<BattlePlayerEntry> decodeList(String text) { return decodeEntries(text,BattlePlayerEntry::decode); }
     }
-    public record HandCard(String id,CardKind kind) {
-        public String encode() { return join(id,kind); }
-        public static HandCard decode(String text) { String[] f=fields(text,2); return new HandCard(f[0],CardKind.valueOf(f[1])); }
+    /** 손패 한 장. 강화된 카드는 규약에서 {@code KONG+}로 쓴다. kind의 비용·대상은 강화와 상관없이 같다. */
+    public record HandCard(String id,CardKind kind,boolean upgraded) {
+        public HandCard(String id,CardKind kind) { this(id,kind,false); }
+        public HandCard(String id,CardRef card) { this(id,card.kind(),card.upgraded()); }
+        public CardRef card() { return new CardRef(kind,upgraded); }
+        public String encode() { return join(id,card().key()); }
+        public static HandCard decode(String text) { String[] f=fields(text,2); return new HandCard(f[0],CardRef.parse(f[1])); }
         public static String encodeList(List<HandCard> entries) { return encodeEntries(entries,HandCard::encode); }
         public static List<HandCard> decodeList(String text) { return decodeEntries(text,HandCard::decode); }
     }
@@ -44,29 +49,29 @@ public final class BattleEntries {
         public static String encodeList(List<EffectEntry> entries) { return encodeEntries(entries,EffectEntry::encode); }
         public static List<EffectEntry> decodeList(String text) { return decodeEntries(text,EffectEntry::decode); }
     }
-    private static String[] fields(String text,int count) {
+    static String[] fields(String text,int count) {
         if (text==null) throw new IllegalArgumentException("목록이 없습니다");
         String[] fields=text.split(":",-1);
         if (fields.length!=count) throw new IllegalArgumentException("목록 칸 수가 올바르지 않습니다");
         for(String field:fields) validateField(field);
         return fields;
     }
-    private static int number(String text) { return Integer.parseInt(text); }
-    private static void validateField(String field) {
+    static int number(String text) { return Integer.parseInt(text); }
+    static void validateField(String field) {
         if (field.isEmpty() || field.indexOf(':')>=0 || field.indexOf(',')>=0 || field.indexOf('|')>=0
                 || field.indexOf('\n')>=0 || field.indexOf('\r')>=0)
             throw new IllegalArgumentException("목록 항목이 올바르지 않습니다");
     }
-    private static String join(Object... values) {
+    static String join(Object... values) {
         return Arrays.stream(values).map(value->{
             if(value==null) throw new IllegalArgumentException("목록 항목이 없습니다");
             String field=value.toString(); validateField(field); return field;
         }).collect(Collectors.joining(":"));
     }
-    private static <T> String encodeEntries(List<T> entries,Function<T,String> encoder) {
+    static <T> String encodeEntries(List<T> entries,Function<T,String> encoder) {
         return entries.stream().map(encoder).collect(Collectors.joining(","));
     }
-    private static <T> List<T> decodeEntries(String text,Function<String,T> decoder) {
+    static <T> List<T> decodeEntries(String text,Function<String,T> decoder) {
         if(text==null) throw new IllegalArgumentException("목록이 없습니다");
         if(text.isEmpty()) return List.of();
         return Arrays.stream(text.split(",",-1)).map(decoder).toList();

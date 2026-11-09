@@ -29,7 +29,7 @@ class ServerConnectionTest {
                 peer.setSoTimeout(2000);
                 connection.send(Message.hello("지용"));
                 BufferedReader reader = new BufferedReader(new InputStreamReader(peer.getInputStream(), StandardCharsets.UTF_8));
-                assertEquals("HELLO version=1|nickname=지용", reader.readLine());
+                assertEquals("HELLO version=2|nickname=지용", reader.readLine());
                 peer.getOutputStream().write("WELCOME nickname=지용\r\nREADY\n".getBytes(StandardCharsets.UTF_8));
                 peer.getOutputStream().flush();
                 assertEquals(Message.welcome("지용"), received.poll(2, TimeUnit.SECONDS));

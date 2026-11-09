@@ -154,7 +154,12 @@ public final class GameLoop {
                     running -> running.endTurn(nickname));
             case PLAY -> handleBattleRequest(connection, nickname, who, type,
                     running -> playCard(running, nickname, message));
-            case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END -> apply(connection, who, type,
+            // 지도·선택은 004 US1·US2에서 Run에 넘긴다. 그 전에는 판이 없으므로 거절한다.
+            case VOTE -> reject(connection, who, type, nickname == null ? RejectCode.NOT_JOINED : RejectCode.NOT_VOTING);
+            case CHOOSE -> reject(connection, who, type,
+                    nickname == null ? RejectCode.NOT_JOINED : RejectCode.NOT_CHOOSING);
+            case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
+                    RUN_MAP, RUN_STATE, CHOICES, RUN_LOG -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
     }

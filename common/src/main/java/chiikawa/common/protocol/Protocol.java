@@ -3,10 +3,10 @@ package chiikawa.common.protocol;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** 통신 규약 v1의 상수와 닉네임 규칙. contracts/protocol.md 참고. */
+/** 통신 규약의 상수와 닉네임 규칙. 001 contracts/protocol.md, 004 contracts/run-protocol.md(v2) 참고. */
 public final class Protocol {
 
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     public static final int DEFAULT_PORT = 5000;
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;

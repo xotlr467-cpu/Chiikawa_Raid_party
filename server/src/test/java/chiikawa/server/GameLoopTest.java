@@ -164,6 +164,23 @@ class GameLoopTest {
         FakeConnection a = joined("태식");
         loop.handleMessage(a, Message.welcome("태식"));
         assertReject(a, MessageType.WELCOME, RejectCode.UNKNOWN_COMMAND);
+        loop.handleMessage(a, new Message(MessageType.RUN_STATE));
+        assertReject(a, MessageType.RUN_STATE, RejectCode.UNKNOWN_COMMAND);
+    }
+
+    @Test
+    void 판이_없을_때_투표와_선택은_거절한다() {
+        FakeConnection stranger = new FakeConnection();
+        loop.handleMessage(stranger, Message.vote("1-1"));
+        assertReject(stranger, MessageType.VOTE, RejectCode.NOT_JOINED);
+        loop.handleMessage(stranger, Message.choose("r1"));
+        assertReject(stranger, MessageType.CHOOSE, RejectCode.NOT_JOINED);
+
+        FakeConnection a = joined("태식");
+        loop.handleMessage(a, Message.vote("1-1"));
+        assertReject(a, MessageType.VOTE, RejectCode.NOT_VOTING);
+        loop.handleMessage(a, Message.choose("r1"));
+        assertReject(a, MessageType.CHOOSE, RejectCode.NOT_CHOOSING);
     }
 
     @Test

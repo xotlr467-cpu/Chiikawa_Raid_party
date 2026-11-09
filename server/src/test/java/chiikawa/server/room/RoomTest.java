@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class RoomTest {
 
-    private static final String V1 = "1";
+    private static final String VERSION = "2";
 
     private Room room;
 
@@ -40,7 +40,7 @@ class RoomTest {
 
     private void join(String... nicknames) {
         for (String nickname : nicknames) {
-            accepted(room.join(false, V1, nickname));
+            accepted(room.join(false, VERSION, nickname));
         }
     }
 
@@ -66,7 +66,7 @@ class RoomTest {
 
         @Test
         void 입장하면_본인에게_WELCOME_모두에게_ROOM_STATE() {
-            RoomResult.Accepted result = accepted(room.join(false, V1, "태식"));
+            RoomResult.Accepted result = accepted(room.join(false, VERSION, "태식"));
 
             assertEquals(List.of(Message.welcome("태식")), result.toRequester());
             assertEquals(List.of(Message.roomState("WAITING", List.of(new PlayerEntry("태식", null, false)))),
@@ -75,7 +75,7 @@ class RoomTest {
 
         @Test
         void 닉네임은_앞뒤_공백을_지워서_저장한다() {
-            RoomResult.Accepted result = accepted(room.join(false, V1, "  태식 "));
+            RoomResult.Accepted result = accepted(room.join(false, VERSION, "  태식 "));
 
             assertEquals(List.of(Message.welcome("태식")), result.toRequester());
             assertEquals("태식", room.players().get(0).nickname());
@@ -92,39 +92,39 @@ class RoomTest {
         @Test
         void 이미_입장한_연결은_ALREADY_JOINED() {
             join("태식");
-            assertRejected(room.join(true, V1, "다른이름"), RejectCode.ALREADY_JOINED, false);
+            assertRejected(room.join(true, VERSION, "다른이름"), RejectCode.ALREADY_JOINED, false);
         }
 
         @Test
         void 버전이_다르면_VERSION_MISMATCH_후_연결을_닫는다() {
-            assertRejected(room.join(false, "2", "태식"), RejectCode.VERSION_MISMATCH, true);
+            assertRejected(room.join(false, "1", "태식"), RejectCode.VERSION_MISMATCH, true);
             assertRejected(room.join(false, null, "태식"), RejectCode.VERSION_MISMATCH, true);
         }
 
         @Test
         void 닉네임_규칙_위반은_NICKNAME_INVALID_연결_유지() {
-            assertRejected(room.join(false, V1, ""), RejectCode.NICKNAME_INVALID, false);
-            assertRejected(room.join(false, V1, "a|b"), RejectCode.NICKNAME_INVALID, false);
-            assertRejected(room.join(false, V1, null), RejectCode.NICKNAME_INVALID, false);
+            assertRejected(room.join(false, VERSION, ""), RejectCode.NICKNAME_INVALID, false);
+            assertRejected(room.join(false, VERSION, "a|b"), RejectCode.NICKNAME_INVALID, false);
+            assertRejected(room.join(false, VERSION, null), RejectCode.NICKNAME_INVALID, false);
         }
 
         @Test
         void 네_번째_입장은_ROOM_FULL_후_연결을_닫는다() {
             join("하나", "둘", "셋");
-            assertRejected(room.join(false, V1, "넷"), RejectCode.ROOM_FULL, true);
+            assertRejected(room.join(false, VERSION, "넷"), RejectCode.ROOM_FULL, true);
             assertEquals(3, room.players().size());
         }
 
         @Test
         void 같은_닉네임은_NICKNAME_TAKEN_연결_유지() {
             join("태식");
-            assertRejected(room.join(false, V1, "태식"), RejectCode.NICKNAME_TAKEN, false);
+            assertRejected(room.join(false, VERSION, "태식"), RejectCode.NICKNAME_TAKEN, false);
         }
 
         @Test
         void 검사_순서_가득_찬_방이면_닉네임_중복보다_ROOM_FULL이_먼저() {
             join("하나", "둘", "셋");
-            assertRejected(room.join(false, V1, "하나"), RejectCode.ROOM_FULL, true);
+            assertRejected(room.join(false, VERSION, "하나"), RejectCode.ROOM_FULL, true);
         }
 
         @Test
@@ -132,7 +132,7 @@ class RoomTest {
             joinSelectReady("태식", Character.USAGI);
             assertEquals(RoomPhase.IN_GAME, room.phase());
 
-            assertRejected(room.join(false, V1, "지용"), RejectCode.GAME_IN_PROGRESS, true);
+            assertRejected(room.join(false, VERSION, "지용"), RejectCode.GAME_IN_PROGRESS, true);
         }
 
         @Test
@@ -160,7 +160,7 @@ class RoomTest {
             join("하나", "둘", "셋");
             room.leave("둘");
 
-            accepted(room.join(false, V1, "넷"));
+            accepted(room.join(false, VERSION, "넷"));
             assertEquals(List.of("하나", "셋", "넷"),
                     room.players().stream().map(PlayerEntry::nickname).toList());
         }
@@ -183,7 +183,7 @@ class RoomTest {
 
             assertEquals(RoomPhase.WAITING, room.phase());
             assertTrue(room.players().isEmpty());
-            accepted(room.join(false, V1, "지용"));
+            accepted(room.join(false, VERSION, "지용"));
         }
     }
 

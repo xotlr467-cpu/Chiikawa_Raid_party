@@ -37,4 +37,18 @@ class ProtocolTest {
         assertTrue(Protocol.normalizeNickname("가".repeat(12)).isPresent());
         assertTrue(Protocol.normalizeNickname("가".repeat(13)).isEmpty());
     }
+
+    @Test
+    void 버전은_2이다() {
+        assertEquals(2, Protocol.VERSION);
+    }
+
+    @Test
+    void 지도_규약의_거절_코드와_문구() {
+        assertEquals("지금은 길을 고를 때가 아닙니다", RejectCode.NOT_VOTING.defaultMessage());
+        assertEquals("갈 수 없는 칸입니다", RejectCode.NODE_INVALID.defaultMessage());
+        assertEquals("지금은 고를 것이 없습니다", RejectCode.NOT_CHOOSING.defaultMessage());
+        assertEquals("이미 골랐습니다", RejectCode.ALREADY_CHOSEN.defaultMessage());
+        assertEquals("고를 수 없는 항목입니다", RejectCode.OPTION_INVALID.defaultMessage());
+    }
 }
