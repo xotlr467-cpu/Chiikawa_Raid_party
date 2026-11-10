@@ -65,8 +65,8 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 - [x] T014 `common/src/main/java/chiikawa/common/protocol/MessageType.java`와 `Message.java`: 새 종류 6개, 키 상수(`node`, `option`, `nodes`, `edges`, `phase`, `floor`, `path`, `options`, `votes`, `waiting`, `totalRounds`, `kind`, `event`, `target`, `value`, `monsterKind`), 만들기 메서드 `vote`, `choose`, `runMap`, `runState`, `choices`, `runLog`. `battleState`에 `monsterKind`를 끝 항목으로 더한다 [@ts]
 - [x] T015 `common/src/main/java/chiikawa/common/protocol/RunEntries.java`(새로): `MapNode(id, floor, kind, monster)`, `MapEdge(from, to)`, `Vote(nickname, node)`, `ChoiceOption(id, CardRef)` record와 목록 읽기·쓰기. `BattleEntries.HandCard`는 `CardKind` 대신 `CardRef`를 쓰게 바꾼다(`common/src/main/java/chiikawa/common/protocol/BattleEntries.java`) [@ts]
 - [x] T016 서버·클라이언트가 그대로 동작하게 맞춘다: `HandCard`는 `(id, kind)` 생성자를 남겨 기존 코드를 바꾸지 않고, `server/src/main/java/chiikawa/server/GameLoop.java`는 판이 없는 동안 `VOTE`→`NOT_VOTING`, `CHOOSE`→`NOT_CHOOSING`(입장 전이면 `NOT_JOINED`), 새 서버 메시지 종류→`UNKNOWN_COMMAND`로 답한다(`GameLoopTest`). 기존 시험의 `HELLO version=1`은 2로 바꾼다. `Battle`의 `monsterKind`와 몬스터 종류는 US1(T028·T029)에서 바꾼다 [@ts]
-- [ ] T017 `./gradlew.bat test`가 모두 통과하는지 확인하고 PR 1을 연다. PR 본문에 jy가 볼 것(규약 v2 문서와 실제 형식이 같은지, 새 카드 이름)을 적는다 [@ts]
-- [ ] T018 PR 1을 검토하고 승인한다. 형식을 바꾸고 싶으면 이 PR에서 정한다 [@jy]
+- [x] T017 `./gradlew.bat test`가 모두 통과하는지 확인하고 PR 1을 연다. PR 본문에 jy가 볼 것(규약 v2 문서와 실제 형식이 같은지, 새 카드 이름)을 적는다 [@ts]
+- [x] T018 PR 1을 검토하고 승인한다. 형식을 바꾸고 싶으면 이 PR에서 정한다 [@jy]
 
 **Checkpoint**: 공통 정의와 버전 2가 준비됨. 게임은 아직 002처럼 전투 한 번이다.
 
@@ -211,7 +211,7 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T071 [P] `README.md`: 게임 진행(지도, 투표, 보상, 휴식, 강화), 콘솔 명령(`map`, `vote`, `pick`), 몬스터 4종을 적는다 [@ts]
+- [x] T071 [P] `README.md`: 게임 진행(지도, 투표, 보상, 휴식, 강화), 콘솔 명령(`map`, `vote`, `pick`), 몬스터 4종을 적는다 [@ts]
 - [ ] T072 [P] `client/src/main/resources/images/SOURCES.md`에 몬스터 그림 4종의 출처를 채운다(그림이 모였을 때, 003 T032와 함께) [@ts]
 - [ ] T073 quickstart 시나리오 A~E를 창·콘솔로 모두 확인하고, SC-004(투표·이동이 1초 안에, 20번)와 SC-009(지도 화면 10초 안에 이해, 3명)를 잰다. 003 T034(최종 확인)도 이때 함께 하고 체크한다 [@ts @jy]
 - [ ] T074 `./gradlew.bat test` 최종 통과 확인(SC-010) [@ts]
