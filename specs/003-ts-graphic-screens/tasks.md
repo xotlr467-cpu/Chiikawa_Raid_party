@@ -155,7 +155,7 @@ description: "그래픽 화면(003-ts-graphic-screens) 구현 할 일 목록"
 - [ ] T032 원작 이미지를 모아 `client/src/main/resources/images/`에 data-model 6번 이름(`characters/CHIIKAWA.png` 등 캐릭터 3, `monster/BIG_MONSTER.png`, `cards/<키>.png` 13)으로 넣고, `images/SOURCES.md`에 그림마다 출처(주소), 권리자, 받은 날을 적는다. 출처를 적을 수 없는 그림은 넣지 않는다(SC-011). 교수님 확인(학습용 사용 가능, 2026-11-06)도 함께 적는다 [@ts]
 - [x] T033 [P] 저장소 루트 `README.md`를 고친다: `run-game.bat` 실행 방법, OpenJFX 21.0.5 라이선스(GPL v2 + Classpath Exception)와 출처, 원작 이미지 사용 근거와 `images/SOURCES.md` 위치, "저장소를 공개하기 전에 원작 이미지를 뺀다". 외부 자료 문장("외부 이미지·폰트·소리 자료는 사용하지 않습니다")은 사실에 맞게 바꾼다 [@ts]
 - [ ] T034 `./gradlew.bat test`로 전체 시험을 확인하고, quickstart.md 시나리오 A~E를 창 3개로 직접 따라 해 결과를 PR "확인 방법"에 적는다. SC-002(처음 보는 사람 2분)와 SC-003(1초, 20번)은 잰 값을 적는다 [@ts @jy]
-- [ ] T035 003이 끝나면 002 T047의 밸런스 조정을 창으로 플레이하며 다시 시작한다(몬스터 수치 조정, 3인 10판 재측정). 이 할 일은 002 tasks.md의 T047로 진행하고, 여기서는 시작 여부만 체크한다 [@ts @jy]
+- [x] T035 003이 끝나면 002 T047의 밸런스 조정을 창으로 플레이하며 다시 시작한다(몬스터 수치 조정, 3인 10판 재측정). 이 할 일은 002 tasks.md의 T047로 진행하고, 여기서는 시작 여부만 체크한다 [@ts @jy] — 004 US5에서 끝냄(2026-11-10, 002 T047 기록 참고)
   - **이관 (2026-11-07)**: 밸런스는 [004 US5](../004-ts-map-run/spec.md)로 옮긴다. T034는 그림이 들어온 뒤 004 화면까지 포함해 확인한다(004 plan Constitution Check VI).
 
 ---
