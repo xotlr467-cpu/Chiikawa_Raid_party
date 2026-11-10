@@ -186,7 +186,7 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 - [x] T063 [US4] `client/src/main/java/chiikawa/client/window/BattlePane.java`·`ImagePaths.java`: 위쪽에 "1층 · 일반 / 중간보스 / 최종보스"와 몬스터 이름, 종류별 그림(없으면 이름 글자, 이름이 잘리지 않게) [@jy]
 - [x] T064 [US4] `client/src/main/java/chiikawa/client/window/ResultPane.java`: 최종 승리 또는 "N층에서 패배", 지나온 길, 총 라운드 [@jy]
 - [x] T065 [US4] `client/src/main/java/chiikawa/client/window/GameWindow.java`와 `client/src/main/resources/window/game.css`: 새 화면 연결, 칸 종류별 색, 003 화면들과 같은 모양 [@jy]
-- [ ] T066 [US4] `./gradlew.bat test` 통과, 창 2개로 quickstart 시나리오 A·B를 확인하고 PR 5를 연다 [@jy]
+- [x] T066 [US4] `./gradlew.bat test` 통과, 창 2개로 quickstart 시나리오 A·B를 확인하고 PR 5를 연다 [@jy]
 
 **Checkpoint**: 창으로도 한 판을 끝까지 할 수 있다.
 
@@ -201,9 +201,11 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 - [x] T067 [US5] `tools/verification/RunBalance.java`(새로): 서버 로직만으로 한 판을 자동으로 돌린다 — 투표는 무작위, 보상은 첫 후보, 강화는 첫 카드, 카드는 쓸 수 있는 것부터, 대상은 몬스터 또는 HP가 가장 낮은 아군. 인원과 판 수를 받아 총 라운드 평균, 최종 승리 비율, 진 층 분포를 출력한다. 실행 방법은 quickstart "밸런스 측정" [@ts]
 - [x] T068 [US5] 시작값으로 1·2·3인 20판씩 재고 결과를 `specs/004-ts-map-run/research.md`에 "11. 밸런스 측정" 절로 적는다 [@ts]
 - [x] T069 [US5] 기준을 못 맞추면 몬스터 수치(`common/src/main/java/chiikawa/common/model/MonsterKind.java`, `MonsterAction.java`)를 먼저, 그다음 마감·회복 비율(`server/src/main/java/chiikawa/server/run/Run.java`)을 바꾸고 다시 잰다. 바꾼 값은 `data-model.md` 표에 반영하고, 숫자를 고정한 시험(T004, T020 등)을 함께 고친다 [@ts @jy]
-- [ ] T070 [US5] 맞춘 수치로 창 3개 한 판을 직접 해 보고 체감이 괜찮은지 확인한다. `specs/002-ts-turn-battle/tasks.md` T047과 `specs/003-ts-graphic-screens/tasks.md` T035를 "004 US5에서 끝냄"으로 체크하고 PR 6을 연다 [@ts @jy]
+- [x] T070 [US5] 맞춘 수치로 창 3개 한 판을 직접 해 보고 체감이 괜찮은지 확인한다. `specs/002-ts-turn-battle/tasks.md` T047과 `specs/003-ts-graphic-screens/tasks.md` T035를 "004 US5에서 끝냄"으로 체크하고 PR 6을 연다 [@ts @jy]
 
 **US5 측정 기록 (2026-11-09)**: `RunBalance`로 시작값을 재니 1인 승리 5%, 3인 승리 95%·평균 14.0라운드로 기준 밖이었다. 몬스터 HP만 바꿔(3인 크게 올림, 1인 보스 내림) 20판 기준 1인 40%, 2인 65%, 3인 40%·평균 23.0라운드로 맞췄다(research.md 11번). 숫자를 고정한 시험(MonsterKindTest, MonsterTest, BattleTest)을 고쳤고 `./gradlew.bat test` 모두 통과. T070(창 3개로 직접 해 보기)은 US4 뒤에 한다.
+
+**창 직접 확인 기록 (2026-11-10)**: #50·#51이 합쳐진 main으로 서버와 창 3개를 띄워 ts가 한 판을 직접 했다. 지도 투표, 전투, 보상·강화, 결과 화면까지 진행했고 체감이 괜찮았다(T066·T070). 002 T047과 003 T035를 "004 US5에서 끝냄"으로 체크했다.
 
 **Checkpoint**: 한 판 길이와 난이도가 성공 기준 안에 든다.
 
