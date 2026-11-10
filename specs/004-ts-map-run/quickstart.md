@@ -71,6 +71,16 @@ java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/bui
 
 실제 창 조작과 측정 기록은 [2026-11-10 후속 검증](verification-2026-11-10.md)에 적었다.
 
+3인 중 한 명의 연결을 투표·본인 차례·보상 중 강제로 닫아 남은 두 클라이언트의
+진행을 확인하려면 다음을 실행한다. `LEAVE`를 보내지 않고 TCP 연결을 닫으며,
+각 상황에서 `LEFT`, 투표·대기 제거, 끊긴 사람의 차례 제외, 최종 결과 일치를 검사한다.
+실제 창 강제 종료나 사람의 체감 평가는 포함하지 않는다.
+
+```powershell
+javac -encoding UTF-8 -cp "client/build/install/client/lib/*;server/build/classes/java/main" -d build/verification tools/verification/WindowRunSmoke.java tools/verification/RunDisconnectSmoke.java
+java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/build/classes/java/main;build/verification" RunDisconnectSmoke
+```
+
 ## 밸런스 측정 실행 (SC-006~SC-008)
 
 ```powershell
