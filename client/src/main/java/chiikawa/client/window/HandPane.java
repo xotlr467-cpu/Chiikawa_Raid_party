@@ -41,6 +41,7 @@ public final class HandPane extends VBox {
                     title, description);
             var button = new Button();
             button.setGraphic(content);
+            button.setAccessibleText(choice.id() + " " + choice.name() + " 기력 " + choice.cost() + " " + choice.description());
             button.setMinSize(180, 160);
             button.setPrefSize(180, 160);
             button.setMaxSize(180, 160);
