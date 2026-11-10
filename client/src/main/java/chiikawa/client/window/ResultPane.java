@@ -2,6 +2,7 @@ package chiikawa.client.window;
 
 import chiikawa.client.BattleLogText;
 import chiikawa.client.BattleView;
+import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
 import chiikawa.common.protocol.BattleEntries.MonsterEntry;
 import chiikawa.common.protocol.Message;
@@ -42,7 +43,12 @@ final class ResultPane implements GameWindow.Screen {
 
         Label stateTitle = new Label("마지막 상태");
         stateTitle.getStyleClass().add("section-title");
-        VBox statePanel = new VBox(12, stateTitle, combatants);
+        ScrollPane stateScroll = new ScrollPane(combatants);
+        stateScroll.setFitToWidth(true);
+        stateScroll.setMinHeight(0);
+        VBox.setVgrow(stateScroll, Priority.ALWAYS);
+        VBox statePanel = new VBox(12, stateTitle, stateScroll);
+        statePanel.setMinHeight(0);
         statePanel.getStyleClass().add("panel");
         HBox.setHgrow(statePanel, Priority.ALWAYS);
 
@@ -58,6 +64,7 @@ final class ResultPane implements GameWindow.Screen {
         logPanel.setMinWidth(480);
 
         HBox body = new HBox(24, statePanel, logPanel);
+        body.setMinHeight(0);
 
         Button leave = new Button("나가기");
         leave.getStyleClass().add("primary-button");
@@ -68,8 +75,8 @@ final class ResultPane implements GameWindow.Screen {
         root.setTop(header);
         root.setCenter(body);
         root.setBottom(buttons);
-        BorderPane.setMargin(body, new Insets(24, 0, 24, 0));
-        root.setPadding(new Insets(32));
+        BorderPane.setMargin(body, new Insets(16, 0, 16, 0));
+        root.setPadding(new Insets(20));
     }
 
     @Override
@@ -80,16 +87,19 @@ final class ResultPane implements GameWindow.Screen {
     @Override
     public void refresh() {
         BattleView battle = session.battle();
-        boolean victory = battle.result().equals("VICTORY");
-        outcome.setText(victory ? "승리!" : "패배…");
+        boolean victory = session.run().phase().orElse(null) == RunPhase.VICTORY;
+        outcome.setText(victory ? "최종 승리!" : session.run().floor() + "층에서 패배");
         outcome.getStyleClass().removeAll("result-victory", "result-defeat");
         outcome.getStyleClass().add(victory ? "result-victory" : "result-defeat");
-        round.setText("마지막 라운드 " + battle.round());
+        round.setText("총 " + session.run().totalRounds() + "라운드 · 지나온 길: " + String.join(" → ", session.run().path()));
+        round.setWrapText(true);
 
         MonsterEntry monster = battle.monster();
         combatants.getChildren().clear();
         if (monster != null) {
-            combatants.getChildren().add(row(images.monster(monster.name(), 64), monster.name(), "몬스터",
+            var picture = battle.monsterKind() == null ? images.monster(monster.name(), 64)
+                    : images.monster(battle.monsterKind(), monster.name(), 64);
+            combatants.getChildren().add(row(picture, monster.name(), "몬스터",
                     monster.hp(), monster.maxHp(), monster.hp() == 0 ? "쓰러짐" : "남음"));
         }
         String me = session.room().nickname();
@@ -111,14 +121,18 @@ final class ResultPane implements GameWindow.Screen {
     private static Node row(Node picture, String name, String kind, int hp, int maxHp, String state) {
         Label nameLabel = new Label(name);
         nameLabel.getStyleClass().add("player-name");
-        nameLabel.setMinWidth(Region.USE_PREF_SIZE);
+        nameLabel.setWrapText(true);
+        nameLabel.setMinWidth(0);
+        nameLabel.setMaxWidth(Double.MAX_VALUE);
         Label kindLabel = new Label(kind);
         kindLabel.getStyleClass().add("subtitle");
         VBox who = new VBox(2, nameLabel, kindLabel);
-        who.setMinWidth(200);
+        who.setMinWidth(140);
+        who.setPrefWidth(170);
+        who.setMaxWidth(Double.MAX_VALUE);
 
         ProgressBar bar = new ProgressBar(maxHp == 0 ? 0 : (double) hp / maxHp);
-        bar.setPrefWidth(180);
+        bar.setPrefWidth(110);
         bar.getStyleClass().add("hp-bar");
         Label hpLabel = new Label("HP " + hp + " / " + maxHp);
         hpLabel.setMinWidth(Region.USE_PREF_SIZE);
@@ -127,7 +141,9 @@ final class ResultPane implements GameWindow.Screen {
 
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
-        HBox row = new HBox(16, picture, who, bar, hpLabel, gap, stateLabel);
+        VBox details = new VBox(4, who, bar, new HBox(12, hpLabel, stateLabel));
+        HBox.setHgrow(details, Priority.ALWAYS);
+        HBox row = new HBox(16, picture, details, gap);
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("player-row");
         return row;

@@ -15,6 +15,10 @@ public final class ImagePaths {
         return "images/monster/BIG_MONSTER.png";
     }
 
+    public static String monster(chiikawa.common.model.MonsterKind kind) {
+        return "images/monster/" + kind.name() + ".png";
+    }
+
     public static String card(CardKind kind) {
         return "images/cards/" + kind.name() + ".png";
     }

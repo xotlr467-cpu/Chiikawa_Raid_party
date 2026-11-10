@@ -24,9 +24,6 @@ public final class GameSession {
     static final String BAD_MESSAGE_TEXT = "서버에서 읽을 수 없는 메시지를 받아 연결을 끊었습니다";
     static final String UNREADY_FIRST_TEXT = "먼저 준비를 취소하세요";
     static final String BAD_PORT_TEXT = "포트는 1~65535 사이의 숫자로 입력하세요";
-    /** 004 US4(지도·선택 화면) 전까지 창에서는 투표·선택을 할 수 없다. 마감이 되면 서버가 정한다. */
-    static final String MAP_PENDING_TEXT = "지도 화면은 준비 중입니다. 투표 시간이 끝나면 길이 자동으로 정해집니다";
-    static final String CHOICE_PENDING_TEXT = "보상 화면은 준비 중입니다. 시간이 끝나면 자동으로 건너뜁니다";
 
     /** 이 거절을 받으면 서버가 더는 받아 주지 않으므로 연결을 닫는다. 닉네임 거절은 연결을 두고 다시 시도한다. */
     private static final Set<String> CLOSING_HELLO_REJECTS = Set.of(
@@ -44,6 +41,7 @@ public final class GameSession {
     private boolean connecting;
     private List<StateChange> changes = List.of();
     private TargetSelection targetSelection;
+    private boolean choicePending;
     private Runnable listener = () -> {};
 
     public GameSession(Outbox outbox) {
@@ -63,9 +61,35 @@ public final class GameSession {
 
     public boolean canAct() {
         return screen == ScreenState.BATTLE && battle.isMyTurn()
+                && run.phase().map(phase -> phase == RunPhase.BATTLE).orElse(true)
                 && battle.players().stream().anyMatch(player -> player.nickname().equals(battle.nickname())
                         && "ALIVE".equals(player.state()));
     }
+
+    public boolean choicePending() { return choicePending; }
+
+    public boolean canChoose() {
+        return screen == ScreenState.CHOICE && !choicePending && run.choiceKind().isPresent()
+                && run.waiting().contains(room.nickname());
+    }
+
+    public boolean waitingForOthers() {
+        return screen == ScreenState.CHOICE && !run.waiting().contains(room.nickname());
+    }
+
+    public void vote(String node) {
+        if (screen != ScreenState.MAP || !run.options().contains(node)) return;
+        request(Message.vote(node));
+    }
+
+    public void choose(String option) {
+        if (!canChoose() || (!Message.SKIP.equals(option)
+                && run.choices().stream().noneMatch(choice -> choice.id().equals(option)))) return;
+        choicePending = true;
+        request(Message.choose(option));
+    }
+
+    public void skip() { choose(Message.SKIP); }
 
     /** Animation events are consumed once; unrelated refreshes must not replay them. */
     public List<StateChange> takeChanges() {
@@ -201,6 +225,15 @@ public final class GameSession {
 
     /** 서버에서 받은 메시지 하나를 적용한다. */
     public void accept(Message message) {
+        var previousPhase = run.phase();
+        // MOVE precedes HAND and BATTLE_STATE. Reset here so the new hand is retained.
+        if (message.type() == MessageType.RUN_LOG && message.field(Message.EVENT).orElse("").equals("MOVE")
+                && Set.of("BATTLE", "MID_BOSS", "FINAL_BOSS").contains(message.field(Message.VALUE).orElse(""))) {
+            battle = new BattleView();
+            if (room.nickname() != null) battle.accept(Message.welcome(room.nickname()));
+            changes = List.of();
+            targetSelection = null;
+        }
         var previous = message.type() == MessageType.BATTLE_STATE ? StateChange.Snapshot.capture(battle) : null;
         try {
             room.accept(message);
@@ -218,25 +251,28 @@ public final class GameSession {
                 connecting = false;
                 screen = ScreenState.LOBBY;
             }
-            // GAME_START 바로 뒤에 BATTLE_STATE가 오므로 첫 상태를 받을 때 전투 화면으로 간다.
+            // A new battle may start from map, reward, upgrade or directly after another battle.
             case BATTLE_STATE -> {
                 changes = StateChange.between(previous, StateChange.Snapshot.capture(battle), battle.nickname());
-                if (screen == ScreenState.LOBBY) {
+                if (screen == ScreenState.LOBBY || screen == ScreenState.MAP || screen == ScreenState.CHOICE) {
                     screen = ScreenState.BATTLE;
                 }
             }
             // 004: BATTLE_END는 전투 하나의 끝이다. 결과 화면은 판이 끝났을 때(RUN_STATE)만 연다.
             case RUN_STATE -> {
                 RunPhase phase = run.phase().orElseThrow();
+                if (!previousPhase.equals(run.phase()) || !run.waiting().contains(room.nickname()) || screen != ScreenState.CHOICE
+                        || (phase != RunPhase.REWARD && phase != RunPhase.UPGRADE)) choicePending = false;
                 if (phase.isOver()) {
                     screen = ScreenState.RESULT;
                 } else if (phase == RunPhase.VOTE) {
-                    notice = new Notice(MAP_PENDING_TEXT, Notice.Kind.INFO);
+                    screen = ScreenState.MAP;
                 } else if (phase == RunPhase.REWARD || phase == RunPhase.UPGRADE) {
-                    notice = new Notice(CHOICE_PENDING_TEXT, Notice.Kind.INFO);
+                    screen = ScreenState.CHOICE;
                 }
             }
             case REJECT -> {
+                if (message.field(Message.REQUEST).orElse("").equals(MessageType.CHOOSE.name())) choicePending = false;
                 notice = new Notice(rejectText(message), Notice.Kind.REJECT);
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.HELLO.name())) {
                     helloRejected(message.field(Message.CODE).orElse(""));
@@ -300,6 +336,7 @@ public final class GameSession {
         run = new RunView();
         changes = List.of();
         targetSelection = null;
+        choicePending = false;
         screen = ScreenState.CONNECT;
         notice = reason;
         connecting = false;

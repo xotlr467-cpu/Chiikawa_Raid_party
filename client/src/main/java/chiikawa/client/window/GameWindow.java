@@ -47,6 +47,8 @@ public final class GameWindow extends Application {
 
         screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
         screens.put(ScreenState.LOBBY, new LobbyPane(session, images));
+        screens.put(ScreenState.MAP, new MapPane(session));
+        screens.put(ScreenState.CHOICE, new ChoicePane(session, images));
         screens.put(ScreenState.BATTLE, new BattlePane(session, images));
         screens.put(ScreenState.RESULT, new ResultPane(session, images));
 

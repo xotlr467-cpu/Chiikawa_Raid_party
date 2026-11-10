@@ -1,0 +1,72 @@
+package chiikawa.client.window;
+
+import chiikawa.common.protocol.RunEntries.ChoiceKind;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
+
+/** Private reward/upgrade options, followed by the server's waiting list. */
+final class ChoicePane extends BorderPane implements GameWindow.Screen {
+    private final GameSession session;
+    private final ImageCatalog images;
+    private final Label title = new Label();
+    private final Label status = new Label();
+    private final RunClock clock;
+    private final FlowPane cards = new FlowPane(14, 14);
+    private final Button skip = new Button("건너뛰기");
+
+    ChoicePane(GameSession session, ImageCatalog images) {
+        this.session = session; this.images = images;
+        clock = new RunClock(session);
+        setPadding(new Insets(24));
+        title.getStyleClass().add("screen-title");
+        status.setWrapText(true);
+        setTop(new VBox(8, title, status, clock));
+        var scroll = new ScrollPane(cards);
+        scroll.setFitToWidth(true);
+        setCenter(scroll);
+        BorderPane.setMargin(scroll, new Insets(20, 0, 20, 0));
+        skip.setOnAction(event -> session.skip());
+        var leave = new Button("나가기");
+        leave.setOnAction(event -> session.leave());
+        setBottom(new HBox(16, skip, leave));
+    }
+
+    @Override public Node node() { return this; }
+
+    @Override public void refresh() {
+        boolean upgrade = session.run().choiceKind().orElse(null) == ChoiceKind.UPGRADE;
+        title.setText(upgrade ? "카드 한 장을 강화하세요" : "전투 보상 · 카드 한 장을 고르세요");
+        status.setText(session.waitingForOthers() ? "다른 사람을 기다리는 중 · 남은 사람: " + String.join(", ", session.run().waiting())
+                : session.choicePending() ? "선택 요청을 확인하는 중입니다"
+                : session.run().choiceKind().isEmpty() ? "선택지를 받는 중입니다"
+                : session.run().choices().isEmpty() ? "강화할 카드가 없습니다. 건너뛰기를 눌러주세요" : "카드를 고르거나 건너뛸 수 있습니다");
+        clock.refresh();
+        cards.getChildren().clear();
+        for (var option : session.run().choices()) {
+            var card = option.card();
+            var description = new Label(upgrade ? card.description() + " → " + card.upgrade().description() : card.description());
+            description.setWrapText(true);
+            description.setMaxWidth(210);
+            var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost());
+            name.setWrapText(true);
+            var content = new VBox(10, images.card(card.kind(), 190, 110), name, description);
+            var button = new Button();
+            button.setGraphic(content);
+            button.setPrefSize(240, 270);
+            button.setMinSize(240, 270);
+            button.setMaxSize(240, 270);
+            button.setAccessibleText((upgrade ? "강화 " : "보상 ") + option.id() + " " + card.displayName() + " " + description.getText());
+            button.setDisable(!session.canChoose());
+            button.setOnAction(event -> session.choose(option.id()));
+            cards.getChildren().add(button);
+        }
+        skip.setDisable(!session.canChoose());
+    }
+}

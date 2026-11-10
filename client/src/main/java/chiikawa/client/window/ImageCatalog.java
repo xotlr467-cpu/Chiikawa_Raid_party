@@ -33,6 +33,10 @@ public final class ImageCatalog {
         return view(ImagePaths.monster(), name, "image-fallback-monster", size, size);
     }
 
+    public Node monster(chiikawa.common.model.MonsterKind kind, String name, double size) {
+        return view(ImagePaths.monster(kind), name, "image-fallback-monster", size, size);
+    }
+
     public Node card(CardKind kind, double width, double height) {
         return view(ImagePaths.card(kind), kind.displayName(), "image-fallback-card", width, height);
     }

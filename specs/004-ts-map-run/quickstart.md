@@ -46,7 +46,22 @@
 
 1. `map`으로 지도 글자 보기 → `vote 1-2` → 전투 → `pick 1` 또는 `pick skip` → … → 결과.
 
-## 밸런스 측정 (SC-006~SC-008)
+## 창 판단 코드의 실제 TCP 연동 확인
+
+마우스 입력 없이 별도 임시 포트의 실제 서버에 `GameSession` 두 개를 연결한다.
+지도·전투·선택·결과를 거쳐 같은 판 결과와 경로를 받는지 확인한다.
+이는 아래 밸런스 측정이나 시나리오 A~E의 실제 창 조작 확인을 대체하지 않는다.
+
+```powershell
+./gradlew.bat :client:installDist :server:classes
+javac -encoding UTF-8 -cp "client/build/install/client/lib/*;server/build/classes/java/main" -d build/verification tools/verification/WindowRunSmoke.java
+java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/build/classes/java/main;build/verification" WindowRunSmoke
+```
+
+`PASS: two window sessions completed the same run over real TCP`가 나오면 통과다.
+몬스터·지도는 무작위이므로 층·라운드·승패는 실행마다 다르다.
+
+## 밸런스 측정 실행 (SC-006~SC-008)
 
 ```powershell
 ./gradlew.bat :common:classes :server:classes

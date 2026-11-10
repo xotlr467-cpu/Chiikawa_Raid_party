@@ -154,3 +154,20 @@
 .log-scroll > .viewport {
     -fx-background-color: transparent;
 }
+.map-edge { -fx-stroke: #b1a693; -fx-stroke-width: 3; }
+.map-node { -fx-font-size: 12px; -fx-background-radius: 10; -fx-border-radius: 10; -fx-border-width: 2; }
+.map-node:disabled { -fx-opacity: 1; }
+.map-node:disabled .label { -fx-text-fill: #625d55; }
+.map-node .label:disabled { -fx-opacity: 1; }
+.map-node { -fx-padding: 4; }
+.map-voters { -fx-font-size: 11px; }
+.node-symbol { -fx-fill: #584d70; }
+.node-battle { -fx-background-color: #fbe4df; }
+.node-rest { -fx-background-color: #e0f4de; -fx-background-radius: 30; -fx-border-radius: 30; }
+.node-upgrade { -fx-background-color: #e9e0fa; }
+.node-mid_boss { -fx-background-color: #ffe0ae; }
+.node-final_boss { -fx-background-color: #efb8bf; }
+.map-locked { -fx-border-color: #c8c3bd; }
+.map-visited { -fx-border-color: #2e78bd; }
+.map-current { -fx-border-color: #df9c1d; -fx-border-width: 4; }
+.map-available { -fx-border-color: #2d8a48; -fx-effect: dropshadow(gaussian, #b2dbbc, 6, 0.3, 0, 0); }

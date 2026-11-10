@@ -102,23 +102,23 @@ class GameSessionTest {
     }
 
     @Test
-    void voteBeforeMapScreenShowsPendingNotice() {
+    void voteOpensMapScreen() {
         enterLobby().forEach(session::accept);
         session.accept(runState(RunPhase.VOTE));
 
-        assertEquals(ScreenState.LOBBY, session.screen());
-        assertEquals(GameSession.MAP_PENDING_TEXT, session.notice().orElseThrow().text());
+        assertEquals(ScreenState.MAP, session.screen());
+        assertTrue(session.notice().isEmpty());
         assertEquals(List.of("2-1"), session.run().options());
     }
 
     @Test
-    void rewardBeforeChoiceScreenShowsPendingNotice() {
+    void rewardOpensChoiceScreen() {
         enterLobby().forEach(session::accept);
         session.accept(battleState("태식"));
         session.accept(runState(RunPhase.REWARD));
 
-        assertEquals(ScreenState.BATTLE, session.screen());
-        assertEquals(GameSession.CHOICE_PENDING_TEXT, session.notice().orElseThrow().text());
+        assertEquals(ScreenState.CHOICE, session.screen());
+        assertTrue(session.notice().isEmpty());
     }
 
     @Test
