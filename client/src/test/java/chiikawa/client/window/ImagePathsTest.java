@@ -23,6 +23,12 @@ class ImagePathsTest {
         assertEquals("images/monster/BIG_MONSTER.png", ImagePaths.monster());
     }
 
+    @Test void monstersUseTheirKindKey() {
+        for (var kind : chiikawa.common.model.MonsterKind.values()) {
+            assertEquals("images/monster/" + kind.name() + ".png", ImagePaths.monster(kind));
+        }
+    }
+
     @Test
     void cardsUseTheirKeyName() {
         assertEquals("images/cards/KONG.png", ImagePaths.card(CardKind.KONG));

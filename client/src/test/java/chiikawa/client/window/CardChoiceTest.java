@@ -9,6 +9,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static chiikawa.client.window.WindowBattleFixtures.*;
 
 class CardChoiceTest {
+    @Test void upgradedHandUsesUpgradedNameAndDescription() {
+        var battle=view("jy","jy","ONGOING",List.of(player("jy",40,0,3,"ALIVE")),List.of());
+        var card=new chiikawa.common.model.CardRef(CardKind.KONG,true);
+        var choice=CardChoice.from(new HandCard("c3",card),battle);
+        assertEquals(card.displayName(),choice.name());
+        assertEquals(card.description(),choice.description());
+        assertEquals(card.cost(),choice.cost());
+    }
     @Test void allCardMetadataAndTargetRequirementsComeFromCommonDefinitions() {
         for (CardKind kind : CardKind.values()) {
             HandCard card=new HandCard("c7",kind);

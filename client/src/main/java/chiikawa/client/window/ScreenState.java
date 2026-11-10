@@ -6,6 +6,8 @@ public enum ScreenState {
     CONNECT,
     /** WELCOME을 받음. */
     LOBBY,
+    MAP,
+    CHOICE,
     /** 첫 BATTLE_STATE를 받음. */
     BATTLE,
     /** 판이 끝남 (RUN_STATE의 VICTORY·DEFEAT, 004). */

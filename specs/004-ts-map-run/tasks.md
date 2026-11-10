@@ -174,18 +174,18 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 ### 시험 (먼저 쓰고 실패 확인)
 
 - [x] T056 [P] [US4] `client/src/test/java/chiikawa/client/window/MapLayoutTest.java`: 층마다 칸의 가로 위치(칸 수에 맞게 가운데 정렬), 아래(1층)에서 위(5층)로 쌓기, 칸별 표시 상태(지나옴 / 지금 위치 / 고를 수 있음 / 못 감), 칸별 투표한 닉네임 목록, 길의 양 끝 좌표 [@jy]
-- [ ] T057 [P] [US4] `client/src/test/java/chiikawa/client/window/GameSessionRunTest.java`: 화면 상태가 data-model 8번대로 바뀌는지(`RUN_STATE VOTE` → `MAP`, 첫 `BATTLE_STATE` → `BATTLE`, `REWARD`/`UPGRADE` → `CHOICE`, `VICTORY`/`DEFEAT` → `RESULT`, `BATTLE_END`는 화면을 안 바꿈), `vote(node)`·`choose(option)`·`skip()`이 맞는 메시지를 보내는지, 고른 뒤 "다른 사람을 기다리는 중" 상태, 거절 문구 [@jy]
-- [ ] T058 [P] [US4] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`·`WindowRulesTest.java`에 더한다: 몬스터 종류별 그림 경로(`images/monster/BUG.png` …), `MapLayout`이 `javafx`를 import하지 않음 [@jy]
+- [x] T057 [P] [US4] `client/src/test/java/chiikawa/client/window/GameSessionRunTest.java`: 화면 상태가 data-model 8번대로 바뀌는지(`RUN_STATE VOTE` → `MAP`, 첫 `BATTLE_STATE` → `BATTLE`, `REWARD`/`UPGRADE` → `CHOICE`, `VICTORY`/`DEFEAT` → `RESULT`, `BATTLE_END`는 화면을 안 바꿈), `vote(node)`·`choose(option)`·`skip()`이 맞는 메시지를 보내는지, 고른 뒤 "다른 사람을 기다리는 중" 상태, 거절 문구 [@jy]
+- [x] T058 [P] [US4] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`·`WindowRulesTest.java`에 더한다: 몬스터 종류별 그림 경로(`images/monster/BUG.png` …), `MapLayout`이 `javafx`를 import하지 않음 [@jy]
 
 ### 구현
 
-- [ ] T059 [US4] `client/src/main/java/chiikawa/client/window/ScreenState.java`·`GameSession.java`: `MAP`, `CHOICE` 추가, T038의 임시 알림을 없애고 `vote`, `choose`, `skip` 조작 [@jy]
+- [x] T059 [US4] `client/src/main/java/chiikawa/client/window/ScreenState.java`·`GameSession.java`: `MAP`, `CHOICE` 추가, T038의 임시 알림을 없애고 `vote`, `choose`, `skip` 조작 [@jy]
 - [x] T060 [P] [US4] `client/src/main/java/chiikawa/client/window/MapLayout.java`(새로): 판단 클래스 [@jy]
-- [ ] T061 [US4] `client/src/main/java/chiikawa/client/window/MapPane.java`(새로): 칸을 종류별 모양·이름으로, 길, 지나온 칸·지금 위치·고를 칸 강조, 칸 위 투표한 사람, 남은 시간, 최근 판 기록(휴식 결과 포함). 고를 수 있는 칸을 누르면 투표 [@jy]
-- [ ] T062 [US4] `client/src/main/java/chiikawa/client/window/ChoicePane.java`(새로): 보상·강화 후보 카드(이름, 비용, 효과, 강화면 "+"), 건너뛰기 버튼, 고른 뒤 기다리는 사람 목록, 남은 시간. 버튼에 접근 가능한 이름을 붙인다 [@jy]
-- [ ] T063 [US4] `client/src/main/java/chiikawa/client/window/BattlePane.java`·`ImagePaths.java`: 위쪽에 "1층 · 일반 / 중간보스 / 최종보스"와 몬스터 이름, 종류별 그림(없으면 이름 글자, 이름이 잘리지 않게) [@jy]
-- [ ] T064 [US4] `client/src/main/java/chiikawa/client/window/ResultPane.java`: 최종 승리 또는 "N층에서 패배", 지나온 길, 총 라운드 [@jy]
-- [ ] T065 [US4] `client/src/main/java/chiikawa/client/window/GameWindow.java`와 `client/src/main/resources/window/game.css`: 새 화면 연결, 칸 종류별 색, 003 화면들과 같은 모양 [@jy]
+- [x] T061 [US4] `client/src/main/java/chiikawa/client/window/MapPane.java`(새로): 칸을 종류별 모양·이름으로, 길, 지나온 칸·지금 위치·고를 칸 강조, 칸 위 투표한 사람, 남은 시간, 최근 판 기록(휴식 결과 포함). 고를 수 있는 칸을 누르면 투표 [@jy]
+- [x] T062 [US4] `client/src/main/java/chiikawa/client/window/ChoicePane.java`(새로): 보상·강화 후보 카드(이름, 비용, 효과, 강화면 "+"), 건너뛰기 버튼, 고른 뒤 기다리는 사람 목록, 남은 시간. 버튼에 접근 가능한 이름을 붙인다 [@jy]
+- [x] T063 [US4] `client/src/main/java/chiikawa/client/window/BattlePane.java`·`ImagePaths.java`: 위쪽에 "1층 · 일반 / 중간보스 / 최종보스"와 몬스터 이름, 종류별 그림(없으면 이름 글자, 이름이 잘리지 않게) [@jy]
+- [x] T064 [US4] `client/src/main/java/chiikawa/client/window/ResultPane.java`: 최종 승리 또는 "N층에서 패배", 지나온 길, 총 라운드 [@jy]
+- [x] T065 [US4] `client/src/main/java/chiikawa/client/window/GameWindow.java`와 `client/src/main/resources/window/game.css`: 새 화면 연결, 칸 종류별 색, 003 화면들과 같은 모양 [@jy]
 - [ ] T066 [US4] `./gradlew.bat test` 통과, 창 2개로 quickstart 시나리오 A·B를 확인하고 PR 5를 연다 [@jy]
 
 **Checkpoint**: 창으로도 한 판을 끝까지 할 수 있다.

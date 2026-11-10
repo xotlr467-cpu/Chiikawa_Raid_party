@@ -47,7 +47,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         var leave = new Button("나가기");
         leave.setOnAction(event -> session.leave());
         endTurn.setOnAction(event -> session.endTurn());
-        var toolbar = new HBox(18, heading, clock, endTurn, leave);
+        heading.setWrapText(true);
+        var toolbar = new VBox(4, heading, new HBox(18, clock, endTurn, leave));
         toolbar.setPadding(new Insets(0, 0, 10, 0));
         setTop(toolbar);
         var center = new VBox(10, actors, players);
@@ -76,7 +77,13 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         var battle = session.battle();
-        heading.setText("라운드 " + battle.round() + " · 차례: "
+        String location = session.run().mapNode(session.run().node()).map(node -> session.run().floor() + "층 · "
+                + switch (node.kind()) {
+                    case MID_BOSS -> "중간보스";
+                    case FINAL_BOSS -> "최종보스";
+                    default -> "일반";
+                } + " · " + (battle.monster() == null ? "" : battle.monster().name()) + " · ").orElse("");
+        heading.setText(location + "라운드 " + battle.round() + " · 차례: "
                 + (BattleEntries.MONSTER_TARGET.equals(battle.turn()) ? "몬스터" : battle.turn())
                 + (session.canAct() ? " · 내 차례!" : ""));
         heading.getStyleClass().remove("my-turn");
@@ -95,7 +102,9 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                     hp(BattleEntries.MONSTER_TARGET, monster.hp(), monster.maxHp()),
                     new Label("보호막 " + monster.shield() + " · 강화 " + monster.buff()),
                     text("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description()));
-            var body = new VBox(new HBox(12, images.monster(monster.name(), 80), details));
+            var picture = battle.monsterKind() == null ? images.monster(monster.name(), 80)
+                    : images.monster(battle.monsterKind(), monster.name(), 80);
+            var body = new VBox(new HBox(12, picture, details));
             HBox.setHgrow(details, Priority.ALWAYS);
             var box = panel(BattleEntries.MONSTER_TARGET, body);
             box.setMaxWidth(Double.MAX_VALUE);
