@@ -61,6 +61,16 @@ java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/bui
 `PASS: two window sessions completed the same run over real TCP`가 나오면 통과다.
 몬스터·지도는 무작위이므로 층·라운드·승패는 실행마다 다르다.
 
+투표 변경 20회의 TCP + GameSession 반영 시간을 재려면 다음을 실행한다.
+JavaFX가 실제로 그려지는 시간은 포함하지 않는다.
+
+```powershell
+javac -encoding UTF-8 -cp "client/build/install/client/lib/*;server/build/classes/java/main" -d build/verification tools/verification/WindowRunSmoke.java tools/verification/VoteSyncProbe.java
+java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/build/classes/java/main;build/verification" VoteSyncProbe
+```
+
+실제 창 조작과 측정 기록은 [2026-11-10 후속 검증](verification-2026-11-10.md)에 적었다.
+
 ## 밸런스 측정 실행 (SC-006~SC-008)
 
 ```powershell
