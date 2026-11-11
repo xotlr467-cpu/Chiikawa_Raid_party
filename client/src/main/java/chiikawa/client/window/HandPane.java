@@ -14,11 +14,13 @@ public final class HandPane extends VBox {
     static final double CARD_WIDTH = 160;
     static final double CARD_HEIGHT = 228;
     static final double PICTURE_HEIGHT = 145;
+    static final double ENERGY_ORB = 86;
 
     private final GameSession session;
     private final ImageCatalog images;
     private final HBox cards = new HBox(10);
     private final HBox targets = new HBox(8);
+    private final Label energyNumber = new Label();
 
     public HandPane(GameSession session, ImageCatalog images) {
         super(6);
@@ -35,10 +37,25 @@ public final class HandPane extends VBox {
         scroll.setMinHeight(CARD_HEIGHT + 22);
         scroll.getStyleClass().add("hand-scroll");
         targets.setAlignment(Pos.CENTER);
-        getChildren().addAll(targets, scroll);
+        energyNumber.getStyleClass().add("energy-orb-number");
+        var energyLabel = new Label("기력");
+        energyLabel.getStyleClass().add("energy-orb-label");
+        var orb = new VBox(-4, energyNumber, energyLabel);
+        orb.setAlignment(Pos.CENTER);
+        orb.getStyleClass().add("energy-orb");
+        orb.setMinSize(ENERGY_ORB, ENERGY_ORB);
+        orb.setMaxSize(ENERGY_ORB, ENERGY_ORB);
+        var row = new HBox(14, orb, scroll);
+        row.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
+        getChildren().addAll(targets, row);
     }
 
     public void refresh() {
+        int energy = session.battle().players().stream()
+                .filter(player -> player.nickname().equals(session.battle().nickname()))
+                .mapToInt(player -> player.energy()).findFirst().orElse(0);
+        energyNumber.setText(String.valueOf(energy));
         cards.getChildren().clear();
         for (var card : session.battle().hand()) {
             var choice = CardChoice.from(card, session.battle());

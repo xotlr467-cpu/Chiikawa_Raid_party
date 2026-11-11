@@ -172,21 +172,19 @@
 .map-current { -fx-border-color: #df9c1d; -fx-border-width: 4; }
 .map-available { -fx-border-color: #2d8a48; -fx-effect: dropshadow(gaussian, #b2dbbc, 6, 0.3, 0, 0); }
 
-/* 전투 화면 구도: 왼쪽 우리 편, 오른쪽 몬스터, 아래 손패 */
+/* 전투 화면 구도: 왼쪽에 우리 편이 함께 서고 오른쪽에 몬스터, 아래 손패 */
 .battle-stage {
-    -fx-background-color: linear-gradient(to bottom, #fdf3e4 0%, #f6e3c8 70%, #e9cfa9 100%);
+    -fx-background-color: linear-gradient(to bottom, #fdf3e4 0%, #f8ead4 62%, #e6c99f 63%, #d9b787 100%);
     -fx-background-radius: 14;
 }
-.fighter {
-    -fx-background-color: rgba(255, 255, 255, 0.55);
-    -fx-background-radius: 12;
-}
-.fighter.my-turn {
-    -fx-border-color: #e6a321;
-    -fx-border-width: 3;
-    -fx-border-radius: 12;
-}
+.fighter { -fx-background-color: transparent; }
+.ground-shadow { -fx-fill: rgba(80, 50, 20, 0.28); }
+.ground-shadow-acting { -fx-fill: rgba(245, 190, 40, 0.85); -fx-effect: dropshadow(gaussian, #ffd34d, 16, 0.5, 0, 0); }
 .fighter-name { -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #5a3e2b; }
+.fighter-name-acting {
+    -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #ffffff;
+    -fx-background-color: #e6a321; -fx-background-radius: 10; -fx-padding: 1 10;
+}
 .fighter-stat { -fx-font-size: 12px; -fx-text-fill: #6f5a48; }
 .monster-intent {
     -fx-background-color: #fff1d6;
@@ -195,9 +193,29 @@
     -fx-font-size: 13px;
     -fx-text-fill: #8a3b12;
 }
-.hp-bar .bar { -fx-background-color: #d94b4b; -fx-background-insets: 1; -fx-background-radius: 4; }
-.hp-bar .track { -fx-background-color: #3b2a22; -fx-background-radius: 5; }
+.gauge-track { -fx-background-color: #3b2a22; -fx-background-radius: 5; }
+.gauge-hp { -fx-background-color: #e04848; -fx-background-radius: 5; -fx-border-color: #3b2a22; -fx-border-width: 1; -fx-border-radius: 5; }
+.gauge-shield { -fx-background-color: #3d8ee6; -fx-background-radius: 5; -fx-border-color: #1f4f8f; -fx-border-width: 1; -fx-border-radius: 5; }
 .hp-text { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #5a3e2b; }
+.shield-text { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #2467b8; }
+.energy-pill {
+    -fx-background-color: #2f6fd6; -fx-background-radius: 10; -fx-padding: 1 9;
+    -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px;
+}
+.buff-pill {
+    -fx-background-color: #f08a24; -fx-background-radius: 10; -fx-padding: 1 9;
+    -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px;
+}
+.energy-orb {
+    -fx-background-color: radial-gradient(center 40% 35%, radius 70%, #7fb4ff 0%, #2f6fd6 60%, #1b468f 100%);
+    -fx-background-radius: 43;
+    -fx-border-color: #ffd34d;
+    -fx-border-width: 3;
+    -fx-border-radius: 43;
+    -fx-effect: dropshadow(gaussian, rgba(47, 111, 214, 0.6), 14, 0.3, 0, 0);
+}
+.energy-orb-number { -fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: #ffffff; }
+.energy-orb-label { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fff3c4; }
 .my-turn-text { -fx-text-fill: #c27a00; }
 
 .hand-scroll, .hand-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
@@ -223,3 +241,4 @@
 .hand-card-title { -fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #5a3e2b; }
 .hand-card-picture { -fx-background-color: #f5ece0; -fx-background-radius: 8; }
 .hand-card-text { -fx-font-size: 12px; -fx-text-fill: #4a3a2e; }
+.gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff; }
