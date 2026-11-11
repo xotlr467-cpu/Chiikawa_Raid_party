@@ -214,7 +214,8 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 ## Phase 8: Polish & Cross-Cutting
 
 - [x] T071 [P] `README.md`: 게임 진행(지도, 투표, 보상, 휴식, 강화), 콘솔 명령(`map`, `vote`, `pick`), 몬스터 4종을 적는다 [@ts]
-- [ ] T072 [P] `client/src/main/resources/images/SOURCES.md`에 몬스터 그림 4종의 출처를 채운다(그림이 모였을 때, 003 T032와 함께) [@ts]
+- [x] T072 [P] `client/src/main/resources/images/SOURCES.md`에 몬스터 그림 4종의 출처를 채운다(그림이 모였을 때, 003 T032와 함께) [@ts]
+  - **확인 기록 (2026-11-11)**: 몬스터 그림 4종(`GOBLIN`, `CHIMERA`, `DEKATSUYO`, `ANOKO`)의 출처를 SOURCES.md에 적었다(003 T032 기록 참고).
 - [ ] T073 quickstart 시나리오 A~E를 창·콘솔로 모두 확인하고, SC-004(투표·이동이 1초 안에, 20번)와 SC-009(지도 화면 10초 안에 이해, 3명)를 잰다. 003 T034(최종 확인)도 이때 함께 하고 체크한다 [@ts @jy]
 - [ ] T074 `./gradlew.bat test` 최종 통과 확인(SC-010) [@ts]
 
