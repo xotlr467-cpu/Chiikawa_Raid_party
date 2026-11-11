@@ -34,12 +34,12 @@ final class RunFixtures {
      * </pre>
      */
     static final RunMap MAP = new RunMap(List.of(
-            new MapNode("1-1", NodeKind.BATTLE, MonsterKind.BUG),
-            new MapNode("1-2", NodeKind.BATTLE, MonsterKind.ANTLION),
+            new MapNode("1-1", NodeKind.BATTLE, MonsterKind.GOBLIN),
+            new MapNode("1-2", NodeKind.BATTLE, MonsterKind.CHIMERA),
             new MapNode("2-1", NodeKind.REST, null),
-            new MapNode("2-2", NodeKind.BATTLE, MonsterKind.BUG),
-            new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.GREEN_BIG),
-            new MapNode("4-1", NodeKind.BATTLE, MonsterKind.BUG),
+            new MapNode("2-2", NodeKind.BATTLE, MonsterKind.GOBLIN),
+            new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO),
+            new MapNode("4-1", NodeKind.BATTLE, MonsterKind.GOBLIN),
             new MapNode("4-2", NodeKind.UPGRADE, null),
             new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO)), List.of(
             new MapEdge("1-1", "2-1"), new MapEdge("1-2", "2-1"), new MapEdge("1-2", "2-2"),

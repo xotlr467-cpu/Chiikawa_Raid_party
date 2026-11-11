@@ -24,7 +24,7 @@ class MonsterTest {
 
     @Test
     void startsFullWithClawAsFirstIntent() {
-        assertEquals(new MonsterEntry("초록큰녀석", 85, 85, 0, 0, MonsterAction.CLAW),
+        assertEquals(new MonsterEntry("데카츠요", 85, 85, 0, 0, MonsterAction.PUNCH),
                 Monster.forPlayers(2).toEntry());
     }
 
@@ -57,6 +57,6 @@ class MonsterTest {
         monster.setShield(10);
         monster.setBuff(3);
 
-        assertEquals(new MonsterEntry("초록큰녀석", 20, 40, 10, 3, MonsterAction.CLAW), monster.toEntry());
+        assertEquals(new MonsterEntry("데카츠요", 20, 40, 10, 3, MonsterAction.PUNCH), monster.toEntry());
     }
 }

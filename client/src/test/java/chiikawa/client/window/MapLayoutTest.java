@@ -12,13 +12,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MapLayoutTest {
     private static MapNode battle(String id) {
-        return new MapNode(id, NodeKind.BATTLE, MonsterKind.BUG);
+        return new MapNode(id, NodeKind.BATTLE, MonsterKind.GOBLIN);
     }
 
     private static final List<MapNode> NODES = List.of(
             battle("1-1"), battle("1-2"), battle("1-3"),
             new MapNode("2-1", NodeKind.REST, null), battle("2-2"),
-            new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.GREEN_BIG),
+            new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO),
             battle("4-1"), new MapNode("4-2", NodeKind.UPGRADE, null),
             new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO));
 

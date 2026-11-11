@@ -83,7 +83,7 @@ class RunMapTest {
             assertTrue(nodes.stream().noneMatch(node -> node.kind() == NodeKind.MID_BOSS
                     || node.kind() == NodeKind.FINAL_BOSS), at);
         }
-        assertEquals(new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.GREEN_BIG), map.floor(3).getFirst(), at);
+        assertEquals(new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO), map.floor(3).getFirst(), at);
         assertEquals(new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO), map.floor(5).getFirst(), at);
 
         for (MapEdge edge : map.edges()) {

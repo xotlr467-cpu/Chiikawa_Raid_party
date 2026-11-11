@@ -15,8 +15,8 @@ class BattleLogTextTest {
     @Test void contractExamplesAreIdenticalForConsoleAndWindow() {
         assertEquals("태식: 연타 → 큰괴물 피해 3, 3", BattleLogText.format(
                 log("태식", "COMBO", "@MONSTER:DAMAGE:3,@MONSTER:DAMAGE:3"), "큰괴물"));
-        assertEquals("큰괴물: 할퀴기 → 지용 보호막 흡수 6, 지용 피해 2", BattleLogText.format(
-                log("@MONSTER", "CLAW", "지용:BLOCKED:6,지용:DAMAGE:2"), "큰괴물"));
+        assertEquals("큰괴물: 주먹질 → 지용 보호막 흡수 6, 지용 피해 2", BattleLogText.format(
+                log("@MONSTER", "PUNCH", "지용:BLOCKED:6,지용:DAMAGE:2"), "큰괴물"));
         assertEquals("지용: 시간 초과", BattleLogText.format(log("지용", "TIMEOUT", ""), "큰괴물"));
     }
 
@@ -29,7 +29,7 @@ class BattleLogTextTest {
     }
 
     @Test void missingMonsterSnapshotUsesFallbackForActorAndTarget() {
-        assertEquals("몬스터: 할퀴기 → 태식 피해 8", BattleLogText.format(log("@MONSTER", "CLAW", "태식:DAMAGE:8"), null));
+        assertEquals("몬스터: 주먹질 → 태식 피해 8", BattleLogText.format(log("@MONSTER", "PUNCH", "태식:DAMAGE:8"), null));
         assertEquals("태식: 치기 → 몬스터 피해 6", BattleLogText.format(log("태식", "HIT", "@MONSTER:DAMAGE:6"), null));
     }
 
@@ -43,8 +43,8 @@ class BattleLogTextTest {
     }
 
     @Test void healingShieldBuffAndEnergyUseServerValues() {
-        assertEquals("큰괴물: 웅크리기 → 큰괴물 보호막 10, 큰괴물 강화 3", BattleLogText.format(
-                log("@MONSTER", "HUNKER", "@MONSTER:SHIELD:10,@MONSTER:BUFF:3"), "큰괴물"));
+        assertEquals("큰괴물: 힘 모으기 → 큰괴물 보호막 10, 큰괴물 강화 3", BattleLogText.format(
+                log("@MONSTER", "CHARGE", "@MONSTER:SHIELD:10,@MONSTER:BUFF:3"), "큰괴물"));
         assertEquals("태식: 우라! → 태식 기력 1, 태식 HP 감소 2", BattleLogText.format(
                 log("태식", "URA", "태식:ENERGY:1,태식:LOSE_HP:2"), "큰괴물"));
         assertEquals("태식: 반반 → 큰괴물 피해 7, 태식 보호막 5", BattleLogText.format(

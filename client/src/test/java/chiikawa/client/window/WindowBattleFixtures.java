@@ -10,7 +10,7 @@ import chiikawa.common.protocol.Message;
 import java.util.List;
 
 final class WindowBattleFixtures {
-    static final MonsterEntry MONSTER = new MonsterEntry("큰괴물", 80, 80, 0, 0, MonsterAction.CLAW);
+    static final MonsterEntry MONSTER = new MonsterEntry("큰괴물", 80, 80, 0, 0, MonsterAction.PUNCH);
     private WindowBattleFixtures() {}
 
     static BattlePlayerEntry player(String name, int hp, int shield, int energy, String state) {

@@ -16,7 +16,7 @@ class BattleViewTest {
     private final AtomicLong clock = new AtomicLong();
     private final BattleView view = new BattleView(clock::get);
     private static final String STATE = "BATTLE_STATE round=1|turn=태식|timeLeftMs=60000|result=ONGOING"
-            + "|monster=큰괴물:80:80:0:0:CLAW"
+            + "|monster=큰괴물:80:80:0:0:PUNCH"
             + "|players=태식:USAGI:30:30:0:0:3:5:5:0:ALIVE,지용:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE";
 
     @Test void serverSnapshotIsStoredWithoutChangingHealthOrTurnLocally() {
@@ -26,7 +26,7 @@ class BattleViewTest {
         assertEquals(1, view.round());
         assertEquals("태식", view.turn());
         assertEquals("ONGOING", view.result());
-        assertEquals("큰괴물:80:80:0:0:CLAW", view.monster().encode());
+        assertEquals("큰괴물:80:80:0:0:PUNCH", view.monster().encode());
         assertEquals(2, view.players().size());
         assertEquals(30, view.players().getFirst().hp());
         assertEquals(3, view.players().getFirst().energy());
@@ -117,7 +117,7 @@ class BattleViewTest {
                 STATE.replace("round=1", "round=0"),
                 STATE.replace("60000", "-1"),
                 STATE.replace("ONGOING", "UNKNOWN"),
-                STATE.replace("큰괴물:80:80:0:0:CLAW", "invalid"),
+                STATE.replace("큰괴물:80:80:0:0:PUNCH", "invalid"),
                 STATE.replace("players=태식", "players=bad:태식"))) {
             assertThrows(IllegalArgumentException.class, () -> view.accept(codec.decode(invalid)));
             assertEquals(1, view.round());

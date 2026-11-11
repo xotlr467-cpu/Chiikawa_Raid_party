@@ -45,13 +45,13 @@ public final class Battle {
     private BattleOutcome result = BattleOutcome.ONGOING;
 
     /**
-     * 002 전투: 시작 덱, 최대 HP, 초록 큰 녀석으로 시작한다. 시험에서 쓴다.
+     * 002 전투: 시작 덱, 최대 HP, 데카츠요으로 시작한다. 시험에서 쓴다.
      *
      * @param roomPlayers 방 플레이어 (들어온 순서, 1~3명, 모두 캐릭터를 고른 상태)
      * @param random      덱 섞기와 몬스터 대상 고르기에 쓴다
      */
     public Battle(List<PlayerEntry> roomPlayers, Random random) {
-        this(startingSeats(roomPlayers), MonsterKind.GREEN_BIG, random);
+        this(startingSeats(roomPlayers), MonsterKind.DEKATSUYO, random);
     }
 
     /**

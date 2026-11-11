@@ -96,7 +96,7 @@ class BattleTest {
 
             assertEquals(MessageType.BATTLE_STATE, snapshot.type());
             assertEquals("ONGOING", field(snapshot, "result"));
-            assertEquals(new MonsterEntry("초록큰녀석", 85, 85, 0, 0, MonsterAction.CLAW),
+            assertEquals(new MonsterEntry("데카츠요", 85, 85, 0, 0, MonsterAction.PUNCH),
                     MonsterEntry.decode(field(snapshot, "monster")));
             assertEquals(List.of("태식", "지용"), BattlePlayerEntry.decodeList(field(snapshot, "players"))
                     .stream().map(BattlePlayerEntry::nickname).toList());
@@ -123,7 +123,7 @@ class BattleTest {
             assertEquals("1", field(state, "round"));
             assertEquals("태식", field(state, "turn"));
             assertEquals("ONGOING", field(state, "result"));
-            assertEquals(MonsterAction.CLAW, MonsterEntry.decode(field(state, "monster")).intent());
+            assertEquals(MonsterAction.PUNCH, MonsterEntry.decode(field(state, "monster")).intent());
             assertEquals(Optional.of("태식"), battle.currentTurn());
         }
 
@@ -695,8 +695,8 @@ class BattleTest {
                 announced.add(monster(result).intent());
             }
 
-            assertEquals(List.of("CLAW", "SWEEP", "HUNKER", "CLAW"), done);
-            assertEquals(List.of(MonsterAction.SWEEP, MonsterAction.HUNKER, MonsterAction.CLAW, MonsterAction.SWEEP),
+            assertEquals(List.of("PUNCH", "SWING", "CHARGE", "PUNCH"), done);
+            assertEquals(List.of(MonsterAction.SWING, MonsterAction.CHARGE, MonsterAction.PUNCH, MonsterAction.SWING),
                     announced);
         }
 
@@ -735,7 +735,7 @@ class BattleTest {
 
             BattleResult.Accepted result = endRound(battle);
 
-            assertEquals("SWEEP", field(monsterLog(result), "action"));
+            assertEquals("SWING", field(monsterLog(result), "action"));
             assertEquals(firstHp - 5, battle.player("태식").hp());
             assertEquals(secondHp - 5, battle.player("지용").hp());
         }
@@ -764,7 +764,7 @@ class BattleTest {
 
             BattleResult.Accepted result = accepted(battle.endTurn("가"));
 
-            assertEquals(hpBefore - 11, battle.player("가").hp(), "할퀴기 8 + 강화 3");
+            assertEquals(hpBefore - 11, battle.player("가").hp(), "주먹질 8 + 강화 3");
             assertEquals(0, monster(result).shield());
             assertEquals(0, monster(result).buff());
         }
@@ -792,7 +792,7 @@ class BattleTest {
 
             BattleResult.Accepted result = accepted(battle.endTurn("지용"));
 
-            assertEquals(List.of("SWEEP", "DOWN"), actions(result));
+            assertEquals(List.of("SWING", "DOWN"), actions(result));
             assertEquals("지용", field(result.logs().get(1), "actor"));
             assertEquals("", field(result.logs().get(1), "effects"));
             assertEquals(BattlePlayer.State.DOWN, battle.player("지용").state());
@@ -937,7 +937,7 @@ class BattleTest {
 
             BattleResult.Accepted result = accepted(battle.endTurn("지용"));
 
-            assertEquals(List.of("SWEEP", "DOWN", "DOWN"), actions(result));
+            assertEquals(List.of("SWING", "DOWN", "DOWN"), actions(result));
             assertEquals("DEFEAT", field(state(result), "result"));
             assertEquals("", field(state(result), "turn"));
             assertEquals("2", field(state(result), "round"), "다음 라운드로 넘어가지 않는다");
@@ -1000,7 +1000,7 @@ class BattleTest {
 
             BattleResult.Accepted result = accepted(battle.leave("지용"));
 
-            assertEquals(List.of("LEFT", "CLAW"), actions(result));
+            assertEquals(List.of("LEFT", "PUNCH"), actions(result));
             assertEquals("2", field(state(result), "round"));
             assertEquals(Optional.of("태식"), battle.currentTurn());
         }

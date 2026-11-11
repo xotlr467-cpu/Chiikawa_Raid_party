@@ -41,8 +41,8 @@ class RunMessageTest {
 
     @Test
     void 지도_메시지는_규약_예시와_같다() {
-        String line = "RUN_MAP nodes=1-1:BATTLE:BUG,1-2:BATTLE:ANTLION,1-3:BATTLE:BUG,2-1:REST:-,2-2:BATTLE:ANTLION,"
-                + "3-1:MID_BOSS:GREEN_BIG,4-1:BATTLE:BUG,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO"
+        String line = "RUN_MAP nodes=1-1:BATTLE:GOBLIN,1-2:BATTLE:CHIMERA,1-3:BATTLE:GOBLIN,2-1:REST:-,2-2:BATTLE:CHIMERA,"
+                + "3-1:MID_BOSS:DEKATSUYO,4-1:BATTLE:GOBLIN,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO"
                 + "|edges=1-1:2-1,1-2:2-1,1-2:2-2,1-3:2-2,2-1:3-1,2-2:3-1,3-1:4-1,3-1:4-2,4-1:5-1,4-2:5-1";
         Message message = codec.decode(line);
         assertEquals(MessageType.RUN_MAP, message.type());
@@ -59,8 +59,8 @@ class RunMessageTest {
             int count = floor == 3 || floor == 5 ? 1 : 3;
             for (int i = 1; i <= count; i++) {
                 NodeKind kind = floor == 3 ? NodeKind.MID_BOSS : floor == 5 ? NodeKind.FINAL_BOSS : NodeKind.BATTLE;
-                MonsterKind monster = floor == 3 ? MonsterKind.GREEN_BIG
-                        : floor == 5 ? MonsterKind.ANOKO : MonsterKind.ANTLION;
+                MonsterKind monster = floor == 3 ? MonsterKind.DEKATSUYO
+                        : floor == 5 ? MonsterKind.ANOKO : MonsterKind.CHIMERA;
                 nodes.add(new MapNode(floor + "-" + i, kind, monster));
             }
         }
@@ -110,11 +110,11 @@ class RunMessageTest {
     @Test
     void 전투_상태_끝에_몬스터_종류가_붙는다() {
         Message state = Message.battleState(1, "태식", 60000, "ONGOING",
-                new MonsterEntry("개미지옥", 38, 38, 0, 0, MonsterAction.DRAG),
+                new MonsterEntry("키메라", 38, 38, 0, 0, MonsterAction.POUNCE),
                 List.of(new BattlePlayerEntry("태식", Character.USAGI, 30, 30, 0, 0, 3, 5, 5, 0, "ALIVE")),
-                MonsterKind.ANTLION);
+                MonsterKind.CHIMERA);
         String line = codec.encode(state);
-        assertTrue(line.endsWith("|monsterKind=ANTLION"), line);
+        assertTrue(line.endsWith("|monsterKind=CHIMERA"), line);
         assertEquals(state, codec.decode(line));
     }
 

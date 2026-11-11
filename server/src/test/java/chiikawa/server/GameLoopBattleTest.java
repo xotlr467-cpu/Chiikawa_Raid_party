@@ -527,8 +527,8 @@ class GameLoopBattleTest {
         voteFirst(a, b);
 
         assertLogged("[이동] 1-1 일반 전투");
-        assertTrue(logs.stream().anyMatch(line -> line.equals("[전투 시작] 2명, 기치기치벌레 HP 32")
-                || line.equals("[전투 시작] 2명, 개미지옥 HP 38")), logs.toString());
+        assertTrue(logs.stream().anyMatch(line -> line.equals("[전투 시작] 2명, 고블린 HP 32")
+                || line.equals("[전투 시작] 2명, 키메라 HP 38")), logs.toString());
     }
 
     @Test

@@ -13,7 +13,7 @@
 
 - **칸 번호**: `층-순서` (예: `1-2`, `3-1`). 시작 위치는 `START`.
 - **칸 종류**: `BATTLE` / `REST` / `UPGRADE` / `MID_BOSS` / `FINAL_BOSS`.
-- **몬스터 종류**: `MonsterKind` 키 (`BUG`, `ANTLION`, `GREEN_BIG`, `ANOKO`).
+- **몬스터 종류**: `MonsterKind` 키 (`GOBLIN`, `CHIMERA`, `DEKATSUYO`, `ANOKO`).
 - **카드**: 종류 키, 강화되었으면 뒤에 `+` (예: `KONG`, `KONG+`). 002의 `HAND`·`BATTLE_LOG`의 카드 종류 자리에도 같은 표기를 쓴다.
 - **판 단계**: `VOTE` / `BATTLE` / `REWARD` / `UPGRADE` / `VICTORY` / `DEFEAT`.
 
@@ -48,7 +48,7 @@ CHOOSE option=SKIP
 | `edges` | `아래칸:위칸`을 `,`로 구분. 시작 → 1층 길은 적지 않는다(1층은 모두 갈 수 있음) |
 
 ```text
-RUN_MAP nodes=1-1:BATTLE:BUG,1-2:BATTLE:ANTLION,1-3:BATTLE:BUG,2-1:REST:-,2-2:BATTLE:ANTLION,3-1:MID_BOSS:GREEN_BIG,4-1:BATTLE:BUG,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO|edges=1-1:2-1,1-2:2-1,1-2:2-2,1-3:2-2,2-1:3-1,2-2:3-1,3-1:4-1,3-1:4-2,4-1:5-1,4-2:5-1
+RUN_MAP nodes=1-1:BATTLE:GOBLIN,1-2:BATTLE:CHIMERA,1-3:BATTLE:GOBLIN,2-1:REST:-,2-2:BATTLE:CHIMERA,3-1:MID_BOSS:DEKATSUYO,4-1:BATTLE:GOBLIN,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO|edges=1-1:2-1,1-2:2-1,1-2:2-2,1-3:2-2,2-1:3-1,2-2:3-1,3-1:4-1,3-1:4-2,4-1:5-1,4-2:5-1
 ```
 
 (칸 11개 기준 약 400바이트)
@@ -136,14 +136,14 @@ RUN_LOG event=GAIN|target=태식|value=RAMPAGE
 
 ```text
 A,B ← GAME_START players=태식:USAGI:READY,지용:CHIIKAWA:READY
-A,B ← RUN_MAP nodes=1-1:BATTLE:BUG,1-2:BATTLE:ANTLION,2-1:REST:-,2-2:BATTLE:BUG,3-1:MID_BOSS:GREEN_BIG,...|edges=1-1:2-1,1-2:2-1,1-2:2-2,...
+A,B ← RUN_MAP nodes=1-1:BATTLE:GOBLIN,1-2:BATTLE:CHIMERA,2-1:REST:-,2-2:BATTLE:GOBLIN,3-1:MID_BOSS:DEKATSUYO,...|edges=1-1:2-1,1-2:2-1,1-2:2-2,...
 A,B ← RUN_STATE phase=VOTE|floor=0|node=START|path=|options=1-1,1-2|votes=|waiting=|timeLeftMs=20000|totalRounds=0
 A   → VOTE node=1-2
 A,B ← RUN_STATE phase=VOTE|...|votes=태식:1-2|timeLeftMs=15210|...
 B   → VOTE node=1-2
 A,B ← RUN_LOG event=MOVE|target=1-2|value=BATTLE
 A   ← HAND cards=c1:COMBO,c3:SCRATCH,c5:COMBO,c8:DODGE,c9:URA
-A,B ← BATTLE_STATE round=1|turn=태식|timeLeftMs=60000|result=ONGOING|monster=개미지옥:38:38:0:0:DRAG|players=...|monsterKind=ANTLION
+A,B ← BATTLE_STATE round=1|turn=태식|timeLeftMs=60000|result=ONGOING|monster=키메라:38:38:0:0:POUNCE|players=...|monsterKind=CHIMERA
 A,B ← RUN_STATE phase=BATTLE|floor=1|node=1-2|path=1-2|options=|votes=|waiting=|timeLeftMs=0|totalRounds=0
 ... (002 전투) ...
 A,B ← BATTLE_END result=VICTORY

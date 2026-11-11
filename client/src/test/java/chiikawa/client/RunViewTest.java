@@ -44,7 +44,7 @@ class RunViewTest {
 
         assertEquals(8, view.nodes().size());
         assertEquals(9, view.edges().size());
-        assertEquals(MonsterKind.ANTLION, view.mapNode("1-2").orElseThrow().monster());
+        assertEquals(MonsterKind.CHIMERA, view.mapNode("1-2").orElseThrow().monster());
         assertEquals(Optional.of(RunPhase.VOTE), view.phase());
         assertEquals(1, view.floor());
         assertEquals("1-2", view.node());

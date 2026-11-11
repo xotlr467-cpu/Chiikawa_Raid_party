@@ -8,7 +8,7 @@ import chiikawa.common.protocol.BattleEntries.*;
 
 class BattleMessageTest {
     final MessageCodec codec = new MessageCodec();
-    static final String MONSTER="큰괴물:80:80:0:0:CLAW";
+    static final String MONSTER="큰괴물:80:80:0:0:PUNCH";
     static final String PLAYERS="태식:USAGI:30:30:0:0:3:5:5:0:ALIVE,지용:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE";
     @Test void everyContractExampleRoundTripsAndUnknownKeysAreIgnored() {
         for (String line:List.of("PLAY card=c7", "PLAY card=c12|target=지용", "END_TURN",
@@ -41,8 +41,8 @@ class BattleMessageTest {
 
     @Test void allBattleFactoriesAndRejectionsMatchWireExamples() {
         assertEquals("HAND cards=c1:COMBO,c3:SCRATCH",codec.encode(Message.hand(HandCard.decodeList("c1:COMBO,c3:SCRATCH"))));
-        assertEquals("BATTLE_LOG actor=@MONSTER|action=CLAW|effects=태식:BLOCKED:6,태식:DAMAGE:2",
-            codec.encode(Message.battleLog("@MONSTER","CLAW",EffectEntry.decodeList("태식:BLOCKED:6,태식:DAMAGE:2"))));
+        assertEquals("BATTLE_LOG actor=@MONSTER|action=PUNCH|effects=태식:BLOCKED:6,태식:DAMAGE:2",
+            codec.encode(Message.battleLog("@MONSTER","PUNCH",EffectEntry.decodeList("태식:BLOCKED:6,태식:DAMAGE:2"))));
         String[] codes={"NOT_IN_BATTLE","BATTLE_OVER","NOT_YOUR_TURN","CARD_NOT_IN_HAND","NOT_ENOUGH_ENERGY","TARGET_INVALID"};
         String[] messages={"아직 전투 중이 아닙니다","전투가 끝났습니다","지금은 내 차례가 아닙니다",
             "손패에 없는 카드입니다","기력이 부족합니다","대상을 다시 고르세요"};
