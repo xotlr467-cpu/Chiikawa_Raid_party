@@ -26,7 +26,7 @@ class RunLogTextTest {
 
     @Test
     void 칸_이름에는_몬스터를_붙인다() {
-        assertEquals("일반 전투(기치기치벌레)", RunLogText.node(new MapNode("1-1", NodeKind.BATTLE, MonsterKind.BUG)));
+        assertEquals("일반 전투(고블린)", RunLogText.node(new MapNode("1-1", NodeKind.BATTLE, MonsterKind.GOBLIN)));
         assertEquals("최종보스(아노코)", RunLogText.node(new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO)));
         assertEquals("강화", RunLogText.node(new MapNode("4-2", NodeKind.UPGRADE, null)));
     }

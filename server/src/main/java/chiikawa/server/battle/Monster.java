@@ -21,9 +21,9 @@ final class Monster extends Combatant {
         return new Monster(kind, kind.maxHp(playerCount));
     }
 
-    /** 002 전투의 몬스터(초록 큰 녀석). 시험에서 쓴다. */
+    /** 002 전투의 몬스터(데카츠요). 시험에서 쓴다. */
     static Monster forPlayers(int playerCount) {
-        return of(MonsterKind.GREEN_BIG, playerCount);
+        return of(MonsterKind.DEKATSUYO, playerCount);
     }
 
     MonsterKind kind() {

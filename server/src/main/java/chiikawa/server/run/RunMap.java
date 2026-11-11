@@ -36,7 +36,7 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         List<MapEdge> edges = new ArrayList<>();
         List<MapNode> floor1 = battleFloor(1, random);
         List<MapNode> floor2 = mixedFloor(2, random);
-        MapNode mid = new MapNode(MID_BOSS_FLOOR + "-1", NodeKind.MID_BOSS, MonsterKind.GREEN_BIG);
+        MapNode mid = new MapNode(MID_BOSS_FLOOR + "-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO);
         List<MapNode> floor4 = mixedFloor(4, random);
         MapNode last = new MapNode(FINAL_FLOOR + "-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO);
         nodes.addAll(floor1);

@@ -49,8 +49,8 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 - [x] T002 [P] `common/src/test/java/chiikawa/common/model/CardRefTest.java`: `CardRef(kind, upgraded)`가 `"KONG"`↔`KONG`, `"KONG+"`↔`KONG` 강화로 읽고 쓰는지, 모르는 키·`"KONG++"`·빈 값은 `IllegalArgumentException`인지, 강화된 카드의 `displayName()`이 `"콩+"`인지, `upgrade()`가 이미 강화된 카드에서 `IllegalStateException`인지 시험한다 [@ts]
 - [x] T003 [P] `common/src/test/java/chiikawa/common/model/CardKindTest.java`에 더한다: 19종이 data-model 3번 표의 비용·대상·효과와 같은지, 새 6종(`TEARY_PUNCH`, `CHEER_SONG`, `BIG_HIT`, `RALLY`, `YAHA`, `RAMPAGE`), 강화 효과가 규칙("피해·보호막·회복 +3, 여러 번 때리는 피해는 한 번에 +1, 강화(BUFF) +2, 기력 +1, HP 잃기는 그대로", 비용 그대로)과 표의 "강화 효과" 열에 맞는지, `CardKind.pool(Character)`가 표의 캐릭터 행(치이카와·하치와레 6종, 우사기 7종)이고 겹치지 않는지 시험한다 [@ts]
-- [x] T004 [P] `common/src/test/java/chiikawa/common/model/MonsterKindTest.java`: 4종의 이름(`기치기치벌레`, `개미지옥`, `초록큰녀석`, `아노코`, 공백·`:`·`,` 없음), 단계, 인원별 최대 HP(20/32/44, 24/38/52, 50/85/120, 90/150/210), 행동 순서, 그림 파일 이름이 종류 키(`BUG` 등)와 같다는 것을 전제로 하고, FR-013(같은 인원에서 최대 HP와 가장 센 한 번의 공격이 일반 < 중간보스 < 최종보스, 최종보스만 가진 행동이 하나 이상)을 시험한다. `MonsterAction` 10종의 효과 종류·수치와 설명 글자(예: `SMASH` → "한 명에게 피해 14")도 확인한다 [@ts]
-- [x] T005 [P] `common/src/test/java/chiikawa/common/protocol/RunEntriesTest.java`: 지도 칸(`1-1:BATTLE:BUG`, `2-1:REST:-`), 길(`1-1:2-1`), 투표(`태식:2-1`), 선택지(`r1:KONG`, `c7:GUARD+`), 칸 번호 목록을 읽고 쓰는지, 빈 목록, 형식 오류 때 `IllegalArgumentException`인지(`BattleEntries`와 같은 규칙) 시험한다 [@ts]
+- [x] T004 [P] `common/src/test/java/chiikawa/common/model/MonsterKindTest.java`: 4종의 이름(`고블린`, `키메라`, `데카츠요`, `아노코`, 공백·`:`·`,` 없음), 단계, 인원별 최대 HP(20/32/44, 24/38/52, 50/85/120, 90/150/210), 행동 순서, 그림 파일 이름이 종류 키(`GOBLIN` 등)와 같다는 것을 전제로 하고, FR-013(같은 인원에서 최대 HP와 가장 센 한 번의 공격이 일반 < 중간보스 < 최종보스, 최종보스만 가진 행동이 하나 이상)을 시험한다. `MonsterAction` 10종의 효과 종류·수치와 설명 글자(예: `SMASH` → "한 명에게 피해 14")도 확인한다 [@ts]
+- [x] T005 [P] `common/src/test/java/chiikawa/common/protocol/RunEntriesTest.java`: 지도 칸(`1-1:BATTLE:GOBLIN`, `2-1:REST:-`), 길(`1-1:2-1`), 투표(`태식:2-1`), 선택지(`r1:KONG`, `c7:GUARD+`), 칸 번호 목록을 읽고 쓰는지, 빈 목록, 형식 오류 때 `IllegalArgumentException`인지(`BattleEntries`와 같은 규칙) 시험한다 [@ts]
 - [x] T006 [P] `common/src/test/java/chiikawa/common/protocol/RunMessageTest.java`: `VOTE`, `CHOOSE`, `RUN_MAP`, `RUN_STATE`, `CHOICES`, `RUN_LOG`를 만들고 `MessageCodec`으로 한 줄로 바꿨다가 되읽어 같은지, 칸 11개 지도의 `RUN_MAP`이 1024바이트 안인지, `BATTLE_STATE` 끝에 `monsterKind`가 붙는지, `HAND`에 `c3:KONG+`가 오는지 시험한다. contracts의 예시 줄을 그대로 쓴다 [@ts]
 - [x] T007 [P] `common/src/test/java/chiikawa/common/protocol/ProtocolTest.java`를 바꾼다: `Protocol.VERSION == 2`, 새 거절 코드 5개(`NOT_VOTING`, `NODE_INVALID`, `NOT_CHOOSING`, `ALREADY_CHOSEN`, `OPTION_INVALID`)가 있고 안내 문구가 contracts 표와 같은지 [@ts]
 
@@ -59,8 +59,8 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 - [x] T008 [P] `common/src/main/java/chiikawa/common/model/CardKind.java`: 새 6종을 data-model 3번 표대로 더하고, 강화 효과(`upgradedEffects()`, `upgradedDescription()`)를 규칙 하나로 계산하는 메서드와 캐릭터별 카드 묶음 `pool(Character)`(시작 덱의 카드 종류 + 새 2종)을 더한다. 기존 13종의 기본 수치는 바꾸지 않는다 [@ts]
 - [x] T009 [P] `common/src/main/java/chiikawa/common/model/CardRef.java`(새로): record `CardRef(CardKind kind, boolean upgraded)`, `parse(String)`/`key()`("KONG+"), `displayName()`, `cost()`, `target()`, `effects()`, `description()`(강화면 강화 값), `upgrade()` [@ts]
 - [x] T010 [P] `common/src/main/java/chiikawa/common/model/NodeKind.java`(새로): `BATTLE`, `REST`, `UPGRADE`, `MID_BOSS`, `FINAL_BOSS`와 화면 이름(일반 전투, 휴식, 강화, 중간보스, 최종보스) [@ts]
-- [x] T011 `common/src/main/java/chiikawa/common/model/MonsterAction.java`: 행동 10종(`BITE`, `SCREECH`, `DRAG`, `BURROW`, `CLAW`, `SWEEP`, `HUNKER`, `ROAR`, `SMASH`, `QUAKE`)을 효과(한 명 피해 / 모두 피해 / 보호막 / 다음 공격 강화, 둘 이상 가능)와 수치로 정의하고 `description()`을 수치로 만든다. 기존 `CLAW`·`SWEEP`·`HUNKER`의 설명 글자는 그대로 나와야 한다 [@ts]
-- [x] T012 `common/src/main/java/chiikawa/common/model/MonsterKind.java`(새로): `BUG`, `ANTLION`, `GREEN_BIG`, `ANOKO`와 이름, 단계(`NORMAL`/`MID_BOSS`/`FINAL_BOSS`), `maxHp(int playerCount)`(1~3 밖이면 예외), 행동 순서 `pattern()`, `normals()`(일반 몬스터 목록). 그림 경로는 클라이언트 `ImagePaths`가 종류 키로 만든다 [@ts]
+- [x] T011 `common/src/main/java/chiikawa/common/model/MonsterAction.java`: 행동 10종(`CLUB`, `CACKLE`, `POUNCE`, `HARDEN`, `PUNCH`, `SWING`, `CHARGE`, `ROAR`, `SMASH`, `QUAKE`)을 효과(한 명 피해 / 모두 피해 / 보호막 / 다음 공격 강화, 둘 이상 가능)와 수치로 정의하고 `description()`을 수치로 만든다. 기존 `PUNCH`·`SWING`·`CHARGE`의 설명 글자는 그대로 나와야 한다 [@ts]
+- [x] T012 `common/src/main/java/chiikawa/common/model/MonsterKind.java`(새로): `GOBLIN`, `CHIMERA`, `DEKATSUYO`, `ANOKO`와 이름, 단계(`NORMAL`/`MID_BOSS`/`FINAL_BOSS`), `maxHp(int playerCount)`(1~3 밖이면 예외), 행동 순서 `pattern()`, `normals()`(일반 몬스터 목록). 그림 경로는 클라이언트 `ImagePaths`가 종류 키로 만든다 [@ts]
 - [x] T013 [P] `common/src/main/java/chiikawa/common/protocol/RejectCode.java`와 `Protocol.java`: 새 거절 코드 5개와 문구, `VERSION = 2` [@ts]
 - [x] T014 `common/src/main/java/chiikawa/common/protocol/MessageType.java`와 `Message.java`: 새 종류 6개, 키 상수(`node`, `option`, `nodes`, `edges`, `phase`, `floor`, `path`, `options`, `votes`, `waiting`, `totalRounds`, `kind`, `event`, `target`, `value`, `monsterKind`), 만들기 메서드 `vote`, `choose`, `runMap`, `runState`, `choices`, `runLog`. `battleState`에 `monsterKind`를 끝 항목으로 더한다 [@ts]
 - [x] T015 `common/src/main/java/chiikawa/common/protocol/RunEntries.java`(새로): `MapNode(id, floor, kind, monster)`, `MapEdge(from, to)`, `Vote(nickname, node)`, `ChoiceOption(id, CardRef)` record와 목록 읽기·쓰기. `BattleEntries.HandCard`는 `CardKind` 대신 `CardRef`를 쓰게 바꾼다(`common/src/main/java/chiikawa/common/protocol/BattleEntries.java`) [@ts]
@@ -81,19 +81,19 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 ### 시험 (먼저 쓰고 실패 확인)
 
 - [x] T019 [P] [US1] `server/src/test/java/chiikawa/server/run/RunMapTest.java`: 시드 100개로 만든 지도가 모두 data-model 2번을 지키는지 시험한다 — 층별 칸 수("1층 2~3, 2층 2~3, 3층 1, 4층 2~3, 5층 1"), 칸 종류("2층·4층은 `BATTLE` 1개 이상, `REST`·`UPGRADE` 중 1개 이상"), 길("1층 각 칸 → 2층 1~2칸, 2층 모든 칸은 들어오는 길 1개 이상, 2층 전부 → `3-1`, `3-1` → 4층 전부, 4층 전부 → `5-1`"), 일반 전투 칸만 일반 몬스터, 보스 칸 몬스터, 모든 칸이 시작에서 닿고 `5-1`까지 이어짐(SC-002) [@ts]
-- [x] T020 [P] [US1] `server/src/test/java/chiikawa/server/battle/BattleSeatTest.java`: `Battle(List<Seat>, MonsterKind, Random)`이 시작 HP를 그대로 쓰고(최대 HP가 아님), 보호막·강화 0, 받은 덱 전체를 섞어 쓰며 카드 번호를 그대로 쓰는지, 끊긴 자리는 `LEFT`로 시작해 차례를 받지 않는지, 몬스터 HP가 `MonsterKind.maxHp(인원)`인지, 몬스터 종류별 행동(`BITE` 6, `SCREECH` 다음 공격 +3, `BURROW` 보호막 8, `ROAR`, `SMASH` 14, `QUAKE` 모두 8)이 처리되는지, 끝난 뒤 `seats()`로 남은 HP와 쓰러짐을 돌려주는지 시험한다 [@ts]
+- [x] T020 [P] [US1] `server/src/test/java/chiikawa/server/battle/BattleSeatTest.java`: `Battle(List<Seat>, MonsterKind, Random)`이 시작 HP를 그대로 쓰고(최대 HP가 아님), 보호막·강화 0, 받은 덱 전체를 섞어 쓰며 카드 번호를 그대로 쓰는지, 끊긴 자리는 `LEFT`로 시작해 차례를 받지 않는지, 몬스터 HP가 `MonsterKind.maxHp(인원)`인지, 몬스터 종류별 행동(`CLUB` 6, `CACKLE` 다음 공격 +3, `HARDEN` 보호막 8, `ROAR`, `SMASH` 14, `QUAKE` 모두 8)이 처리되는지, 끝난 뒤 `seats()`로 남은 HP와 쓰러짐을 돌려주는지 시험한다 [@ts]
 - [x] T021 [P] [US1] `server/src/test/java/chiikawa/server/run/RunVoteTest.java`: FR-007/SC-003 — 모두 투표하면 바로 결정, 최다 득표 칸, 동점이면 P1의 칸, P1이 동점 칸에 안 찍었으면 `options` 순서상 첫 동점 칸, 아무도 안 고르면 첫 칸, 마감 전 투표 바꾸기, 끊긴 사람 표는 버리고 남은 사람이 다 찍었으면 바로 결정, `NOT_VOTING`(전투 중 투표), `NODE_INVALID`(이어지지 않은 칸·지난 층 칸), 늦게 온 `timeout(seq)`는 무시 [@ts]
 - [x] T022 [P] [US1] `server/src/test/java/chiikawa/server/run/RunFlowTest.java`: 게임 시작 때 `RUN_MAP` → `RUN_STATE(VOTE, floor=0, node=START)` 순서, 칸 결정 때 `RUN_LOG(MOVE)` → `HAND` → `BATTLE_STATE` → `RUN_STATE(BATTLE)` 순서, 전투 승리 뒤 다음 층이 여럿이면 `VOTE`·하나면 투표 없이 보스 전투(FR-009), HP가 다음 전투로 이어짐(FR-014), 최종보스 승리 → `VICTORY`, 전원 쓰러짐 → `DEFEAT`(진 층 남음), 지도 중 `PLAY`·`END_TURN` → `NOT_IN_BATTLE`, 연결된 사람이 없으면 `DEFEAT`, `totalRounds` 합, 휴식·강화 칸은 `RUN_LOG(MOVE)`만 보내고 다음으로(US3 전 임시) [@ts]
 - [x] T023 [P] [US1] `server/src/test/java/chiikawa/server/GameLoopBattleTest.java`(새 파일 대신 기존 시험을 투표 → 전투 흐름으로 고침): `FakeTurnTimer`로 투표 20초·차례 60초 마감이 `run.timerSeq()`가 바뀔 때마다 다시 맞춰지는지, 지난 번호의 시간 초과는 버리는지, `VOTE` 요청이 `Run`에 넘어가 거절이 본인에게만 가는지, 끊김 때 `ROOM_STATE`를 먼저 보내는지 시험한다. 기존 `GameLoopBattleTest`는 새 흐름(투표 뒤 전투)에 맞게 고친다 [@ts]
 - [x] T024 [P] [US1] `client/src/test/java/chiikawa/client/RunViewTest.java`: `RUN_MAP`·`RUN_STATE`·`RUN_LOG`를 받으면 지도, 단계, 층, 칸, 지나온 길, 고를 칸, 투표, 남은 시간(받은 때부터 줄어듦), 총 라운드, 최근 기록 10개가 맞게 보관되는지 [@ts]
 - [x] T025 [P] [US1] `client/src/test/java/chiikawa/client/RunLogTextTest.java`: `MOVE`("2-1 휴식 칸으로 갑니다"), `HEAL`, `REVIVE`, `GAIN`, `UPGRADE`, `SKIP` 문장과, 강화 카드 이름("콩+") [@ts]
-- [x] T026 [P] [US1] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`: `map`이 층별 칸·종류·길·지금 위치·고를 칸을 글자로 보이는지, `vote 1-2`가 `VOTE node=1-2`를 보내는지, 투표 현황·남은 시간 출력, 전투 상태에 "1층 · 일반 · 기치기치벌레"가 보이는지, `BATTLE_END` 뒤 게임이 끝나지 않고 `VICTORY`/`DEFEAT`에서 결과(최종 승리 또는 진 층, 지나온 길, 총 라운드)를 보이는지 [@ts]
+- [x] T026 [P] [US1] `client/src/test/java/chiikawa/client/ConsoleRunTest.java`: `map`이 층별 칸·종류·길·지금 위치·고를 칸을 글자로 보이는지, `vote 1-2`가 `VOTE node=1-2`를 보내는지, 투표 현황·남은 시간 출력, 전투 상태에 "1층 · 일반 · 고블린"가 보이는지, `BATTLE_END` 뒤 게임이 끝나지 않고 `VICTORY`/`DEFEAT`에서 결과(최종 승리 또는 진 층, 지나온 길, 총 라운드)를 보이는지 [@ts]
 
 ### 구현
 
 - [x] T027 [P] [US1] `server/src/main/java/chiikawa/server/battle/Seat.java`(새로): record `Seat(String nickname, Character character, int hp, int maxHp, List<Card> deck, boolean connected)` [@ts]
 - [x] T028 [US1] `server/src/main/java/chiikawa/server/battle/Monster.java`: `MonsterKind`로 만들고(`Monster.of(kind, playerCount)`), 상수 대신 `MonsterAction`의 효과·수치로 행동한다. `toEntry()`는 종류의 이름을 쓴다 [@ts]
-- [x] T029 [US1] `server/src/main/java/chiikawa/server/battle/Battle.java`·`BattlePlayer.java`·`Card.java`: 생성자 `Battle(List<Seat>, MonsterKind, Random)`을 더하고, 기존 `Battle(List<PlayerEntry>, Random)`은 "시작 덱, 최대 HP, `GREEN_BIG`"으로 새 생성자를 부르게 남긴다(research 2번). `seats()`로 전투 뒤 HP·쓰러짐을 돌려준다. 몬스터 행동 처리를 `Monster`의 정의로 바꾼다. `snapshot`에 `monsterKind` [@ts]
+- [x] T029 [US1] `server/src/main/java/chiikawa/server/battle/Battle.java`·`BattlePlayer.java`·`Card.java`: 생성자 `Battle(List<Seat>, MonsterKind, Random)`을 더하고, 기존 `Battle(List<PlayerEntry>, Random)`은 "시작 덱, 최대 HP, `DEKATSUYO`"으로 새 생성자를 부르게 남긴다(research 2번). `seats()`로 전투 뒤 HP·쓰러짐을 돌려준다. 몬스터 행동 처리를 `Monster`의 정의로 바꾼다. `snapshot`에 `monsterKind` [@ts]
 - [x] T030 [P] [US1] `server/src/main/java/chiikawa/server/run/RunMap.java`(새로): `generate(Random)`, 칸·길 조회(`node(id)`, `next(id)`, `firstFloor()`), `toMessage()`(`RUN_MAP`) [@ts]
 - [x] T031 [P] [US1] `server/src/main/java/chiikawa/server/run/RunPlayer.java`(새로): 닉네임, 캐릭터, `hp`, `maxHp`, 덱(판 안에서 겹치지 않는 `c1`… 번호, 판 끝까지 같은 번호), `connected`, `down`, `toSeat()` [@ts]
 - [x] T032 [P] [US1] `server/src/main/java/chiikawa/server/run/RunResult.java`(새로): sealed `Accepted(List<Outgoing> messages)` / `Rejected(RejectCode)`. `Outgoing`은 "모두에게" 또는 "한 사람에게" 보낼 메시지를 보낼 순서대로 담는다 [@ts]
@@ -107,7 +107,7 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 **Checkpoint**: 콘솔로 지도를 따라 최종보스까지 한 판을 끝낼 수 있다(MVP). 창은 투표를 못 해 20초마다 첫 칸으로 간다.
 
-**US1 확인 기록 (2026-11-09)**: `./gradlew.bat test` 모두 통과. 실제 서버에 자동 플레이 1·2·3명으로 지도 → 투표 → 전투 → 판 끝까지 진행(보상이 없어 4~5층에서 패배, 총 7~9라운드 — 길이는 US5에서 맞춘다). 콘솔로 `map`, `vote 9-9`(→ "갈 수 없는 칸입니다"), `vote 1-1`, 전투 머리말 "[1층 · 일반 전투] 개미지옥"을 확인했다.
+**US1 확인 기록 (2026-11-09)**: `./gradlew.bat test` 모두 통과. 실제 서버에 자동 플레이 1·2·3명으로 지도 → 투표 → 전투 → 판 끝까지 진행(보상이 없어 4~5층에서 패배, 총 7~9라운드 — 길이는 US5에서 맞춘다). 콘솔로 `map`, `vote 9-9`(→ "갈 수 없는 칸입니다"), `vote 1-1`, 전투 머리말 "[1층 · 일반 전투] 키메라"을 확인했다.
 
 ---
 
@@ -175,7 +175,7 @@ description: "지도 따라 토벌하기(004-ts-map-run) 구현 할 일 목록"
 
 - [x] T056 [P] [US4] `client/src/test/java/chiikawa/client/window/MapLayoutTest.java`: 층마다 칸의 가로 위치(칸 수에 맞게 가운데 정렬), 아래(1층)에서 위(5층)로 쌓기, 칸별 표시 상태(지나옴 / 지금 위치 / 고를 수 있음 / 못 감), 칸별 투표한 닉네임 목록, 길의 양 끝 좌표 [@jy]
 - [x] T057 [P] [US4] `client/src/test/java/chiikawa/client/window/GameSessionRunTest.java`: 화면 상태가 data-model 8번대로 바뀌는지(`RUN_STATE VOTE` → `MAP`, 첫 `BATTLE_STATE` → `BATTLE`, `REWARD`/`UPGRADE` → `CHOICE`, `VICTORY`/`DEFEAT` → `RESULT`, `BATTLE_END`는 화면을 안 바꿈), `vote(node)`·`choose(option)`·`skip()`이 맞는 메시지를 보내는지, 고른 뒤 "다른 사람을 기다리는 중" 상태, 거절 문구 [@jy]
-- [x] T058 [P] [US4] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`·`WindowRulesTest.java`에 더한다: 몬스터 종류별 그림 경로(`images/monster/BUG.png` …), `MapLayout`이 `javafx`를 import하지 않음 [@jy]
+- [x] T058 [P] [US4] `client/src/test/java/chiikawa/client/window/ImagePathsTest.java`·`WindowRulesTest.java`에 더한다: 몬스터 종류별 그림 경로(`images/monster/GOBLIN.png` …), `MapLayout`이 `javafx`를 import하지 않음 [@jy]
 
 ### 구현
 

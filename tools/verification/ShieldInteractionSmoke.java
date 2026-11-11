@@ -2,7 +2,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
-/** 첫 할퀴기의 무작위 대상 모두에게 보호막 6을 주고 실제 피해 2를 확인한다. */
+/** 첫 주먹질의 무작위 대상 모두에게 보호막 6을 주고 실제 피해 2를 확인한다. */
 public class ShieldInteractionSmoke extends BattleResultSmoke {
     static boolean attempt(int number) throws Exception {
         App server=server("shield-server-"+number); int port=port(server);
@@ -26,8 +26,8 @@ public class ShieldInteractionSmoke extends BattleResultSmoke {
             second.send("play "+guards.get(0).id()+" p1"); frame(first,"p1"); frame(second,"p2");
             second.send("play "+guards.get(1).id()+" p2"); frame(first,"p1"); frame(second,"p2");
             second.send("end");
-            String firstLog=first.await("큰괴물: 할퀴기 → ");
-            String secondLog=second.await("큰괴물: 할퀴기 → ");
+            String firstLog=first.await("큰괴물: 주먹질 → ");
+            String secondLog=second.await("큰괴물: 주먹질 → ");
             if(!firstLog.equals(secondLog) || !firstLog.contains("보호막 흡수 6") || !firstLog.contains("피해 2")) {
                 throw new AssertionError("보호막/실피해 기록 불일치: "+firstLog);
             }

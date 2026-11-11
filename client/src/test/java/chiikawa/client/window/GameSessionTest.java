@@ -45,7 +45,7 @@ class GameSessionTest {
 
     static Message battleState(String turn) {
         return Message.battleState(1, turn, 60_000, "ONGOING",
-                new MonsterEntry("큰괴물", 45, 45, 0, 0, MonsterAction.CLAW),
+                new MonsterEntry("큰괴물", 45, 45, 0, 0, MonsterAction.PUNCH),
                 List.of(new BattlePlayerEntry("태식", Character.USAGI, 30, 30, 0, 0, 3, 5, 5, 0, "ALIVE")));
     }
 
@@ -355,10 +355,10 @@ class GameSessionTest {
         session.connect("localhost", "5000", "태식");
         enterLobby().forEach(session::accept);
         session.accept(battleState("태식"));
-        session.accept(Message.battleLog("@MONSTER", "CLAW",
+        session.accept(Message.battleLog("@MONSTER", "PUNCH",
                 List.of(new chiikawa.common.protocol.BattleEntries.EffectEntry("태식", "DAMAGE", 8))));
         session.accept(Message.battleState(3, "태식", 0, "ONGOING",
-                new MonsterEntry("큰괴물", 12, 45, 0, 0, MonsterAction.SWEEP),
+                new MonsterEntry("큰괴물", 12, 45, 0, 0, MonsterAction.SWING),
                 List.of(new BattlePlayerEntry("태식", Character.USAGI, 0, 30, 0, 0, 0, 0, 0, 0, "DOWN"))));
         session.accept(Message.battleEnd(result));
         session.accept(runState(result.equals("VICTORY") ? RunPhase.VICTORY : RunPhase.DEFEAT));

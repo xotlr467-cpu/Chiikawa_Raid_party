@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(10)
 class ConsoleRunTest {
 
-    static final String MAP = "RUN_MAP nodes=1-1:BATTLE:BUG,1-2:BATTLE:ANTLION,2-1:REST:-,2-2:BATTLE:BUG,"
-            + "3-1:MID_BOSS:GREEN_BIG,4-1:BATTLE:BUG,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO"
+    static final String MAP = "RUN_MAP nodes=1-1:BATTLE:GOBLIN,1-2:BATTLE:CHIMERA,2-1:REST:-,2-2:BATTLE:GOBLIN,"
+            + "3-1:MID_BOSS:DEKATSUYO,4-1:BATTLE:GOBLIN,4-2:UPGRADE:-,5-1:FINAL_BOSS:ANOKO"
             + "|edges=1-1:2-1,1-2:2-1,1-2:2-2,2-1:3-1,2-2:3-1,3-1:4-1,3-1:4-2,4-1:5-1,4-2:5-1";
     static final String VOTE = "RUN_STATE phase=VOTE|floor=0|node=START|path=|options=1-1,1-2|votes=|waiting="
             + "|timeLeftMs=20000|totalRounds=0";
@@ -31,9 +31,9 @@ class ConsoleRunTest {
             startRun(console);
             console.type("map");
             assertEquals("5층   5-1 최종보스(아노코)", console.await("5층"));
-            assertEquals("3층   3-1 중간보스(초록큰녀석)", console.await("3층"));
-            assertEquals("2층   2-1 휴식  2-2 일반 전투(기치기치벌레)", console.await("2층"));
-            assertEquals("1층  >1-1 일반 전투(기치기치벌레) >1-2 일반 전투(개미지옥)", console.await("1층"));
+            assertEquals("3층   3-1 중간보스(데카츠요)", console.await("3층"));
+            assertEquals("2층   2-1 휴식  2-2 일반 전투(고블린)", console.await("2층"));
+            assertEquals("1층  >1-1 일반 전투(고블린) >1-2 일반 전투(키메라)", console.await("1층"));
             assertEquals("시작 *", console.await("시작"));
             console.await("길: 1-1→2-1 1-2→2-1");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
@@ -46,7 +46,7 @@ class ConsoleRunTest {
             console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
             console.sent.println(MAP);
             console.sent.println(VOTE);
-            console.await("1층  >1-1 일반 전투(기치기치벌레) >1-2 일반 전투(개미지옥)");
+            console.await("1층  >1-1 일반 전투(고블린) >1-2 일반 전투(키메라)");
             console.await("갈 칸을 고르세요");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
@@ -56,14 +56,14 @@ class ConsoleRunTest {
     void 투표_명령을_보내고_현황을_보인다() throws Exception {
         try (Console console = new Console()) {
             startRun(console);
-            console.await("1-1 일반 전투(기치기치벌레)");
+            console.await("1-1 일반 전투(고블린)");
             console.await("명령 안내: vote <칸> (예: vote 1-1)");
             console.type("vote 1-2");
             assertEquals("VOTE node=1-2", console.received.readLine());
             console.type("vote");
             console.await("사용법: vote <칸>");
             console.sent.println(VOTE.replace("votes=", "votes=ts:1-2,jy:1-2").replace("20000", "15000"));
-            assertEquals("  1-2 일반 전투(개미지옥) ← ts, jy", console.await("1-2 일반 전투(개미지옥)"));
+            assertEquals("  1-2 일반 전투(키메라) ← ts, jy", console.await("1-2 일반 전투(키메라)"));
             console.type("status");
             console.await("갈 칸을 고르세요");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
@@ -78,11 +78,11 @@ class ConsoleRunTest {
             assertEquals("1-2 일반 전투 칸으로 갑니다", console.await("칸으로 갑니다"));
             // 규약 순서: RUN_LOG(MOVE) → BATTLE_STATE → RUN_STATE(BATTLE)
             console.sent.println("BATTLE_STATE round=1|turn=ts|timeLeftMs=60000|result=ONGOING"
-                    + "|monster=개미지옥:38:38:0:0:DRAG"
+                    + "|monster=키메라:38:38:0:0:POUNCE"
                     + "|players=ts:USAGI:30:30:0:0:3:5:5:0:ALIVE,jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE"
-                    + "|monsterKind=ANTLION");
-            assertEquals("[1층 · 일반 전투] 개미지옥", console.await("[1층"));
-            console.await("개미지옥 HP 38/38 보호막 0 | 다음 행동: 끌어당기기 (한 명에게 피해 7)");
+                    + "|monsterKind=CHIMERA");
+            assertEquals("[1층 · 일반 전투] 키메라", console.await("[1층"));
+            console.await("키메라 HP 38/38 보호막 0 | 다음 행동: 덮치기 (한 명에게 피해 7)");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
@@ -187,9 +187,9 @@ class ConsoleRunTest {
             startRun(console);
             console.sent.println("HAND cards=c3:KONG+,c5:GUARD");
             console.sent.println("BATTLE_STATE round=1|turn=jy|timeLeftMs=60000|result=ONGOING"
-                    + "|monster=개미지옥:38:38:0:0:DRAG"
+                    + "|monster=키메라:38:38:0:0:POUNCE"
                     + "|players=ts:USAGI:30:30:0:0:0:0:10:0:ALIVE,jy:CHIIKAWA:40:40:0:0:3:2:8:0:ALIVE"
-                    + "|monsterKind=ANTLION");
+                    + "|monsterKind=CHIMERA");
             assertEquals("c3 콩+ (기력 1) - 피해 8", console.await("c3 콩+"));
             assertEquals("c5 막기 (기력 1) - 보호막 6", console.await("c5 막기"));
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());

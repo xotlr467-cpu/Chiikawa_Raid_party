@@ -15,16 +15,16 @@ class MonsterKindTest {
 
     @Test
     void 몬스터_4종의_이름_단계_HP_행동이_표와_같다() {
-        check(MonsterKind.BUG, "기치기치벌레", MonsterKind.Tier.NORMAL, List.of(20, 32, 56),
-                List.of(MonsterAction.BITE, MonsterAction.BITE, MonsterAction.SCREECH));
-        check(MonsterKind.ANTLION, "개미지옥", MonsterKind.Tier.NORMAL, List.of(24, 38, 66),
-                List.of(MonsterAction.DRAG, MonsterAction.BURROW, MonsterAction.DRAG));
-        check(MonsterKind.GREEN_BIG, "초록큰녀석", MonsterKind.Tier.MID_BOSS, List.of(40, 85, 200),
-                List.of(MonsterAction.CLAW, MonsterAction.SWEEP, MonsterAction.HUNKER));
+        check(MonsterKind.GOBLIN, "고블린", MonsterKind.Tier.NORMAL, List.of(20, 32, 56),
+                List.of(MonsterAction.CLUB, MonsterAction.CLUB, MonsterAction.CACKLE));
+        check(MonsterKind.CHIMERA, "키메라", MonsterKind.Tier.NORMAL, List.of(24, 38, 66),
+                List.of(MonsterAction.POUNCE, MonsterAction.HARDEN, MonsterAction.POUNCE));
+        check(MonsterKind.DEKATSUYO, "데카츠요", MonsterKind.Tier.MID_BOSS, List.of(40, 85, 200),
+                List.of(MonsterAction.PUNCH, MonsterAction.SWING, MonsterAction.CHARGE));
         check(MonsterKind.ANOKO, "아노코", MonsterKind.Tier.FINAL_BOSS, List.of(45, 150, 430),
                 List.of(MonsterAction.ROAR, MonsterAction.SMASH, MonsterAction.QUAKE, MonsterAction.SMASH));
         assertEquals(4, MonsterKind.values().length);
-        assertEquals(List.of(MonsterKind.BUG, MonsterKind.ANTLION), MonsterKind.normals());
+        assertEquals(List.of(MonsterKind.GOBLIN, MonsterKind.CHIMERA), MonsterKind.normals());
     }
 
     @Test
@@ -36,8 +36,8 @@ class MonsterKindTest {
 
     @Test
     void 인원이_1에서_3이_아니면_HP를_줄_수_없다() {
-        assertThrows(IllegalArgumentException.class, () -> MonsterKind.BUG.maxHp(0));
-        assertThrows(IllegalArgumentException.class, () -> MonsterKind.BUG.maxHp(4));
+        assertThrows(IllegalArgumentException.class, () -> MonsterKind.GOBLIN.maxHp(0));
+        assertThrows(IllegalArgumentException.class, () -> MonsterKind.GOBLIN.maxHp(4));
     }
 
     @Test
@@ -49,13 +49,13 @@ class MonsterKindTest {
                 normalHp = Math.max(normalHp, kind.maxHp(players));
                 normalHit = Math.max(normalHit, kind.strongestHit());
             }
-            assertTrue(normalHp < MonsterKind.GREEN_BIG.maxHp(players));
-            assertTrue(MonsterKind.GREEN_BIG.maxHp(players) < MonsterKind.ANOKO.maxHp(players));
-            assertTrue(normalHit < MonsterKind.GREEN_BIG.strongestHit());
-            assertTrue(MonsterKind.GREEN_BIG.strongestHit() < MonsterKind.ANOKO.strongestHit());
+            assertTrue(normalHp < MonsterKind.DEKATSUYO.maxHp(players));
+            assertTrue(MonsterKind.DEKATSUYO.maxHp(players) < MonsterKind.ANOKO.maxHp(players));
+            assertTrue(normalHit < MonsterKind.DEKATSUYO.strongestHit());
+            assertTrue(MonsterKind.DEKATSUYO.strongestHit() < MonsterKind.ANOKO.strongestHit());
         }
-        assertEquals(7, MonsterKind.ANTLION.strongestHit());
-        assertEquals(8, MonsterKind.GREEN_BIG.strongestHit());
+        assertEquals(7, MonsterKind.CHIMERA.strongestHit());
+        assertEquals(8, MonsterKind.DEKATSUYO.strongestHit());
         assertEquals(14, MonsterKind.ANOKO.strongestHit());
     }
 
@@ -72,13 +72,13 @@ class MonsterKindTest {
 
     @Test
     void 행동_10종의_효과와_설명() {
-        action(MonsterAction.BITE, "물기", 6, 0, 0, 0, "한 명에게 피해 6");
-        action(MonsterAction.SCREECH, "기치기치", 0, 0, 0, 3, "다음 공격 +3");
-        action(MonsterAction.DRAG, "끌어당기기", 7, 0, 0, 0, "한 명에게 피해 7");
-        action(MonsterAction.BURROW, "숨기", 0, 0, 8, 0, "보호막 8");
-        action(MonsterAction.CLAW, "할퀴기", 8, 0, 0, 0, "한 명에게 피해 8");
-        action(MonsterAction.SWEEP, "휩쓸기", 0, 5, 0, 0, "모두에게 피해 5");
-        action(MonsterAction.HUNKER, "웅크리기", 0, 0, 10, 3, "보호막 10, 다음 공격 +3");
+        action(MonsterAction.CLUB, "몽둥이질", 6, 0, 0, 0, "한 명에게 피해 6");
+        action(MonsterAction.CACKLE, "낄낄대기", 0, 0, 0, 3, "다음 공격 +3");
+        action(MonsterAction.POUNCE, "덮치기", 7, 0, 0, 0, "한 명에게 피해 7");
+        action(MonsterAction.HARDEN, "몸 굳히기", 0, 0, 8, 0, "보호막 8");
+        action(MonsterAction.PUNCH, "주먹질", 8, 0, 0, 0, "한 명에게 피해 8");
+        action(MonsterAction.SWING, "휘두르기", 0, 5, 0, 0, "모두에게 피해 5");
+        action(MonsterAction.CHARGE, "힘 모으기", 0, 0, 10, 3, "보호막 10, 다음 공격 +3");
         action(MonsterAction.ROAR, "포효", 0, 0, 15, 4, "보호막 15, 다음 공격 +4");
         action(MonsterAction.SMASH, "내려치기", 14, 0, 0, 0, "한 명에게 피해 14");
         action(MonsterAction.QUAKE, "땅울림", 0, 8, 0, 0, "모두에게 피해 8");

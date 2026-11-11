@@ -31,7 +31,7 @@ public final class RunLogText {
         };
     }
 
-    /** 칸 이름. 싸우는 칸은 몬스터 이름을 붙인다 (예: "일반 전투(기치기치벌레)"). */
+    /** 칸 이름. 싸우는 칸은 몬스터 이름을 붙인다 (예: "일반 전투(고블린)"). */
     public static String node(MapNode node) {
         MonsterKind monster = node.monster();
         return node.kind().displayName() + (monster == null ? "" : "(" + monster.displayName() + ")");

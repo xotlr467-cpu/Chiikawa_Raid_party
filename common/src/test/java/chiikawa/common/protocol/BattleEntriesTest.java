@@ -10,8 +10,8 @@ import chiikawa.common.protocol.BattleEntries.*;
 
 class BattleEntriesTest {
     @Test void contractExamplesRoundTrip() {
-        var monster = new MonsterEntry("큰괴물",80,80,0,0,MonsterAction.CLAW);
-        assertEquals("큰괴물:80:80:0:0:CLAW", monster.encode());
+        var monster = new MonsterEntry("큰괴물",80,80,0,0,MonsterAction.PUNCH);
+        assertEquals("큰괴물:80:80:0:0:PUNCH", monster.encode());
         assertEquals(monster, MonsterEntry.decode(monster.encode()));
         var player = new BattlePlayerEntry("태식",Character.USAGI,30,30,0,0,3,5,5,0,"ALIVE");
         assertEquals("태식:USAGI:30:30:0:0:3:5:5:0:ALIVE", player.encode());
@@ -35,7 +35,7 @@ class BattleEntriesTest {
         assertEquals(List.of(),BattlePlayerEntry.decodeList(""));
     }
     @Test void malformedFieldsAreRejected() {
-        for (String text:List.of("큰괴물:80", "큰괴물:x:80:0:0:CLAW", "큰괴물:80:80:0:0:UNKNOWN"))
+        for (String text:List.of("큰괴물:80", "큰괴물:x:80:0:0:PUNCH", "큰괴물:80:80:0:0:UNKNOWN"))
             assertThrows(IllegalArgumentException.class,()->MonsterEntry.decode(text));
         for (String text:List.of("태식:USAGI:30", "태식:USAGI:x:30:0:0:3:5:5:0:ALIVE", "태식:USAGI:30:30:0:0:3:5:5:0:ALIVE:extra"))
             assertThrows(IllegalArgumentException.class,()->BattlePlayerEntry.decode(text));

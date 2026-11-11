@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Timeout(10)
 class ConsoleBattleTest {
     private static final String STATE = "BATTLE_STATE round=1|turn=ts|timeLeftMs=60000|result=ONGOING"
-            + "|monster=큰괴물:80:80:0:0:CLAW"
+            + "|monster=큰괴물:80:80:0:0:PUNCH"
             + "|players=ts:USAGI:30:30:0:0:3:5:5:0:ALIVE,jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE";
 
     static final class Console implements AutoCloseable {
@@ -179,11 +179,11 @@ class ConsoleBattleTest {
     @Test void monsterIntentAndDownOrDisconnectedPlayersUseServerState() throws Exception {
         try (Console console = new Console()) {
             console.startBattle();
-            console.sent.println(STATE.replace("turn=ts", "turn=guest").replace("0:0:CLAW", "10:3:HUNKER")
+            console.sent.println(STATE.replace("turn=ts", "turn=guest").replace("0:0:PUNCH", "10:3:CHARGE")
                     .replace("ts:USAGI:30:30:0:0:3:5:5:0:ALIVE", "ts:USAGI:0:30:0:0:0:0:5:5:DOWN")
                     .replace("jy:CHIIKAWA:40:40:0:0:0:0:10:0:ALIVE", "jy:CHIIKAWA:0:40:0:0:0:0:10:0:LEFT")
                     + ",guest:HACHIWARE:35:35:0:0:3:5:5:0:ALIVE");
-            console.await("다음 행동: 웅크리기 (보호막 10, 다음 공격 +3)");
+            console.await("다음 행동: 힘 모으기 (보호막 10, 다음 공격 +3)");
             console.await("P1 ts [우사기] HP 0/30 보호막 0 기력 0 손패 0 | 쓰러짐");
             console.await("P2 jy [치이카와] HP 0/40 보호막 0 기력 0 손패 0 | 연결 끊김(쓰러짐)");
         }

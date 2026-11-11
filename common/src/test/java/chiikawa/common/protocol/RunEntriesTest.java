@@ -20,10 +20,10 @@ class RunEntriesTest {
 
     @Test
     void 지도_칸은_번호_종류_몬스터로_쓴다() {
-        var nodes = List.of(new MapNode("1-1", NodeKind.BATTLE, MonsterKind.BUG),
+        var nodes = List.of(new MapNode("1-1", NodeKind.BATTLE, MonsterKind.GOBLIN),
                 new MapNode("2-1", NodeKind.REST, null),
-                new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.GREEN_BIG));
-        String text = "1-1:BATTLE:BUG,2-1:REST:-,3-1:MID_BOSS:GREEN_BIG";
+                new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO));
+        String text = "1-1:BATTLE:GOBLIN,2-1:REST:-,3-1:MID_BOSS:DEKATSUYO";
         assertEquals(text, MapNode.encodeList(nodes));
         assertEquals(nodes, MapNode.decodeList(text));
         assertEquals(1, nodes.get(0).floor());
@@ -66,12 +66,12 @@ class RunEntriesTest {
     void 일반_전투와_보스_칸에는_몬스터가_있고_휴식_강화에는_없다() {
         assertThrows(IllegalArgumentException.class, () -> new MapNode("1-1", NodeKind.BATTLE, null));
         assertThrows(IllegalArgumentException.class, () -> new MapNode("5-1", NodeKind.FINAL_BOSS, null));
-        assertThrows(IllegalArgumentException.class, () -> new MapNode("2-1", NodeKind.REST, MonsterKind.BUG));
+        assertThrows(IllegalArgumentException.class, () -> new MapNode("2-1", NodeKind.REST, MonsterKind.GOBLIN));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1-1:BATTLE", "1-1:BATTLE:BUG:X", "1-1:NOPE:BUG", "1-1:BATTLE:NOPE", "x:BATTLE:BUG",
-            "0-1:BATTLE:BUG", "1-1:REST:BUG", "1-1::BUG", "1-1:BATTLE:BUG,"})
+    @ValueSource(strings = {"1-1:BATTLE", "1-1:BATTLE:GOBLIN:X", "1-1:NOPE:GOBLIN", "1-1:BATTLE:NOPE", "x:BATTLE:GOBLIN",
+            "0-1:BATTLE:GOBLIN", "1-1:REST:GOBLIN", "1-1::GOBLIN", "1-1:BATTLE:GOBLIN,"})
     void 칸_형식이_틀리면_거절한다(String text) {
         assertThrows(IllegalArgumentException.class, () -> MapNode.decodeList(text));
     }

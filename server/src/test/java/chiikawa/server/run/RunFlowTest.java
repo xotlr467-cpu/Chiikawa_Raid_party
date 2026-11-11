@@ -62,7 +62,7 @@ class RunFlowTest {
         assertEquals(Message.runLog(chiikawa.common.protocol.RunEntries.LogEvent.MOVE, "1-2", "BATTLE"),
                 out.get(0).message());
         assertEquals("가", out.get(1).to());
-        assertEquals("ANTLION", field(out.get(2).message(), Message.MONSTER_KIND));
+        assertEquals("CHIMERA", field(out.get(2).message(), Message.MONSTER_KIND));
         Message state = out.get(3).message();
         assertEquals("BATTLE", field(state, Message.PHASE));
         assertEquals("1", field(state, Message.FLOOR));
@@ -84,7 +84,7 @@ class RunFlowTest {
         List<Message> moves = out.stream().map(Outgoing::message)
                 .filter(message -> message.type() == MessageType.RUN_LOG && field(message, Message.EVENT).equals("MOVE")).toList();
         assertEquals(List.of("2-1", "3-1"), moves.stream().map(message -> field(message, Message.TARGET)).toList());
-        assertEquals("GREEN_BIG", field(last(out, MessageType.BATTLE_STATE), Message.MONSTER_KIND));
+        assertEquals("DEKATSUYO", field(last(out, MessageType.BATTLE_STATE), Message.MONSTER_KIND));
         Message state = runState(out);
         assertEquals("BATTLE", field(state, Message.PHASE));
         assertEquals("3", field(state, Message.FLOOR));

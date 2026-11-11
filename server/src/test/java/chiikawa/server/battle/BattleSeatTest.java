@@ -51,7 +51,7 @@ class BattleSeatTest {
     @Test
     void 지난_HP와_받은_덱으로_시작한다() {
         Battle battle = new Battle(List.of(seat("태식", 12, deck("c", CardKind.SCRATCH, 11), true)),
-                MonsterKind.BUG, new Random(1));
+                MonsterKind.GOBLIN, new Random(1));
         BattleResult.Accepted start = accepted(battle.start());
 
         BattlePlayerEntry me = players(state(start)).getFirst();
@@ -81,7 +81,7 @@ class BattleSeatTest {
     @Test
     void 끊긴_자리는_LEFT로_시작하고_차례를_받지_않는다() {
         Battle battle = new Battle(List.of(seat("가", 30, deck("a", CardKind.DODGE, 10), false),
-                seat("나", 30, deck("b", CardKind.DODGE, 10), true)), MonsterKind.BUG, new Random(1));
+                seat("나", 30, deck("b", CardKind.DODGE, 10), true)), MonsterKind.GOBLIN, new Random(1));
         BattleResult.Accepted start = accepted(battle.start());
 
         assertEquals("나", battle.currentTurn().orElseThrow());
@@ -92,7 +92,7 @@ class BattleSeatTest {
     @Test
     void HP가_0인_자리는_쓰러진_채로_시작한다() {
         Battle battle = new Battle(List.of(seat("가", 0, deck("a", CardKind.DODGE, 10), true),
-                seat("나", 5, deck("b", CardKind.DODGE, 10), true)), MonsterKind.BUG, new Random(1));
+                seat("나", 5, deck("b", CardKind.DODGE, 10), true)), MonsterKind.GOBLIN, new Random(1));
         BattleResult.Accepted start = accepted(battle.start());
 
         assertEquals("DOWN", players(state(start)).getFirst().state());
@@ -102,15 +102,15 @@ class BattleSeatTest {
     @Test
     void 싸울_수_있는_사람이_없으면_만들_수_없다() {
         assertThrows(IllegalArgumentException.class, () -> new Battle(
-                List.of(seat("가", 0, deck("a", CardKind.DODGE, 10), true)), MonsterKind.BUG, new Random(1)));
-        assertThrows(IllegalArgumentException.class, () -> new Battle(List.of(), MonsterKind.BUG, new Random(1)));
+                List.of(seat("가", 0, deck("a", CardKind.DODGE, 10), true)), MonsterKind.GOBLIN, new Random(1)));
+        assertThrows(IllegalArgumentException.class, () -> new Battle(List.of(), MonsterKind.GOBLIN, new Random(1)));
     }
 
     @Test
     void 끝난_뒤_자리마다_HP와_연결_상태를_돌려준다() {
         List<Card> deck = deck("c", CardKind.DODGE, 10);
         Battle battle = new Battle(List.of(seat("가", 30, deck, true), seat("나", 30, deck("d", CardKind.DODGE, 10), true)),
-                MonsterKind.BUG, new Random(1));
+                MonsterKind.GOBLIN, new Random(1));
         battle.start();
         battle.player("가").setHp(17);
         battle.leave("나");
@@ -128,7 +128,7 @@ class BattleSeatTest {
         for (int i = 1; i <= 10; i++) {
             deck.add(new Card("c" + i, new CardRef(CardKind.SCRATCH, true)));
         }
-        Battle battle = new Battle(List.of(seat("가", 30, deck, true)), MonsterKind.GREEN_BIG, new Random(1));
+        Battle battle = new Battle(List.of(seat("가", 30, deck, true)), MonsterKind.DEKATSUYO, new Random(1));
         BattleResult.Accepted start = accepted(battle.start());
         HandCard card = HandCard.decodeList(start.hands().get("가").field(Message.CARDS).orElseThrow()).getFirst();
         assertTrue(card.upgraded());
@@ -158,9 +158,9 @@ class BattleSeatTest {
     }
 
     @Test
-    void 기치기치벌레는_물고_다음_공격을_키운다() {
-        List<Message> logs = monsterLogs(MonsterKind.BUG, 4);
-        assertEquals(List.of("BITE", "BITE", "SCREECH", "BITE"),
+    void 고블린는_물고_다음_공격을_키운다() {
+        List<Message> logs = monsterLogs(MonsterKind.GOBLIN, 4);
+        assertEquals(List.of("CLUB", "CLUB", "CACKLE", "CLUB"),
                 logs.stream().map(log -> log.field(Message.ACTION).orElseThrow()).toList());
         assertEquals(List.of(new EffectEntry("가", "DAMAGE", 6)), effects(logs.get(0)));
         assertEquals(List.of(new EffectEntry("@MONSTER", "BUFF", 3)), effects(logs.get(2)));
@@ -168,8 +168,8 @@ class BattleSeatTest {
     }
 
     @Test
-    void 개미지옥은_끌어당기고_숨는다() {
-        List<Message> logs = monsterLogs(MonsterKind.ANTLION, 2);
+    void 키메라은_끌어당기고_숨는다() {
+        List<Message> logs = monsterLogs(MonsterKind.CHIMERA, 2);
         assertEquals(List.of(new EffectEntry("가", "DAMAGE", 7)), effects(logs.get(0)));
         assertEquals(List.of(new EffectEntry("@MONSTER", "SHIELD", 8)), effects(logs.get(1)));
     }

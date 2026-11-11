@@ -4,15 +4,15 @@ import java.util.List;
 
 /**
  * 몬스터 종류 (data-model 4번). 이름은 메시지에 그대로 쓰므로 공백·콜론·쉼표를 넣지 않는다.
- * 그림 파일 이름은 종류 키와 같다(예: {@code images/monster/BUG.png}).
+ * 그림 파일 이름은 종류 키와 같다(예: {@code images/monster/GOBLIN.png}).
  */
 public enum MonsterKind {
-    BUG("기치기치벌레", Tier.NORMAL, List.of(20, 32, 56),
-            MonsterAction.BITE, MonsterAction.BITE, MonsterAction.SCREECH),
-    ANTLION("개미지옥", Tier.NORMAL, List.of(24, 38, 66),
-            MonsterAction.DRAG, MonsterAction.BURROW, MonsterAction.DRAG),
-    GREEN_BIG("초록큰녀석", Tier.MID_BOSS, List.of(40, 85, 200),
-            MonsterAction.CLAW, MonsterAction.SWEEP, MonsterAction.HUNKER),
+    GOBLIN("고블린", Tier.NORMAL, List.of(20, 32, 56),
+            MonsterAction.CLUB, MonsterAction.CLUB, MonsterAction.CACKLE),
+    CHIMERA("키메라", Tier.NORMAL, List.of(24, 38, 66),
+            MonsterAction.POUNCE, MonsterAction.HARDEN, MonsterAction.POUNCE),
+    DEKATSUYO("데카츠요", Tier.MID_BOSS, List.of(40, 85, 200),
+            MonsterAction.PUNCH, MonsterAction.SWING, MonsterAction.CHARGE),
     ANOKO("아노코", Tier.FINAL_BOSS, List.of(45, 150, 430),
             MonsterAction.ROAR, MonsterAction.SMASH, MonsterAction.QUAKE, MonsterAction.SMASH);
 
@@ -52,6 +52,6 @@ public enum MonsterKind {
 
     /** 일반 전투 칸에 나오는 몬스터. */
     public static List<MonsterKind> normals() {
-        return List.of(BUG, ANTLION);
+        return List.of(GOBLIN, CHIMERA);
     }
 }

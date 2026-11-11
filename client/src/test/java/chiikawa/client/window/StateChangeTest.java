@@ -19,7 +19,7 @@ class StateChangeTest {
     @Test void actualMonsterAndPlayerDifferencesHaveStableOrderAndImmutableResult() {
         var before = new StateChange.Snapshot(1,"ts","ONGOING",MONSTER,
                 List.of(player("ts",30,0,3,"ALIVE"),player("jy",20,1,0,"ALIVE")));
-        var monster = new MonsterEntry("큰괴물",74,80,10,0,MonsterAction.SWEEP);
+        var monster = new MonsterEntry("큰괴물",74,80,10,0,MonsterAction.SWING);
         var after = new StateChange.Snapshot(1,"jy","ONGOING",monster,
                 List.of(player("ts",28,0,0,"ALIVE"),player("jy",24,6,3,"ALIVE")));
         var expected = List.of(new StateChange(StateChange.Kind.HP_DOWN,"@MONSTER",6),

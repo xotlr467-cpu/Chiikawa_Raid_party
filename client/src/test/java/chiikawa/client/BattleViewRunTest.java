@@ -17,7 +17,7 @@ class BattleViewRunTest {
 
     private static Message state(int round, String result, String monster, MonsterKind kind) {
         return Message.battleState(round, result.equals("ONGOING") ? "태식" : "", 0, result,
-                new MonsterEntry(monster, 10, 20, 0, 0, MonsterAction.BITE),
+                new MonsterEntry(monster, 10, 20, 0, 0, MonsterAction.CLUB),
                 List.of(new BattlePlayerEntry("태식", Character.USAGI, 30, 30, 0, 0, 3, 5, 5, 0, "ALIVE")), kind);
     }
 
@@ -25,23 +25,23 @@ class BattleViewRunTest {
     void 몬스터_종류를_보관하고_없으면_null이다() {
         BattleView view = new BattleView();
         assertNull(view.monsterKind());
-        view.accept(state(1, "ONGOING", "기치기치벌레", MonsterKind.BUG));
-        assertEquals(MonsterKind.BUG, view.monsterKind());
+        view.accept(state(1, "ONGOING", "고블린", MonsterKind.GOBLIN));
+        assertEquals(MonsterKind.GOBLIN, view.monsterKind());
     }
 
     @Test
     void 새_전투가_열리면_지난_전투_기록을_비운다() {
         BattleView view = new BattleView();
-        view.accept(state(1, "ONGOING", "기치기치벌레", MonsterKind.BUG));
-        view.accept(Message.battleLog("@MONSTER", "BITE", List.of()));
-        view.accept(state(2, "VICTORY", "기치기치벌레", MonsterKind.BUG));
+        view.accept(state(1, "ONGOING", "고블린", MonsterKind.GOBLIN));
+        view.accept(Message.battleLog("@MONSTER", "CLUB", List.of()));
+        view.accept(state(2, "VICTORY", "고블린", MonsterKind.GOBLIN));
         view.accept(Message.battleEnd("VICTORY"));
         assertEquals(1, view.logs().size());
 
-        view.accept(state(1, "ONGOING", "초록큰녀석", MonsterKind.GREEN_BIG));
+        view.accept(state(1, "ONGOING", "데카츠요", MonsterKind.DEKATSUYO));
         assertEquals(0, view.logs().size());
         assertEquals("ONGOING", view.result());
-        assertEquals(MonsterKind.GREEN_BIG, view.monsterKind());
+        assertEquals(MonsterKind.DEKATSUYO, view.monsterKind());
         assertEquals(1, view.round());
     }
 }
