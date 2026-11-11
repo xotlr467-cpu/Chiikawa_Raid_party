@@ -171,3 +171,55 @@
 .map-visited { -fx-border-color: #2e78bd; }
 .map-current { -fx-border-color: #df9c1d; -fx-border-width: 4; }
 .map-available { -fx-border-color: #2d8a48; -fx-effect: dropshadow(gaussian, #b2dbbc, 6, 0.3, 0, 0); }
+
+/* 전투 화면 구도: 왼쪽 우리 편, 오른쪽 몬스터, 아래 손패 */
+.battle-stage {
+    -fx-background-color: linear-gradient(to bottom, #fdf3e4 0%, #f6e3c8 70%, #e9cfa9 100%);
+    -fx-background-radius: 14;
+}
+.fighter {
+    -fx-background-color: rgba(255, 255, 255, 0.55);
+    -fx-background-radius: 12;
+}
+.fighter.my-turn {
+    -fx-border-color: #e6a321;
+    -fx-border-width: 3;
+    -fx-border-radius: 12;
+}
+.fighter-name { -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #5a3e2b; }
+.fighter-stat { -fx-font-size: 12px; -fx-text-fill: #6f5a48; }
+.monster-intent {
+    -fx-background-color: #fff1d6;
+    -fx-background-radius: 8;
+    -fx-padding: 3 8;
+    -fx-font-size: 13px;
+    -fx-text-fill: #8a3b12;
+}
+.hp-bar .bar { -fx-background-color: #d94b4b; -fx-background-insets: 1; -fx-background-radius: 4; }
+.hp-bar .track { -fx-background-color: #3b2a22; -fx-background-radius: 5; }
+.hp-text { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #5a3e2b; }
+.my-turn-text { -fx-text-fill: #c27a00; }
+
+.hand-scroll, .hand-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.hand-card {
+    -fx-padding: 8 10;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12;
+    -fx-border-color: #d7a86e;
+    -fx-border-width: 3;
+    -fx-border-radius: 12;
+    -fx-alignment: top-center;
+}
+.hand-card:hover { -fx-border-color: #e7859f; -fx-translate-y: -6; }
+.hand-card-upgraded { -fx-border-color: #4fa36b; }
+.hand-card-cost {
+    -fx-min-width: 26; -fx-min-height: 26; -fx-max-width: 26; -fx-max-height: 26;
+    -fx-alignment: center;
+    -fx-background-color: #3d6fd1;
+    -fx-background-radius: 13;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.hand-card-title { -fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #5a3e2b; }
+.hand-card-picture { -fx-background-color: #f5ece0; -fx-background-radius: 8; }
+.hand-card-text { -fx-font-size: 12px; -fx-text-fill: #4a3a2e; }

@@ -8,28 +8,40 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-/** Server state rendered on the FX thread; timers only update the countdown display. */
+/**
+ * 전투 화면. 왼쪽에 우리 편, 오른쪽에 몬스터를 세우고 아래에 손패를 펼친다.
+ * 전투 기록은 버튼으로 열고 닫으며, 다시 누를 때까지 열린 채로 둔다.
+ * Server state rendered on the FX thread; timers only update the countdown display.
+ */
 public final class BattlePane extends BorderPane implements GameWindow.Screen {
+    static final double PLAYER_IMAGE = 120;
+    static final double MONSTER_IMAGE = 185;
+
     private final GameSession session;
     private final ImageCatalog images;
     private final Label heading = new Label();
     private final Label clock = new Label();
-    private final HBox actors = new HBox(10);
-    private final HBox players = new HBox(10);
+    private final HBox party = new HBox(14);
+    private final StackPane foe = new StackPane();
     private final Button endTurn = new Button("턴 종료");
+    private final ToggleButton logToggle = new ToggleButton("전투 기록");
     private final ListView<String> logs = new ListView<>();
+    private final VBox history;
     private final HandPane hand;
     private final EffectLayer effects = new EffectLayer();
     private final Map<String, StackPane> targets = new HashMap<>();
@@ -42,24 +54,36 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         this.session = session;
         this.images = images;
         hand = new HandPane(session, images);
-        setPadding(new Insets(12));
+        setPadding(new Insets(10, 12, 6, 12));
         heading.getStyleClass().add("battle-heading");
+        heading.setWrapText(true);
         var leave = new Button("나가기");
         leave.setOnAction(event -> session.leave());
+        endTurn.getStyleClass().add("primary-button");
         endTurn.setOnAction(event -> session.endTurn());
-        heading.setWrapText(true);
-        var toolbar = new VBox(4, heading, new HBox(18, clock, endTurn, leave));
-        toolbar.setPadding(new Insets(0, 0, 10, 0));
+        logToggle.setAccessibleText("전투 기록 보기");
+        logToggle.selectedProperty().addListener((observable, was, open) -> showHistory(open));
+        var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        var toolbar = new HBox(14, heading, spacer, clock, logToggle, endTurn, leave);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        toolbar.setPadding(new Insets(0, 0, 8, 0));
         setTop(toolbar);
-        var center = new VBox(10, actors, players);
-        setCenter(center);
-        logs.setPrefWidth(310);
-        logs.setMinWidth(275);
-        logs.setMaxWidth(360);
+
+        party.setAlignment(Pos.BOTTOM_LEFT);
+        foe.setAlignment(Pos.BOTTOM_CENTER);
+        var middle = new Region();
+        HBox.setHgrow(middle, Priority.ALWAYS);
+        var stage = new HBox(20, party, middle, foe);
+        stage.setAlignment(Pos.BOTTOM_CENTER);
+        stage.setPadding(new Insets(10, 24, 10, 24));
+        stage.getStyleClass().add("battle-stage");
+        setCenter(stage);
+
+        logs.setPrefWidth(300);
         VBox.setVgrow(logs, Priority.ALWAYS);
-        var history = new VBox(6, new Label("전투 기록 · 최근 10줄"), logs);
+        history = new VBox(6, new Label("전투 기록 · 최근 10줄"), logs);
         history.setPadding(new Insets(0, 0, 0, 10));
-        setRight(history);
         setBottom(hand);
         countdown = new Timeline(new KeyFrame(Duration.millis(250), event -> refreshClock()));
         countdown.setCycleCount(Timeline.INDEFINITE);
@@ -75,6 +99,12 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     @Override public Node node() { return this; }
 
+    /** 기록 창은 버튼을 다시 누를 때까지 열린 채로 둔다. 화면을 다시 그려도 바뀌지 않는다. */
+    private void showHistory(boolean open) {
+        setRight(open ? history : null);
+        logToggle.setText(open ? "전투 기록 닫기" : "전투 기록");
+    }
+
     @Override public void refresh() {
         var battle = session.battle();
         String location = session.run().mapNode(session.run().node()).map(node -> session.run().floor() + "층 · "
@@ -86,49 +116,53 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         heading.setText(location + "라운드 " + battle.round() + " · 차례: "
                 + (BattleEntries.MONSTER_TARGET.equals(battle.turn()) ? "몬스터" : battle.turn())
                 + (session.canAct() ? " · 내 차례!" : ""));
-        heading.getStyleClass().remove("my-turn");
-        if (session.canAct()) heading.getStyleClass().add("my-turn");
+        heading.getStyleClass().remove("my-turn-text");
+        if (session.canAct()) heading.getStyleClass().add("my-turn-text");
         refreshClock();
         endTurn.setDisable(!session.canAct());
         effects.clear();
         if (hpAnimation != null) hpAnimation.stop();
         hpAnimation = new Timeline();
         targets.clear();
-        actors.getChildren().clear();
-        players.getChildren().clear();
-        var monster = battle.monster();
-        if (monster != null) {
-            var details = new VBox(4, new Label(monster.name()),
-                    hp(BattleEntries.MONSTER_TARGET, monster.hp(), monster.maxHp()),
-                    new Label("보호막 " + monster.shield() + " · 강화 " + monster.buff()),
-                    text("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description()));
-            var picture = battle.monsterKind() == null ? images.monster(monster.name(), 80)
-                    : images.monster(battle.monsterKind(), monster.name(), 80);
-            var body = new VBox(new HBox(12, picture, details));
-            HBox.setHgrow(details, Priority.ALWAYS);
-            var box = panel(BattleEntries.MONSTER_TARGET, body);
-            box.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(box, Priority.ALWAYS);
-            actors.getChildren().add(box);
-        }
+        party.getChildren().clear();
+        foe.getChildren().clear();
+
         int order = 0;
         for (var player : battle.players()) {
+            order += 1;
             String state = switch (player.state()) {
-                case "DOWN" -> "쓰러짐";
-                case "LEFT" -> "연결 끊김";
-                default -> "살아 있음";
+                case "DOWN" -> " · 쓰러짐";
+                case "LEFT" -> " · 연결 끊김";
+                default -> "";
             };
-            var body = new VBox(4, text("P" + (++order) + " · " + player.nickname()),
-                    new HBox(6, images.character(player.character(), 48), text(player.character().displayName() + " · " + state)),
-                    hp(player.nickname(), player.hp(), player.maxHp()),
-                    new Label("보호막 " + player.shield() + " · 강화 " + player.buff() + " · 기력 " + player.energy()),
-                    text("손패 " + player.handSize() + " · 덱 " + player.deckSize() + " · 버림 " + player.discardSize()));
-            var box = panel(player.nickname(), body);
-            if (!"ALIVE".equals(player.state())) box.setOpacity(0.5);
+            var name = new Label("P" + order + " " + player.nickname() + state);
+            name.getStyleClass().add("fighter-name");
+            var body = new VBox(4, images.character(player.character(), PLAYER_IMAGE), name,
+                    hp(player.nickname(), player.hp(), player.maxHp(), 150),
+                    small("보호막 " + player.shield() + " · 강화 " + player.buff() + " · 기력 " + player.energy()),
+                    small("손패 " + player.handSize() + " · 덱 " + player.deckSize() + " · 버림 " + player.discardSize()));
+            body.setAlignment(Pos.BOTTOM_CENTER);
+            var box = fighter(player.nickname(), body);
+            if (!"ALIVE".equals(player.state())) box.setOpacity(0.45);
             if (session.canAct() && player.nickname().equals(battle.nickname())) box.getStyleClass().add("my-turn");
-            HBox.setHgrow(box, Priority.ALWAYS);
-            box.setMinWidth(0);
-            players.getChildren().add(box);
+            party.getChildren().add(box);
+        }
+
+        var monster = battle.monster();
+        if (monster != null) {
+            var picture = battle.monsterKind() == null ? images.monster(monster.name(), MONSTER_IMAGE)
+                    : images.monster(battle.monsterKind(), monster.name(), MONSTER_IMAGE);
+            var intent = new Label("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description());
+            intent.getStyleClass().add("monster-intent");
+            intent.setWrapText(true);
+            intent.setMaxWidth(280);
+            var name = new Label(monster.name());
+            name.getStyleClass().add("fighter-name");
+            var body = new VBox(4, intent, picture, name,
+                    hp(BattleEntries.MONSTER_TARGET, monster.hp(), monster.maxHp(), 260),
+                    small("보호막 " + monster.shield() + " · 강화 " + monster.buff()));
+            body.setAlignment(Pos.BOTTOM_CENTER);
+            foe.getChildren().add(fighter(BattleEntries.MONSTER_TARGET, body));
         }
         hpAnimation.play();
         var lines = session.battleLogLines();
@@ -145,26 +179,33 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         clock.setText("남은 시간 " + ((session.battle().timeLeftMs() + 999) / 1000) + "초");
     }
 
-    private Node hp(String target, int hp, int maxHp) {
+    private Node hp(String target, int hp, int maxHp, double width) {
         double value = maxHp <= 0 ? 0 : (double) hp / maxHp;
         var bar = new ProgressBar(displayedHp.getOrDefault(target, value));
-        bar.setMaxWidth(Double.MAX_VALUE);
+        bar.setPrefWidth(width);
+        bar.getStyleClass().add("hp-bar");
         hpAnimation.getKeyFrames().add(new KeyFrame(Duration.millis(180), new KeyValue(bar.progressProperty(), value)));
         displayedHp.put(target, value);
-        return new VBox(2, new Label("HP " + hp + " / " + maxHp), bar);
+        var text = new Label(hp + " / " + maxHp);
+        text.getStyleClass().add("hp-text");
+        var box = new VBox(1, bar, text);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 
-    private StackPane panel(String target, VBox body) {
-        body.setPadding(new Insets(10));
+    /** 한 명(또는 몬스터)의 자리. 효과 숫자와 흔들림이 이 칸에 붙는다. */
+    private StackPane fighter(String target, VBox body) {
+        body.setPadding(new Insets(8));
         var box = new StackPane(body);
-        box.getStyleClass().add("battle-panel");
+        box.getStyleClass().add("fighter");
+        box.setMaxHeight(Region.USE_PREF_SIZE);
         targets.put(target, box);
         return box;
     }
 
-    private static Label text(String value) {
+    private static Label small(String value) {
         var label = new Label(value);
-        label.setWrapText(true);
+        label.getStyleClass().add("fighter-stat");
         return label;
     }
 }
