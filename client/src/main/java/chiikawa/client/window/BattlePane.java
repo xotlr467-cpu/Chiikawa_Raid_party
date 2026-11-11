@@ -13,7 +13,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -21,22 +20,30 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Ellipse;
 import javafx.util.Duration;
 
 /**
- * 전투 화면. 왼쪽에 우리 편, 오른쪽에 몬스터를 세우고 아래에 손패를 펼친다.
- * 전투 기록은 버튼으로 열고 닫으며, 다시 누를 때까지 열린 채로 둔다.
+ * 전투 화면. 왼쪽에 우리 편이 함께 서고 오른쪽에 몬스터가 서며, 아래에 손패를 펼친다.
+ * HP 막대 옆의 파란 막대가 보호막이다. 전투 기록은 버튼으로 열고 닫으며, 다시 누를 때까지 열린 채로 둔다.
  * Server state rendered on the FX thread; timers only update the countdown display.
  */
 public final class BattlePane extends BorderPane implements GameWindow.Screen {
-    static final double PLAYER_IMAGE = 120;
-    static final double MONSTER_IMAGE = 185;
+    static final double PLAYER_IMAGE = 130;
+    static final double MONSTER_IMAGE = 190;
+    static final double PLAYER_GAUGE = 120;
+    static final double MONSTER_GAUGE = 220;
+    /** 보호막 막대는 HP 막대 길이의 이 비율까지만 늘어난다. */
+    static final double SHIELD_MAX_RATIO = 0.6;
+    /** 보호막 1당 막대 길이와 가장 짧은 길이. */
+    static final double SHIELD_PER_POINT = 5;
+    static final double SHIELD_MIN = 34;
 
     private final GameSession session;
     private final ImageCatalog images;
     private final Label heading = new Label();
     private final Label clock = new Label();
-    private final HBox party = new HBox(14);
+    private final HBox party = new HBox(6);
     private final StackPane foe = new StackPane();
     private final Button endTurn = new Button("턴 종료");
     private final ToggleButton logToggle = new ToggleButton("전투 기록");
@@ -76,7 +83,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         HBox.setHgrow(middle, Priority.ALWAYS);
         var stage = new HBox(20, party, middle, foe);
         stage.setAlignment(Pos.BOTTOM_CENTER);
-        stage.setPadding(new Insets(10, 24, 10, 24));
+        stage.setPadding(new Insets(6, 40, 14, 40));
         stage.getStyleClass().add("battle-stage");
         setCenter(stage);
 
@@ -130,22 +137,25 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         int order = 0;
         for (var player : battle.players()) {
             order += 1;
+            boolean acting = player.nickname().equals(battle.turn());
             String state = switch (player.state()) {
                 case "DOWN" -> " · 쓰러짐";
                 case "LEFT" -> " · 연결 끊김";
                 default -> "";
             };
             var name = new Label("P" + order + " " + player.nickname() + state);
-            name.getStyleClass().add("fighter-name");
-            var body = new VBox(4, images.character(player.character(), PLAYER_IMAGE), name,
-                    hp(player.nickname(), player.hp(), player.maxHp(), 150),
-                    small("보호막 " + player.shield() + " · 강화 " + player.buff() + " · 기력 " + player.energy()),
+            name.getStyleClass().add(acting ? "fighter-name-acting" : "fighter-name");
+            var energy = new Label("기력 " + player.energy());
+            energy.getStyleClass().add("energy-pill");
+            var line = new HBox(6, energy, buff(player.buff()));
+            line.setAlignment(Pos.CENTER);
+            var body = new VBox(3, standing(images.character(player.character(), PLAYER_IMAGE), acting, 110),
+                    name, gauge(player.nickname(), player.hp(), player.maxHp(), player.shield(), PLAYER_GAUGE), line,
                     small("손패 " + player.handSize() + " · 덱 " + player.deckSize() + " · 버림 " + player.discardSize()));
             body.setAlignment(Pos.BOTTOM_CENTER);
-            var box = fighter(player.nickname(), body);
-            if (!"ALIVE".equals(player.state())) box.setOpacity(0.45);
-            if (session.canAct() && player.nickname().equals(battle.nickname())) box.getStyleClass().add("my-turn");
-            party.getChildren().add(box);
+            var spot = fighter(player.nickname(), body);
+            if (!"ALIVE".equals(player.state())) spot.setOpacity(0.4);
+            party.getChildren().add(spot);
         }
 
         var monster = battle.monster();
@@ -158,9 +168,10 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             intent.setMaxWidth(280);
             var name = new Label(monster.name());
             name.getStyleClass().add("fighter-name");
-            var body = new VBox(4, intent, picture, name,
-                    hp(BattleEntries.MONSTER_TARGET, monster.hp(), monster.maxHp(), 260),
-                    small("보호막 " + monster.shield() + " · 강화 " + monster.buff()));
+            var body = new VBox(3, intent,
+                    standing(picture, BattleEntries.MONSTER_TARGET.equals(battle.turn()), 170), name,
+                    gauge(BattleEntries.MONSTER_TARGET, monster.hp(), monster.maxHp(), monster.shield(), MONSTER_GAUGE),
+                    buff(monster.buff()));
             body.setAlignment(Pos.BOTTOM_CENTER);
             foe.getChildren().add(fighter(BattleEntries.MONSTER_TARGET, body));
         }
@@ -179,23 +190,71 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         clock.setText("남은 시간 " + ((session.battle().timeLeftMs() + 999) / 1000) + "초");
     }
 
-    private Node hp(String target, int hp, int maxHp, double width) {
-        double value = maxHp <= 0 ? 0 : (double) hp / maxHp;
-        var bar = new ProgressBar(displayedHp.getOrDefault(target, value));
-        bar.setPrefWidth(width);
-        bar.getStyleClass().add("hp-bar");
-        hpAnimation.getKeyFrames().add(new KeyFrame(Duration.millis(180), new KeyValue(bar.progressProperty(), value)));
-        displayedHp.put(target, value);
-        var text = new Label(hp + " / " + maxHp);
-        text.getStyleClass().add("hp-text");
-        var box = new VBox(1, bar, text);
-        box.setAlignment(Pos.CENTER);
-        return box;
+    /** 그림 아래에 그림자를 깔아 바닥에 서 있는 것처럼 보이게 한다. 차례인 쪽은 그림자가 노랗게 빛난다. */
+    private static Node standing(Node picture, boolean acting, double shadowWidth) {
+        var shadow = new Ellipse(shadowWidth / 2, 9);
+        shadow.getStyleClass().add(acting ? "ground-shadow-acting" : "ground-shadow");
+        var spot = new StackPane(shadow, picture);
+        StackPane.setAlignment(shadow, Pos.BOTTOM_CENTER);
+        StackPane.setAlignment(picture, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(picture, new Insets(0, 0, 6, 0));
+        return spot;
     }
 
-    /** 한 명(또는 몬스터)의 자리. 효과 숫자와 흔들림이 이 칸에 붙는다. */
+    /** HP 막대(빨강) 오른쪽에 보호막 막대(파랑)를 붙인다. 보호막이 없으면 파란 막대는 없다. */
+    private Node gauge(String target, int hp, int maxHp, int shield, double width) {
+        double value = maxHp <= 0 ? 0 : Math.max(0, Math.min(1, (double) hp / maxHp));
+        var track = bar("gauge-track", width);
+        var fill = bar("gauge-hp", width * displayedHp.getOrDefault(target, value));
+        hpAnimation.getKeyFrames().add(new KeyFrame(Duration.millis(180),
+                new KeyValue(fill.prefWidthProperty(), width * value),
+                new KeyValue(fill.minWidthProperty(), width * value),
+                new KeyValue(fill.maxWidthProperty(), width * value)));
+        displayedHp.put(target, value);
+        var hpBar = new StackPane(track, fill);
+        StackPane.setAlignment(fill, Pos.CENTER_LEFT);
+        hpBar.setMaxWidth(Region.USE_PREF_SIZE);
+        var bars = new HBox(2, hpBar);
+        bars.setAlignment(Pos.CENTER);
+        var text = new Label(hp + " / " + maxHp);
+        text.getStyleClass().add("hp-text");
+        var numbers = new HBox(6, text);
+        numbers.setAlignment(Pos.CENTER);
+        if (shield > 0) {
+            // 작은 보호막도 눈에 띄게 최소 길이를 두고, 막대 안에 숫자를 쓴다.
+            double length = Math.max(SHIELD_MIN, Math.min(width * SHIELD_MAX_RATIO, SHIELD_PER_POINT * shield));
+            var amount = new Label(String.valueOf(shield));
+            amount.getStyleClass().add("gauge-shield-number");
+            var shieldBar = new StackPane(bar("gauge-shield", length), amount);
+            shieldBar.setMaxWidth(Region.USE_PREF_SIZE);
+            bars.getChildren().add(shieldBar);
+            var shieldText = new Label("보호막 " + shield);
+            shieldText.getStyleClass().add("shield-text");
+            numbers.getChildren().add(shieldText);
+        }
+        return new VBox(1, bars, numbers);
+    }
+
+    private static Region bar(String style, double width) {
+        var region = new Region();
+        region.getStyleClass().add(style);
+        region.setMinSize(width, 16);
+        region.setPrefSize(width, 16);
+        region.setMaxSize(width, 16);
+        return region;
+    }
+
+    private static Node buff(int buff) {
+        var label = new Label("강화 +" + buff);
+        label.getStyleClass().add("buff-pill");
+        label.setVisible(buff > 0);
+        label.setManaged(buff > 0);
+        return label;
+    }
+
+    /** 한 명(또는 몬스터)의 자리. 상자 없이 서 있고, 효과 숫자와 흔들림이 이 칸에 붙는다. */
     private StackPane fighter(String target, VBox body) {
-        body.setPadding(new Insets(8));
+        body.setPadding(new Insets(4, 6, 0, 6));
         var box = new StackPane(body);
         box.getStyleClass().add("fighter");
         box.setMaxHeight(Region.USE_PREF_SIZE);
