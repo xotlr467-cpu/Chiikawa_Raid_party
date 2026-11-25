@@ -26,6 +26,7 @@ public enum MessageType {
     BATTLE_END(false),
     RUN_MAP(false),
     RUN_STATE(false),
+    RUN_STATS(false),
     CHOICES(false),
     RUN_LOG(false),
     CHAT_MESSAGE(false),
