@@ -1,72 +1,50 @@
 package chiikawa.client.window;
 
 import chiikawa.client.BattleLogText;
-import chiikawa.client.BattleView;
+import chiikawa.client.ResultStatsText;
 import chiikawa.common.model.RunPhase;
-import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
-import chiikawa.common.protocol.BattleEntries.MonsterEntry;
-import chiikawa.common.protocol.Message;
+import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/**
- * 결과 화면. 다시 하기 동의를 모은 뒤 서버 승인으로 로비에 복귀한다.
- * BattleView에 남은 마지막 상태만 그린다.
- */
+/** 1280×680 결과 화면. 수신 통계·마지막 상태·최근 세 기록을 스크롤 없이 그린다. */
 final class ResultPane implements GameWindow.Screen {
     private final GameSession session;
-    private final ImageCatalog images;
     private final Label outcome = new Label();
     private final Label round = new Label();
     private final Label rematchStatus = new Label();
     private final Button rematch = new Button("다시 하기");
-    private final VBox combatants = new VBox(10);
-    private final VBox logLines = new VBox(6);
+    private final VBox statsPanel = new VBox(8);
+    private final VBox combatants = new VBox(8);
+    private final VBox logLines = new VBox(8);
     private final BorderPane root = new BorderPane();
 
     ResultPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
-        this.images = images;
-
         outcome.getStyleClass().add("result-title");
         round.getStyleClass().add("subtitle");
+        round.setWrapText(true);
         VBox header = new VBox(4, outcome, round);
         header.setAlignment(Pos.CENTER);
 
-        Label stateTitle = new Label("마지막 상태");
-        stateTitle.getStyleClass().add("section-title");
-        ScrollPane stateScroll = new ScrollPane(combatants);
-        stateScroll.setFitToWidth(true);
-        stateScroll.setMinHeight(0);
-        VBox.setVgrow(stateScroll, Priority.ALWAYS);
-        VBox statePanel = new VBox(12, stateTitle, stateScroll);
-        statePanel.setMinHeight(0);
-        statePanel.getStyleClass().add("panel");
-        HBox.setHgrow(statePanel, Priority.ALWAYS);
-
-        Label logTitle = new Label("전투 기록");
-        logTitle.getStyleClass().add("section-title");
-        ScrollPane logScroll = new ScrollPane(logLines);
-        logScroll.setFitToWidth(true);
-        logScroll.getStyleClass().add("log-scroll");
-        VBox.setVgrow(logScroll, Priority.ALWAYS);
-        VBox logPanel = new VBox(12, logTitle, logScroll);
-        logPanel.getStyleClass().add("panel");
-        logPanel.setPrefWidth(480);
-        logPanel.setMinWidth(480);
-
-        HBox body = new HBox(24, statePanel, logPanel);
-        body.setMinHeight(0);
+        statsPanel.getStyleClass().add("panel");
+        statsPanel.setStyle("-fx-padding: 14 18;");
+        VBox statePanel = panel("마지막 상태", combatants);
+        VBox logPanel = panel("전투 기록 · 최근 3개", logLines);
+        HBox details = new HBox(16, statePanel, logPanel);
+        statePanel.setPrefWidth(560); logPanel.setPrefWidth(660);
+        HBox.setHgrow(statePanel, Priority.ALWAYS); HBox.setHgrow(logPanel, Priority.ALWAYS);
+        VBox body = new VBox(14, statsPanel, details);
 
         Button leave = new Button("나가기");
         leave.getStyleClass().add("primary-button");
@@ -76,94 +54,78 @@ final class ResultPane implements GameWindow.Screen {
         rematchStatus.setWrapText(true);
         HBox buttons = new HBox(12, rematch, leave);
         buttons.setAlignment(Pos.CENTER_RIGHT);
-
-        root.setTop(header);
-        root.setCenter(body);
+        root.setTop(header); root.setCenter(body);
         root.setBottom(new VBox(6, rematchStatus, buttons));
-        BorderPane.setMargin(body, new Insets(16, 0, 16, 0));
+        BorderPane.setMargin(body, new Insets(12, 0, 12, 0));
         root.setPadding(new Insets(20));
     }
 
-    @Override
-    public Node node() {
-        return root;
+    private static VBox panel(String title, VBox content) {
+        VBox panel = new VBox(10, title(title), content);
+        panel.getStyleClass().add("panel");
+        panel.setStyle("-fx-padding: 14 18;");
+        panel.setMinWidth(0);
+        return panel;
     }
+    private static Label title(String text) {
+        Label label = new Label(text); label.getStyleClass().add("section-title"); return label;
+    }
+    @Override public Node node() { return root; }
 
-    @Override
-    public void refresh() {
+    @Override public void refresh() {
         rematch.setDisable(!session.canRematch());
         rematchStatus.setText(session.rematchPending() ? "다시 하기 요청을 확인하는 중입니다"
                 : !session.rematchWaiting().isEmpty() ? "다시 하기 대기: " + String.join(", ", session.rematchWaiting())
                 : "모두 다시 하기를 누르면 연결을 유지한 채 로비로 돌아갑니다");
-        BattleView battle = session.battle();
         boolean victory = session.run().phase().orElse(null) == RunPhase.VICTORY;
         outcome.setText(victory ? "최종 승리!" : session.run().floor() + "층에서 패배");
         outcome.getStyleClass().removeAll("result-victory", "result-defeat");
         outcome.getStyleClass().add(victory ? "result-victory" : "result-defeat");
         round.setText("총 " + session.run().totalRounds() + "라운드 · 지나온 길: " + String.join(" → ", session.run().path()));
-        round.setWrapText(true);
 
-        MonsterEntry monster = battle.monster();
+        statsPanel.getChildren().setAll(title("이번 판 통계"));
+        session.run().stats().ifPresentOrElse(stats -> {
+            GridPane table = new GridPane(); table.setHgap(8); table.setVgap(7);
+            table.getColumnConstraints().add(new ColumnConstraints(280));
+            for (int i = 0; i < 6; i++) table.getColumnConstraints().add(new ColumnConstraints(140));
+            addCells(table, 0, ResultStatsText.HEADERS, true);
+            for (int i = 0; i < stats.players().size(); i++) {
+                addCells(table, i + 1, ResultStatsText.cells(stats.players().get(i)), false);
+            }
+            statsPanel.getChildren().add(table);
+            var awards = ResultStatsText.awards(stats);
+            if (!awards.isEmpty()) {
+                Label leaders = new Label(String.join("   ·   ", awards));
+                leaders.setWrapText(true); statsPanel.getChildren().add(leaders);
+            }
+            Label note = new Label("피해는 몬스터 HP 감소 · 준 보호막은 자신 포함 · 막음은 본인 보호막 · 회복은 카드 실제 회복");
+            note.getStyleClass().add("subtitle"); statsPanel.getChildren().add(note);
+        }, () -> statsPanel.getChildren().add(new Label("통계를 기다리고 있습니다")));
+
+        var battle = session.battle(); var monster = battle.monster();
         combatants.getChildren().clear();
-        if (monster != null) {
-            var picture = battle.monsterKind() == null ? images.monster(monster.name(), 64)
-                    : images.monster(battle.monsterKind(), monster.name(), 64);
-            combatants.getChildren().add(row(picture, monster.name(), "몬스터",
-                    monster.hp(), monster.maxHp(), monster.hp() == 0 ? "쓰러짐" : "남음"));
+        if (monster != null) combatants.getChildren().add(line(monster.name() + " · HP " + monster.hp() + " / " + monster.maxHp()));
+        for (var player : battle.players()) {
+            String state = switch (player.state()) { case "LEFT" -> "나감"; case "DOWN" -> "쓰러짐"; default -> "생존"; };
+            combatants.getChildren().add(line(player.nickname() + " · HP " + player.hp() + " / " + player.maxHp() + " · " + state));
         }
-        String me = session.room().nickname();
-        for (BattlePlayerEntry player : battle.players()) {
-            String name = player.nickname() + (player.nickname().equals(me) ? " (나)" : "");
-            combatants.getChildren().add(row(images.character(player.character(), 64), name,
-                    player.character().displayName(), player.hp(), player.maxHp(), stateText(player.state())));
-        }
-
-        String monsterName = monster == null ? null : monster.name();
         logLines.getChildren().clear();
-        for (Message log : battle.logs()) {
-            Label line = new Label(BattleLogText.format(log, monsterName));
-            line.setWrapText(true);
-            logLines.getChildren().add(line);
+        var logs = battle.logs();
+        for (var log : logs.subList(Math.max(0, logs.size() - 3), logs.size())) {
+            logLines.getChildren().add(line(BattleLogText.format(log, monster == null ? null : monster.name())));
         }
     }
-
-    private static Node row(Node picture, String name, String kind, int hp, int maxHp, String state) {
-        Label nameLabel = new Label(name);
-        nameLabel.getStyleClass().add("player-name");
-        nameLabel.setWrapText(true);
-        nameLabel.setMinWidth(0);
-        nameLabel.setMaxWidth(Double.MAX_VALUE);
-        Label kindLabel = new Label(kind);
-        kindLabel.getStyleClass().add("subtitle");
-        VBox who = new VBox(2, nameLabel, kindLabel);
-        who.setMinWidth(140);
-        who.setPrefWidth(170);
-        who.setMaxWidth(Double.MAX_VALUE);
-
-        ProgressBar bar = new ProgressBar(maxHp == 0 ? 0 : (double) hp / maxHp);
-        bar.setPrefWidth(110);
-        bar.getStyleClass().add("hp-bar");
-        Label hpLabel = new Label("HP " + hp + " / " + maxHp);
-        hpLabel.setMinWidth(Region.USE_PREF_SIZE);
-        Label stateLabel = new Label(state);
-        stateLabel.setMinWidth(Region.USE_PREF_SIZE);
-
-        Region gap = new Region();
-        HBox.setHgrow(gap, Priority.ALWAYS);
-        VBox details = new VBox(4, who, bar, new HBox(12, hpLabel, stateLabel));
-        HBox.setHgrow(details, Priority.ALWAYS);
-        HBox row = new HBox(16, picture, details, gap);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.getStyleClass().add("player-row");
-        return row;
+    private static void addCells(GridPane table, int row, List<String> cells, boolean header) {
+        for (int column = 0; column < cells.size(); column++) {
+            Label cell = new Label(cells.get(column));
+            if (header) cell.setStyle("-fx-font-weight: bold;");
+            cell.setMinWidth(0); cell.setMaxWidth(Double.MAX_VALUE);
+            cell.setTooltip(new Tooltip(cells.get(column)));
+            table.add(cell, column, row);
+        }
     }
-
-    private static String stateText(String state) {
-        return switch (state) {
-            case "ALIVE" -> "생존";
-            case "DOWN" -> "쓰러짐";
-            case "LEFT" -> "연결 끊김";
-            default -> state;
-        };
+    private static Label line(String text) {
+        Label label = new Label(text); label.setMinWidth(0); label.setMaxWidth(Double.MAX_VALUE);
+        label.setTooltip(new Tooltip(text)); return label;
     }
 }

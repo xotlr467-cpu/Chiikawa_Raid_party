@@ -180,7 +180,7 @@ public final class GameLoop {
                     running -> message.field(Message.OPTION).map(option -> running.choose(nickname, option))
                             .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT)));
             case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
-                    RUN_MAP, RUN_STATE, CHOICES, RUN_LOG, REMATCH_STATE, CHAT_MESSAGE -> apply(connection, who, type,
+                    RUN_MAP, RUN_STATE, RUN_STATS, CHOICES, RUN_LOG, REMATCH_STATE, CHAT_MESSAGE -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
     }

@@ -19,6 +19,7 @@ import chiikawa.server.battle.BattleOutcome;
 import chiikawa.server.battle.BattleResult;
 import chiikawa.server.battle.Card;
 import chiikawa.server.battle.Seat;
+import chiikawa.server.battle.RunStatistics;
 import chiikawa.server.run.RunResult.Outgoing;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,6 +52,7 @@ public final class Run {
     private final RunMap map;
     private final List<RunPlayer> players;
     private final Random random;
+    private final RunStatistics statistics;
     private RunPhase phase = RunPhase.VOTE;
     private String node = Message.START;
     private final List<String> path = new ArrayList<>();
@@ -81,6 +83,7 @@ public final class Run {
             created.add(new RunPlayer(seat.nickname(), seat.character(), seat.deck()));
         }
         this.players = List.copyOf(created);
+        this.statistics = new RunStatistics(created.stream().map(RunPlayer::nickname).toList());
         this.nextCardId = 1 + created.stream().mapToInt(player -> player.deck().size()).sum();
     }
 
@@ -190,6 +193,7 @@ public final class Run {
             return RunResult.Accepted.unchanged();
         }
         leaving.get().disconnect();
+        statistics.leave(nickname);
         votes.remove(nickname);
         List<Outgoing> out = new ArrayList<>();
         if (phase == RunPhase.BATTLE) {
@@ -433,7 +437,7 @@ public final class Run {
             return;
         }
         seqBase = timerSeq() + 1;
-        battle = new Battle(seats, target.monster(), random);
+        battle = new Battle(seats, target.monster(), random, statistics);
         phase = RunPhase.BATTLE;
         BattleResult.Accepted start = (BattleResult.Accepted) battle.start();
         start.hands().forEach((nickname, message) -> out.add(to(nickname, message)));
@@ -477,6 +481,7 @@ public final class Run {
         votes.clear();
         offers.clear();
         picked.clear();
+        out.add(all(statistics.snapshot().toMessage()));
         out.add(all(state()));
     }
 

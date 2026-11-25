@@ -38,6 +38,7 @@ public final class Battle {
     private final List<BattlePlayer> players;
     private final Monster monster;
     private final Random random;
+    private final RunStatistics statistics;
     private int round;
     /** 지금 차례인 플레이어의 인덱스, 또는 MONSTER_TURN, NO_TURN. */
     private int turn = NO_TURN;
@@ -60,6 +61,10 @@ public final class Battle {
      * @param seats 들어온 순서, 1~3명. 싸울 수 있는 사람이 한 명 이상
      */
     public Battle(List<Seat> seats, MonsterKind monsterKind, Random random) {
+        this(seats, monsterKind, random, new RunStatistics(seats.stream().map(Seat::nickname).toList()));
+    }
+
+    public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics) {
         if (seats.isEmpty() || seats.size() > Protocol.MAX_PLAYERS) {
             throw new IllegalArgumentException("인원이 올바르지 않습니다: " + seats.size());
         }
@@ -67,6 +72,7 @@ public final class Battle {
             throw new IllegalArgumentException("싸울 수 있는 사람이 없습니다");
         }
         this.random = random;
+        this.statistics = statistics;
         this.seats = List.copyOf(seats);
         List<BattlePlayer> created = new ArrayList<>();
         for (Seat seat : seats) {
@@ -180,6 +186,7 @@ public final class Battle {
 
         user.setEnergy(user.energy() - kind.cost());
         List<BattleEntries.EffectEntry> effects = EffectResolver.resolve(kind, user, targets.get(), monster);
+        statistics.card(nickname, effects);
         user.pile().discard(card.get());
         List<Message> logs = new ArrayList<>();
         logs.add(Message.battleLog(user.nickname(), kind.key(), effects));
@@ -214,6 +221,7 @@ public final class Battle {
         }
         boolean wasTurn = currentTurn().filter(nickname::equals).isPresent();
         leaving.get().markLeft();
+        statistics.leave(nickname);
         List<Message> logs = new ArrayList<>();
         logs.add(Message.battleLog(nickname, LEFT_ACTION, List.of()));
         settle(logs);
@@ -298,6 +306,7 @@ public final class Battle {
             effects.add(new BattleEntries.EffectEntry(monster.logName(), "BUFF", action.buff()));
         }
         logs.add(Message.battleLog(monster.logName(), action.name(), effects));
+        statistics.blocked(effects);
         monster.advancePattern();
         settle(logs);
         if (result == BattleOutcome.ONGOING) {
@@ -320,6 +329,7 @@ public final class Battle {
         for (BattlePlayer player : players) {
             if (player.isAlive() && player.hp() == 0) {
                 player.markDown();
+                statistics.down(player.nickname());
                 logs.add(Message.battleLog(player.nickname(), DOWN_ACTION, List.of()));
             }
         }

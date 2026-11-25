@@ -435,11 +435,12 @@ class GameLoopBattleTest {
         endTurnUntilBattleEnds(a);
 
         int size = a.sent.size();
-        assertEquals(MessageType.BATTLE_STATE, a.sent.get(size - 3).type());
-        assertEquals("DEFEAT", field(a.sent.get(size - 2), Message.RESULT));
+        assertEquals(MessageType.BATTLE_STATE, a.sent.get(size - 4).type());
+        assertEquals("DEFEAT", field(a.sent.get(size - 3), Message.RESULT));
+        assertEquals(MessageType.RUN_STATS, a.sent.get(size - 2).type());
         assertEquals("DEFEAT", field(a.last(), Message.PHASE));
-        assertEquals("", field(a.sent.get(size - 3), Message.TURN));
-        assertEquals("0", field(a.sent.get(size - 3), Message.TIME_LEFT_MS));
+        assertEquals("", field(a.sent.get(size - 4), Message.TURN));
+        assertEquals("0", field(a.sent.get(size - 4), Message.TIME_LEFT_MS));
         assertEquals("0", field(a.last(), Message.TIME_LEFT_MS));
         assertNull(timer.scheduledTurnSeq());
     }

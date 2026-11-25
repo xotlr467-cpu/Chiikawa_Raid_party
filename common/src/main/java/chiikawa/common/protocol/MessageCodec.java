@@ -91,6 +91,8 @@ public final class MessageCodec {
                     Message.VOTES, Message.WAITING, Message.TIME_LEFT_MS, Message.TOTAL_ROUNDS);
             case CHOICES -> Set.of(Message.KIND, Message.OPTIONS);
             case RUN_LOG -> Set.of(Message.EVENT, Message.TARGET, Message.VALUE);
+            case RUN_STATS -> Set.of(Message.PLAYERS, ResultStats.DAMAGE_LEADER,
+                    ResultStats.SHIELD_LEADER, ResultStats.HEAL_LEADER);
         };
         fields.keySet().retainAll(knownKeys);
         return new Message(type, fields);
