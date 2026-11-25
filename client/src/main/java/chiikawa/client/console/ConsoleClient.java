@@ -53,6 +53,10 @@ public final class ConsoleClient {
     }
 
     public void run(String host, int port) throws InterruptedException {
+        output.println("다른 컴퓨터의 서버면 서버 창에 보이는 주소를 넣으세요.");
+        output.println("실행: run-client.bat <주소> <포트> (예: run-client.bat 192.168.0.10 5000)");
+        output.println("이 컴퓨터의 서버는 localhost입니다. 접속 시도: " + host + ":" + port);
+        output.flush();
         running = true;
         Thread keyboard = new Thread(this::readKeyboard, "console-keyboard");
         keyboard.setDaemon(true);

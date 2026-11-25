@@ -61,7 +61,13 @@ final class ConnectPane implements GameWindow.Screen {
         connect.getStyleClass().add("primary-button");
         connect.setOnAction(event -> session.connect(host.getText(), port.getText(), nickname.getText()));
 
-        VBox card = new VBox(18, title, subtitle, characters, form, connect);
+        Label addressHelp = new Label("다른 컴퓨터의 서버면 서버 창에 보이는 주소를 넣으세요.\n"
+                + "주소와 포트는 각각 입력하세요. 이 컴퓨터의 서버는 localhost입니다.");
+        addressHelp.setWrapText(true);
+        addressHelp.setMaxWidth(396);
+        addressHelp.getStyleClass().add("subtitle");
+
+        VBox card = new VBox(18, title, subtitle, characters, form, addressHelp, connect);
         card.setAlignment(Pos.CENTER);
         card.getStyleClass().add("panel");
         card.setMaxWidth(460);
