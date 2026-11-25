@@ -24,6 +24,12 @@ public final class Room {
         return phase;
     }
 
+    /** Completed-run reset; deliberately does not call changed(), which could auto-start. */
+    public void returnToLobby() {
+        phase = RoomPhase.WAITING;
+        players.forEach(player -> player.setReady(false));
+    }
+
     /** 들어온 순서대로의 플레이어 목록. */
     public List<PlayerEntry> players() {
         return players.stream().map(Player::toEntry).toList();

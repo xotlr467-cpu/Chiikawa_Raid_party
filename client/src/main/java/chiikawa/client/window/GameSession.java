@@ -10,6 +10,7 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
+import chiikawa.common.protocol.RunEntries;
 import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,9 @@ public final class GameSession {
     private List<StateChange> changes = List.of();
     private TargetSelection targetSelection;
     private boolean choicePending;
+    private List<String> rematchReady = List.of();
+    private List<String> rematchWaiting = List.of();
+    private boolean rematchPending;
     private Runnable listener = () -> {};
 
     public GameSession(Outbox outbox) {
@@ -58,6 +62,18 @@ public final class GameSession {
     public RunView run() { return run; }
     public Optional<Notice> notice() { return Optional.ofNullable(notice); }
     public boolean connecting() { return connecting; }
+
+    public List<String> rematchWaiting() { return rematchWaiting; }
+    public boolean rematchPending() { return rematchPending; }
+    public boolean canRematch() {
+        return screen == ScreenState.RESULT && run.isOver() && !rematchPending
+                && !rematchReady.contains(room.nickname());
+    }
+    public void rematch() {
+        if (!canRematch()) return;
+        rematchPending = true;
+        request(Message.rematch());
+    }
 
     public boolean canAct() {
         return screen == ScreenState.BATTLE && battle.isMyTurn()
@@ -239,6 +255,13 @@ public final class GameSession {
             room.accept(message);
             battle.accept(message);
             run.accept(message);
+            if (message.type() == MessageType.REMATCH_STATE && screen == ScreenState.RESULT) {
+                var ready = RunEntries.decodeIds(message.field(Message.READY).orElseThrow());
+                var waiting = RunEntries.decodeIds(message.field(Message.WAITING).orElseThrow());
+                rematchReady = ready;
+                rematchWaiting = waiting;
+                rematchPending = false;
+            }
         } catch (RuntimeException exception) {
             // 읽을 수 없는 서버 메시지. 일부만 적용된 화면을 믿을 수 없으므로 연결을 끊고 처음으로 돌아간다.
             outbox.close();
@@ -247,6 +270,21 @@ public final class GameSession {
             return;
         }
         switch (message.type()) {
+            case ROOM_STATE -> {
+                if (screen == ScreenState.RESULT && "WAITING".equals(room.phase())) {
+                    battle = new BattleView();
+                    if (room.nickname() != null) battle.accept(Message.welcome(room.nickname()));
+                    run = new RunView();
+                    changes = List.of();
+                    targetSelection = null;
+                    choicePending = false;
+                    rematchReady = List.of();
+                    rematchWaiting = List.of();
+                    rematchPending = false;
+                    notice = null;
+                    screen = ScreenState.LOBBY;
+                }
+            }
             case WELCOME -> {
                 connecting = false;
                 screen = ScreenState.LOBBY;
@@ -272,6 +310,7 @@ public final class GameSession {
                 }
             }
             case REJECT -> {
+                if (message.field(Message.REQUEST).orElse("").equals(MessageType.REMATCH.name())) rematchPending = false;
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.CHOOSE.name())) choicePending = false;
                 notice = new Notice(rejectText(message), Notice.Kind.REJECT);
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.HELLO.name())) {
@@ -337,6 +376,9 @@ public final class GameSession {
         changes = List.of();
         targetSelection = null;
         choicePending = false;
+        rematchReady = List.of();
+        rematchWaiting = List.of();
+        rematchPending = false;
         screen = ScreenState.CONNECT;
         notice = reason;
         connecting = false;

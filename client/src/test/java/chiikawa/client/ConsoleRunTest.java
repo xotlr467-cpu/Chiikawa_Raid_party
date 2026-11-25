@@ -16,7 +16,7 @@ class ConsoleRunTest {
     static final String VOTE = "RUN_STATE phase=VOTE|floor=0|node=START|path=|options=1-1,1-2|votes=|waiting="
             + "|timeLeftMs=20000|totalRounds=0";
 
-    private static void startRun(Console console) throws Exception {
+    static void startRun(Console console) throws Exception {
         console.sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY");
         console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
         console.sent.println(MAP);

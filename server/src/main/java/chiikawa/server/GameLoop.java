@@ -19,6 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -57,6 +59,8 @@ public final class GameLoop {
     private final Random random;
     // 게임이 시작되기 전과 모두 나간 뒤에는 null이다.
     private Run run;
+    private final Set<String> rematchReady = new HashSet<>();
+    private long timerToken;
     // 타이머를 맞춘 마감의 번호, 그 마감이 시작된 시각, 제한 시간.
     private long timedSeq;
     private long timedStartNanos;
@@ -149,6 +153,7 @@ public final class GameLoop {
                     room.select(nickname, message.field(Message.CHARACTER).orElse(null)));
             case READY -> apply(connection, who, type, room.ready(nickname));
             case UNREADY -> apply(connection, who, type, room.unready(nickname));
+            case REMATCH -> handleRematch(connection, nickname);
             case LEAVE -> {
                 removeAndLeave(connection);
                 connection.closeAfterFlush();
@@ -164,7 +169,7 @@ public final class GameLoop {
                     running -> message.field(Message.OPTION).map(option -> running.choose(nickname, option))
                             .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT)));
             case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
-                    RUN_MAP, RUN_STATE, CHOICES, RUN_LOG -> apply(connection, who, type,
+                    RUN_MAP, RUN_STATE, CHOICES, RUN_LOG, REMATCH_STATE -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
     }
@@ -175,9 +180,43 @@ public final class GameLoop {
 
     /** 마감 시간 초과. 판이 없거나 지난 마감의 것이면 아무 일도 하지 않는다. */
     void handleTimeout(long seq) {
-        if (run != null && run.timeout(seq) instanceof RunResult.Accepted accepted) {
+        if (run != null && timedLimitMs > 0 && seq == timerToken
+                && run.timeout(run.timerSeq()) instanceof RunResult.Accepted accepted) {
             sendRunResult(accepted);
         }
+    }
+
+    private void handleRematch(Connection connection, String nickname) {
+        if (nickname == null) {
+            reject(connection, connection.describe(), MessageType.REMATCH, RejectCode.NOT_JOINED);
+        } else if (run == null || !run.phase().isOver()) {
+            reject(connection, nickname, MessageType.REMATCH, RejectCode.NOT_FINISHED);
+        } else {
+            rematchReady.add(nickname);
+            publishRematch();
+        }
+    }
+
+    private void publishRematch() {
+        var names = room.players().stream().map(PlayerEntry::nickname).toList();
+        rematchReady.retainAll(names);
+        var waiting = names.stream().filter(name -> !rematchReady.contains(name)).toList();
+        if (!names.isEmpty() && waiting.isEmpty()) {
+            cancelRunTimer();
+            run = null;
+            rematchReady.clear();
+            room.returnToLobby();
+            broadcast(List.of(room.snapshot()));
+            log.accept("[다시 하기] 로비 복귀 " + names.size() + "명");
+        } else if (!names.isEmpty()) {
+            broadcast(List.of(Message.rematchState(names.stream().filter(rematchReady::contains).toList(), waiting)));
+        }
+    }
+
+    private void cancelRunTimer() {
+        timerToken++;
+        timedLimitMs = 0;
+        turnTimer.cancel();
     }
 
     private void handleRunRequest(Connection connection, String nickname, String who, MessageType request,
@@ -232,13 +271,17 @@ public final class GameLoop {
             return;
         }
         apply(connection, nickname, MessageType.LEAVE, room.leave(nickname));
+        rematchReady.remove(nickname);
         if (run == null) {
             return;
         }
         if (room.phase() == RoomPhase.WAITING) {
             // 지난 판의 시간 초과가 새로 들어온 사람에게 가지 않게 한다
             run = null;
-            turnTimer.cancel();
+            rematchReady.clear();
+            cancelRunTimer();
+        } else if (run.phase().isOver()) {
+            publishRematch();
         } else if (run.leave(nickname) instanceof RunResult.Accepted accepted) {
             sendRunResult(accepted);
         }
@@ -271,6 +314,7 @@ public final class GameLoop {
 
     /** GAME_START를 보낸 같은 작업 안에서 부르므로 그 사이에 다른 요청이 끼어들지 않는다. */
     private void startRun() {
+        rematchReady.clear();
         run = new Run(room.players(), random);
         timedSeq = run.timerSeq();
         RunResult.Accepted accepted = (RunResult.Accepted) run.start();
@@ -399,8 +443,9 @@ public final class GameLoop {
         timedSeq = run.timerSeq();
         timedStartNanos = now;
         timedLimitMs = run.timerLimitMs();
+        timerToken++;
         if (timedLimitMs > 0) {
-            turnTimer.schedule(timedSeq, timedLimitMs);
+            turnTimer.schedule(timerToken, timedLimitMs);
         } else {
             turnTimer.cancel();
         }

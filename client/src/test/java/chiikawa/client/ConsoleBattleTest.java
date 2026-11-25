@@ -49,7 +49,7 @@ class ConsoleBattleTest {
             received = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             sent = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
             await("닉네임을 입력");
-            type("jy"); assertEquals("HELLO version=2|nickname=jy", received.readLine());
+            type("jy"); assertEquals("HELLO version=3|nickname=jy", received.readLine());
             sent.println("WELCOME nickname=jy");
             sent.println("ROOM_STATE phase=WAITING|players=ts:USAGI:WAIT,jy:CHIIKAWA:WAIT");
             await("명령 안내:");
