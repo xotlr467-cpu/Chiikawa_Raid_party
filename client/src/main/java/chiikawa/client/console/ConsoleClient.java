@@ -446,7 +446,9 @@ public final class ConsoleClient {
         if (choice.equalsIgnoreCase("skip")) {
             option = Message.SKIP;
         } else if (choice.matches("[0-9]+")) {
-            int index = Integer.parseInt(choice);
+            int index;
+            try { index = Integer.parseInt(choice); }
+            catch (NumberFormatException exception) { index = -1; }
             if (index < 1 || index > run.choices().size()) {
                 output.println(run.choices().isEmpty() ? "지금은 고를 것이 없습니다"
                         : "1~" + run.choices().size() + " 중에서 고르거나 skip을 입력하세요");

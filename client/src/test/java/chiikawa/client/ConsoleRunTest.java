@@ -26,6 +26,16 @@ class ConsoleRunTest {
     }
 
     @Test
+    void oversizedPickKeepsConsoleAlive() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.type("pick 2147483648");
+            console.type("leave");
+            assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
     void 지도를_위층부터_글자로_보인다() throws Exception {
         try (Console console = new Console()) {
             startRun(console);
