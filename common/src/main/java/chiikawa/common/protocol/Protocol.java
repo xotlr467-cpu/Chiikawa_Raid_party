@@ -11,7 +11,7 @@ public final class Protocol {
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;
     public static final int MAX_NICKNAME_LENGTH = 12;
-    // 005-ts-chat: 종류만 더하므로 다시 하기 기능의 VERSION=3을 유지한다.
+    // 006-ts-chat: 종류만 더하므로 다시 하기 기능의 VERSION=3을 유지한다.
     public static final int MAX_CHAT_LENGTH = 200;
     public static final long CHAT_INTERVAL_MS = 1000;
     public static final int CHAT_HISTORY_LIMIT = 100;

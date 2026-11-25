@@ -8,7 +8,7 @@
 | ID | 종류 | 심각도 | 위치 | 내용 | 처리 |
 |---|---|---|---|---|---|
 | I1 | 통합 | 해결됨 | spec.md 가정, research.md 1번, chat-protocol.md 버전 | 최신 main의 다시 하기가 VERSION=3을 사용한다 | v3 유지로 문서·주석·콘솔 시험 갱신, 두 기능 통합 시험 추가 |
-| I2 | 번호 | 참고 | specs/005-ts-chat, specs/005-jy-rematch | 작업 중 합쳐진 별도 기능과 005 번호가 겹친다 | 요청된 경로를 유지하고 spec.md에 이유 기록. 디렉터리 전체 이름은 고유함 |
+| I2 | 번호 | 참고 | specs/006-ts-chat, specs/005-jy-rematch | 작업 중 합쳐진 005-jy-rematch와 번호가 겹쳤다 | 공동 번호 규칙(헌법 협업 규칙)에 따라 006-ts-chat으로 바꿨다 |
 
 구현 후 재점검에서 미해결 CRITICAL/HIGH/MEDIUM 불일치 없음. 게임 영역과 채팅 영역을 나누는 스크롤 배치는 계약에 명시했다.
 

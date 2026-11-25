@@ -11,7 +11,7 @@
 - 최신 main `b3f0b3a`(다시 하기 PR 포함)를 `git pull origin main`으로 합치고 충돌 해결 후 다시 실행했다.
 - **BUILD SUCCESSFUL**, 총 **658개 통과**, 실패 **0**, 오류 **0**, 건너뜀 **0**.
 - 모듈별: common 118개, client 155개, server 385개. Gradle JUnit XML의 UTF-8 결과를 합산했다.
-- `git diff --check` 통과. Spec Kit의 check-prerequisites가 005-ts-chat 문서 경로를 확인했다.
+- `git diff --check` 통과. Spec Kit의 check-prerequisites가 006-ts-chat 문서 경로를 확인했다.
 
 ## 이번 기능에서 확인한 것
 

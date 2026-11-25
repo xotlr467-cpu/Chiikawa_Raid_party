@@ -148,8 +148,8 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 [다시 하기 규약](specs/005-jy-rematch/contracts/rematch-protocol.md)과
 [확인 방법](specs/005-jy-rematch/quickstart.md)을 참고하세요.
 지도 진행 확인 절차는 [지도 진행 quickstart](specs/004-ts-map-run/quickstart.md)에 있습니다.
-채팅은 `[닉네임] 내용`으로 보입니다. [채팅 규약](specs/005-ts-chat/contracts/chat-protocol.md)과
-[채팅 확인 절차](specs/005-ts-chat/quickstart.md)를 참고하세요.
+채팅은 `[닉네임] 내용`으로 보입니다. [채팅 규약](specs/006-ts-chat/contracts/chat-protocol.md)과
+[채팅 확인 절차](specs/006-ts-chat/quickstart.md)를 참고하세요.
 턴 진행 확인은 [전투 quickstart](specs/002-ts-turn-battle/quickstart.md)의 시나리오 B·D와
 [턴 화면 검증 기록](specs/002-ts-turn-battle/turn-verification.md)을 참고하세요.
 카드 사용 확인 결과는 [카드 검증 기록](specs/002-ts-turn-battle/card-verification.md)에 있습니다.

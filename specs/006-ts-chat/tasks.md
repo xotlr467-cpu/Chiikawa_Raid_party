@@ -1,12 +1,12 @@
 # Tasks: 채팅과 빠른 신호
 
-**Input**: specs/005-ts-chat의 spec.md, plan.md, research.md, data-model.md, contracts/.
+**Input**: specs/006-ts-chat의 spec.md, plan.md, research.md, data-model.md, contracts/.
 **Tests**: 요청된 JUnit·TCP 시험 포함. 직접 창 확인과 두 사람 계약 확인은 미완료로 둔다.
 
 ## Phase 1: 준비
 
-- [x] T001 [@ts] specs/005-ts-chat/spec.md와 설계 문서·.specify/feature.json 경로 확인
-- [ ] T002 [@ts @jy] specs/005-ts-chat/contracts/chat-protocol.md 메시지 형식 둘 다 확인
+- [x] T001 [@ts] specs/006-ts-chat/spec.md와 설계 문서·.specify/feature.json 경로 확인
+- [ ] T002 [@ts @jy] specs/006-ts-chat/contracts/chat-protocol.md 메시지 형식 둘 다 확인
 
 ## Phase 2: 공통 기반
 
@@ -36,13 +36,13 @@
 - [x] T011 [US3] [@ts] client/src/test/java/chiikawa/client/window/GameSessionChatTest.java에 100개 보관·화면 유지·거절·퇴장·빠른 신호 시험 추가
 - [x] T012 [US3] [@ts] client/src/main/java/chiikawa/client/window/GameSession.java에 불변 채팅 상태·보내기·정리 추가
 - [x] T013 [US3] [@ts] client/src/main/java/chiikawa/client/window/ChatPane.java와 GameWindow.java에 160px 공통 채팅·줄바꿈·입력·Enter·빠른 신호·게임 영역 스크롤 배치
-- [ ] T014 [US3] [@ts] specs/005-ts-chat/quickstart.md 순서대로 1280×720 1·2·3인, 전투 기록 동시 열기, 혼합 방 모든 화면과 기존 게임 조작 직접 확인
+- [ ] T014 [US3] [@ts] specs/006-ts-chat/quickstart.md 순서대로 1280×720 1·2·3인, 전투 기록 동시 열기, 혼합 방 모든 화면과 기존 게임 조작 직접 확인
 
 ## Phase 6: 마무리
 
 - [x] T015 [@ts] README.md 창·콘솔 사용법에 채팅 추가
-- [x] T016 [@ts] specs/005-ts-chat/analysis.md에 speckit-analyze 결과 기록·불일치 수정
-- [x] T017 [@ts] 루트 ./gradlew.bat test 전체 통과 결과를 specs/005-ts-chat/verification.md에 기록
+- [x] T016 [@ts] specs/006-ts-chat/analysis.md에 speckit-analyze 결과 기록·불일치 수정
+- [x] T017 [@ts] 루트 ./gradlew.bat test 전체 통과 결과를 specs/006-ts-chat/verification.md에 기록
 - [x] T018 [@ts] git pull origin main 후 전체 재시험, feature/ts-chat 올리기, .github/pull_request_template.md의 모든 칸을 채운 PR 생성
 
 ## 의존성과 실행 전략

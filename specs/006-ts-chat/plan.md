@@ -25,7 +25,7 @@ VI: 기존 방·전투·지도 위에 채팅만 추가. 추가 제약 조건의 
 협업 규칙에 따라 feature/ts-chat, 한국어 커밋, 담당자 표시. ts·jy 계약 확인은 검토 대기.
 
 ## Project Structure
-문서: specs/005-ts-chat의 spec, plan, research, data-model, quickstart, tasks 및 contracts/chat-protocol.md.
+문서: specs/006-ts-chat의 spec, plan, research, data-model, quickstart, tasks 및 contracts/chat-protocol.md.
 - common/src/main/java/chiikawa/common/protocol/: MessageType, Message, MessageCodec, Protocol, RejectCode, ChatRules.
 - server/src/main/java/chiikawa/server/GameLoop.java: 연결별 마지막 성공 시각과 채팅 검증/전송.
 - client/src/main/java/chiikawa/client/window/: GameSession, ChatPane, GameWindow.
