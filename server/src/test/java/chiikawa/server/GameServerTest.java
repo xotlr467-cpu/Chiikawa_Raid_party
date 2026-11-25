@@ -76,6 +76,15 @@ class GameServerTest {
         return client;
     }
 
+    @Test
+    void longUnknownCommandKeepsConnection() throws Exception {
+        RawClient client = connect();
+        client.send("A".repeat(1000));
+        assertTrue(client.read().startsWith("REJECT "));
+        client.send("HELLO version=3|nickname=ts");
+        assertEquals("WELCOME nickname=ts", client.read());
+    }
+
     private RawClient joined(String nickname) throws IOException {
         RawClient client = connect();
         client.send("HELLO version=3|nickname=" + nickname);

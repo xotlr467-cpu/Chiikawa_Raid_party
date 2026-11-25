@@ -26,6 +26,30 @@ class ConsoleRunTest {
     }
 
     @Test
+    void movingToBattleClearsOldHand() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println("HAND cards=c7:COMBO");
+            console.sent.println("RUN_LOG event=MOVE|target=1-2|value=BATTLE");
+            console.await("칸으로 갑니다");
+            console.type("hand");
+            console.await("손패가 비어 있습니다");
+            console.type("leave");
+            assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void oversizedPickKeepsConsoleAlive() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.type("pick 2147483648");
+            console.type("leave");
+            assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
     void 지도를_위층부터_글자로_보인다() throws Exception {
         try (Console console = new Console()) {
             startRun(console);

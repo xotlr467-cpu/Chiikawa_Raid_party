@@ -133,7 +133,17 @@ public final class ClientSession implements Connection {
 
     private void reject(String request, RejectCode code) {
         log.accept("[거절] " + name + " " + request + " " + code);
-        send(Message.reject(request, code));
+        Message response = Message.reject(request, code);
+        while (true) {
+            try {
+                codec.encode(response);
+                break;
+            } catch (MessageFormatException exception) {
+                request = request.substring(0, request.length() - 1);
+                response = Message.reject(request, code);
+            }
+        }
+        send(response);
     }
 
     private void writeLoop(BufferedWriter writer) {
@@ -142,7 +152,13 @@ public final class ClientSession implements Connection {
                 Outgoing next = outbox.take();
                 switch (next) {
                     case Outgoing.Send send -> {
-                        writer.write(codec.encode(send.message()));
+                        String encoded;
+                        try {
+                            encoded = codec.encode(send.message());
+                        } catch (MessageFormatException exception) {
+                            continue;
+                        }
+                        writer.write(encoded);
                         writer.write('\n');
                         // 큐에 더 있으면 모아서 한 번에 보낸다
                         if (outbox.isEmpty()) {
