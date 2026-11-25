@@ -37,6 +37,8 @@ public final class GameSession {
     private Notice notice;
     /** 연결을 열었거나 여는 중이다. 닉네임 거절 뒤에는 이 연결로 HELLO만 다시 보낸다. */
     private boolean connectionOpen;
+    private String connectedHost;
+    private int connectedPort;
     /** HELLO를 보내고 답을 기다린다. 그동안 접속 버튼을 다시 누를 수 없다. */
     private boolean connecting;
     private List<StateChange> changes = List.of();
@@ -189,9 +191,12 @@ public final class GameSession {
             return;
         }
         connecting = true;
-        if (connectionOpen) {
+        if (connectionOpen && host.trim().equals(connectedHost) && port == connectedPort) {
             outbox.send(hello);
         } else {
+            if (connectionOpen) outbox.close();
+            connectedHost = host.trim();
+            connectedPort = port;
             connectionOpen = true;
             outbox.connect(host.trim(), port, hello);
         }
