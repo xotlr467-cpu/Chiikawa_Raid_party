@@ -246,6 +246,19 @@ class GameLoopBattleTest {
     }
 
     @Test
+    void previousRunTimeoutIsIgnoredDuringNewVote() {
+        FakeConnection first = selected("first", Character.USAGI);
+        loop.handleMessage(first, Message.ready());
+        long oldSeq = timer.scheduledTurnSeq();
+        loop.handleDisconnect(first);
+        FakeConnection next = selected("next", Character.CHIIKAWA);
+        loop.handleMessage(next, Message.ready());
+        next.clear();
+        loop.handleTimeout(oldSeq);
+        assertTrue(next.sent.isEmpty());
+    }
+
+    @Test
     void oldTurnTimeoutIsIgnored() throws InterruptedException {
         FakeConnection a = ready("태식", Character.USAGI);
         long oldSeq = timer.scheduledTurnSeq();
