@@ -43,7 +43,7 @@
 - [x] T015 [@ts] README.md 창·콘솔 사용법에 채팅 추가
 - [x] T016 [@ts] specs/005-ts-chat/analysis.md에 speckit-analyze 결과 기록·불일치 수정
 - [x] T017 [@ts] 루트 ./gradlew.bat test 전체 통과 결과를 specs/005-ts-chat/verification.md에 기록
-- [ ] T018 [@ts] git pull origin main 후 전체 재시험, feature/ts-chat 올리기, .github/pull_request_template.md의 모든 칸을 채운 PR 생성
+- [x] T018 [@ts] git pull origin main 후 전체 재시험, feature/ts-chat 올리기, .github/pull_request_template.md의 모든 칸을 채운 PR 생성
 
 ## 의존성과 실행 전략
 

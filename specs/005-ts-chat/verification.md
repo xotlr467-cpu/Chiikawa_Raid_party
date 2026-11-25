@@ -2,6 +2,9 @@
 
 **날짜**: 2026-11-25
 
+**PR**: [feat: 채팅과 빠른 신호 추가 (#61)](https://github.com/xotlr467-cpu/Chiikawa_Raid_party/pull/61)
+**가지**: feature/ts-chat → main. 합치지 않고 jy 검토 대기로 둔다.
+
 ## 자동 확인
 
 - 저장소 루트 명령: `./gradlew.bat test`
