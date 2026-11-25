@@ -17,6 +17,7 @@ import chiikawa.common.protocol.RunEntries;
 import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 
 /**
@@ -58,6 +59,18 @@ public final class GameSession {
     private final List<ChatEntry> chatEntries = new ArrayList<>();
     /** 이 방에서 받은 채팅 수. 100개 상한과 관계없이 늘고, 접속 화면으로 돌아가면 0이다 (007). */
     private int chatReceived;
+    private long lastRttMs = -1;
+
+    public OptionalLong lastRttMs() {
+        return lastRttMs < 0 ? OptionalLong.empty() : OptionalLong.of(lastRttMs);
+    }
+
+    /** ConnectionOutbox가 화면 스레드에서만 부른다. Notice·게임 상태를 바꾸지 않는다. */
+    public void latencyMeasured(long value) {
+        if (screen == ScreenState.CONNECT || value < 0) return;
+        lastRttMs = value;
+        changed();
+    }
 
     public List<ChatEntry> chatEntries() { return List.copyOf(chatEntries); }
     public int chatReceived() { return chatReceived; }
@@ -421,6 +434,7 @@ public final class GameSession {
     }
 
     private void returnToConnect(Notice reason) {
+        lastRttMs = -1;
         chatEntries.clear();
         chatReceived = 0;
         // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).

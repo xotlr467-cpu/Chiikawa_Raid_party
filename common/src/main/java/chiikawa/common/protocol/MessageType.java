@@ -4,6 +4,7 @@ package chiikawa.common.protocol;
 public enum MessageType {
     // 클라이언트 → 서버
     HELLO(true),
+    PING(true),
     SELECT(true),
     READY(true),
     UNREADY(true),
@@ -17,6 +18,7 @@ public enum MessageType {
 
     // 서버 → 클라이언트
     WELCOME(false),
+    PONG(false),
     ROOM_STATE(false),
     GAME_START(false),
     REJECT(false),

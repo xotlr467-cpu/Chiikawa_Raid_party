@@ -13,6 +13,7 @@ import chiikawa.common.protocol.ChatRules;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
+import chiikawa.common.protocol.HeartbeatSettings;
 import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import chiikawa.common.protocol.RunEntries.ChoiceOption;
 import chiikawa.common.protocol.RunEntries.MapNode;
@@ -46,10 +47,16 @@ public final class ConsoleClient {
     /** 첫 투표 때 한 번만 지도를 저절로 보인다. 그 뒤로는 map 명령으로 본다. */
     private boolean mapShown;
     private volatile boolean running;
+    private final HeartbeatSettings heartbeat;
 
     public ConsoleClient(Reader input, PrintWriter output) {
+        this(input, output, HeartbeatSettings.DEFAULT);
+    }
+
+    public ConsoleClient(Reader input, PrintWriter output, HeartbeatSettings heartbeat) {
         this.input = input instanceof BufferedReader buffered ? buffered : new BufferedReader(input);
         this.output = output;
+        this.heartbeat = heartbeat;
     }
 
     public void run(String host, int port) throws InterruptedException {
@@ -96,7 +103,7 @@ public final class ConsoleClient {
     }
 
     private void connect(String host, int port) {
-        connection = new ServerConnection();
+        connection = new ServerConnection(heartbeat);
         connection.setMessageListener(message -> events.add(new Received(message)));
         connection.setDisconnectListener(() -> events.add(new Disconnected()));
         try {
@@ -157,6 +164,12 @@ public final class ConsoleClient {
                 return;
             }
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
+            if (normalized.equals("ping")) {
+                var rtt = connection.lastRttMs();
+                output.println(rtt.isPresent() ? "응답 " + rtt.getAsLong() + "ms" : "응답 측정 중");
+                output.flush();
+                return;
+            }
             if (normalized.equals("stats")) {
                 if (run.isOver()) printStats();
                 else output.println("판이 끝난 뒤 통계를 볼 수 있습니다");
@@ -173,7 +186,7 @@ public final class ConsoleClient {
                     && !normalized.equals("leave")) {
                 if (run.isOver()) {
                     if (normalized.equals("help")) {
-                        output.println("결과 명령: stats (통계 다시 보기) / again (다시 하기) / say <내용> / leave");
+                        output.println("결과 명령: ping (응답 속도) / stats (통계 다시 보기) / again (다시 하기) / say <내용> / leave");
                         output.flush();
                         return;
                     }
@@ -253,7 +266,7 @@ public final class ConsoleClient {
                     output.println("방에서 나갔습니다");
                 }
                 case "help" -> output.println("명령: select <chiikawa|hachiware|usagi> (캐릭터 선택), "
-                        + "ready (준비 완료), unready (준비 취소), say <내용> (채팅), help (도움말), leave (나가기)");
+                        + "ready (준비 완료), unready (준비 취소), ping (응답 속도), say <내용> (채팅), help (도움말), leave (나가기)");
                 default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
             }
         }
@@ -447,13 +460,13 @@ public final class ConsoleClient {
                     + " 기력 " + player.energy() + " 손패 " + player.handSize() + state);
         }
         output.println(ongoing ? "명령 안내: hand / play <번호> [닉네임] / end / status / map / help / leave"
-                : "명령 안내: say <내용> (채팅) / leave (나가기)");
+                : "명령 안내: ping (응답 속도), say <내용> (채팅) / leave (나가기)");
     }
 
     private void printBattleHelp() {
         output.println("명령: map (지도), vote <칸> (갈 칸 투표), pick <번호|skip> (보상·강화 고르기), "
                 + "hand (손패), play <번호> [닉네임] (카드 사용), "
-                + "end (턴 종료), status (지금 상태), say <내용> (채팅), help (도움말), leave (나가기)");
+                + "end (턴 종료), status (지금 상태), ping (응답 속도), say <내용> (채팅), help (도움말), leave (나가기)");
     }
 
     /** 지도를 위층부터 글자로 보인다. 표시는 서버가 보낸 위치·지나온 칸·고를 칸 그대로이다. */
@@ -559,7 +572,7 @@ public final class ConsoleClient {
     private void printRunSummary() {
         output.println("지나온 길: " + (run.path().isEmpty() ? "없음" : String.join(" → ", run.path())));
         output.println("총 라운드: " + run.totalRounds());
-        output.println("명령 안내: say <내용> (채팅) / leave (나가기)");
+        output.println("명령 안내: ping (응답 속도), say <내용> (채팅) / leave (나가기)");
     }
 
     private void printHand() {

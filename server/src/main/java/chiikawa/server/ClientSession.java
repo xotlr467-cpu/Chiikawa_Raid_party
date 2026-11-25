@@ -1,6 +1,9 @@
 package chiikawa.server;
 
 import chiikawa.common.protocol.Message;
+import chiikawa.common.net.ReceiveDeadline;
+import chiikawa.common.protocol.HeartbeatSettings;
+import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.MessageCodec;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.Protocol;
@@ -45,6 +48,8 @@ public final class ClientSession implements Connection {
     private final MessageCodec codec = new MessageCodec();
     private final BlockingQueue<Outgoing> outbox = new LinkedBlockingQueue<>();
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final HeartbeatSettings heartbeat;
+    private ReceiveDeadline deadline;
 
     /**
      * @param onClosed 연결이 닫힐 때 한 번 불린다 (서버의 세션 목록에서 빼기)
@@ -52,11 +57,17 @@ public final class ClientSession implements Connection {
      */
     public ClientSession(Socket socket, GameLoop gameLoop, Consumer<ClientSession> onClosed,
                          Consumer<String> log) {
+        this(socket, gameLoop, onClosed, log, HeartbeatSettings.DEFAULT);
+    }
+
+    public ClientSession(Socket socket, GameLoop gameLoop, Consumer<ClientSession> onClosed,
+                         Consumer<String> log, HeartbeatSettings heartbeat) {
         this.socket = socket;
         this.gameLoop = gameLoop;
         this.onClosed = onClosed;
         this.log = log;
         this.name = String.valueOf(socket.getRemoteSocketAddress());
+        this.heartbeat = heartbeat;
     }
 
     @Override
@@ -71,6 +82,8 @@ public final class ClientSession implements Connection {
         BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
         log.accept("[접속] " + name);
+        deadline = new ReceiveDeadline(heartbeat.timeoutMs(), this::close);
+        deadline.start();
         startDaemon(() -> readLoop(reader), "session-reader " + name);
         startDaemon(() -> writeLoop(writer), "session-writer " + name);
     }
@@ -92,6 +105,7 @@ public final class ClientSession implements Connection {
         if (!closed.compareAndSet(false, true)) {
             return;
         }
+        if (deadline != null) deadline.close();
         try {
             socket.close();
         } catch (IOException ignored) {
@@ -108,7 +122,10 @@ public final class ClientSession implements Connection {
         try {
             String line;
             while ((line = readBoundedLine(reader)) != null) {
-                handleLine(line);
+                String received = line;
+                deadline.received(() -> {
+                    if (!closed.get()) handleLine(received);
+                });
             }
         } catch (IOException e) {
             // 연결이 끊겼다. 아래에서 정리한다
@@ -123,7 +140,12 @@ public final class ClientSession implements Connection {
             return;
         }
         try {
-            gameLoop.submitMessage(this, codec.decode(line));
+            Message message = codec.decode(line);
+            if (message.type() == MessageType.PING) {
+                send(Message.pong(message.fields().get(Message.TOKEN)));
+            } else {
+                gameLoop.submitMessage(this, message);
+            }
         } catch (UnknownCommandException e) {
             reject(commandWord(line), RejectCode.UNKNOWN_COMMAND);
         } catch (MessageFormatException e) {

@@ -33,7 +33,7 @@ final class ChatPane {
     static final double PANEL_HEIGHT = 260;
     /** 펼친 목록의 아래 끝과 판 아래 끝 사이. 로비·보상·결과 화면 아래 버튼 줄(나가기·건너뛰기)을 덮지 않는다. */
     static final double PANEL_BOTTOM = BAR_HEIGHT + 76;
-    static final double PREVIEW_WIDTH = 330;
+    static final double PREVIEW_WIDTH = 210;
     static final Duration FRESH_TIME = Duration.seconds(4);
 
     private final GameSession session;
@@ -41,6 +41,7 @@ final class ChatPane {
     private final HBox bar;
     private final VBox panel;
     private final Label preview = new Label();
+    private final Label latency = new Label("응답 측정 중");
     private final ListView<ChatEntry> entries = new ListView<>();
     private final TextField input = new TextField();
     private final ToggleButton history = new ToggleButton();
@@ -79,6 +80,11 @@ final class ChatPane {
             button.setOnAction(event -> session.sendChat(text));
             bar.getChildren().add(button);
         }
+        latency.setMinWidth(110);
+        latency.setPrefWidth(110);
+        latency.setMaxWidth(110);
+        latency.setAccessibleText("내 응답 속도");
+        bar.getChildren().add(latency);
         HBox.setHgrow(input, Priority.ALWAYS);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(4, 12, 4, 12));
@@ -146,6 +152,10 @@ final class ChatPane {
     }
 
     void refresh() {
+        var rtt = session.lastRttMs();
+        latency.setText(rtt.isPresent() ? "응답 " + rtt.getAsLong() + "ms" : "응답 측정 중");
+        latency.setStyle("-fx-font-size: 12px; -fx-text-fill: "
+                + (rtt.orElse(0) >= 500 ? "#ed9b40" : "#9ba6b4") + ";");
         boolean joined = session.canChat();
         boolean arrived = fold.sync(joined, session.chatReceived(), session.chatEntries(), session.room().nickname());
         if (!joined) {

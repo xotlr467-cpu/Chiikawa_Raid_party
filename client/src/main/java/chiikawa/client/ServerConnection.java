@@ -1,6 +1,9 @@
 package chiikawa.client;
 
 import chiikawa.common.protocol.Message;
+import chiikawa.common.net.ReceiveDeadline;
+import chiikawa.common.protocol.HeartbeatSettings;
+import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.MessageCodec;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.Protocol;
@@ -14,6 +17,12 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.LinkedHashMap;
+import java.util.OptionalLong;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongConsumer;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -28,6 +37,26 @@ public final class ServerConnection implements AutoCloseable {
     private BufferedWriter writer;
     private Thread readerThread;
     private boolean closed;
+    private final HeartbeatSettings heartbeat;
+    private final Object latencyLock = new Object();
+    private final LinkedHashMap<String, Long> pendingPings = new LinkedHashMap<>();
+    private long nextToken;
+    private long lastMeasuredToken = -1;
+    private volatile long lastRttMs = -1;
+    private volatile LongConsumer latencyListener = value -> {};
+    private ReceiveDeadline deadline;
+    private ScheduledExecutorService pingTimer;
+
+    public ServerConnection() { this(HeartbeatSettings.DEFAULT); }
+
+    public ServerConnection(HeartbeatSettings heartbeat) { this.heartbeat = Objects.requireNonNull(heartbeat); }
+
+    public void setLatencyListener(LongConsumer listener) { latencyListener = Objects.requireNonNull(listener); }
+
+    public OptionalLong lastRttMs() {
+        long value = lastRttMs;
+        return value < 0 ? OptionalLong.empty() : OptionalLong.of(value);
+    }
 
     public void setMessageListener(Consumer<Message> listener) {
         messageListener = Objects.requireNonNull(listener);
@@ -49,6 +78,14 @@ public final class ServerConnection implements AutoCloseable {
                     connected.getInputStream(), StandardCharsets.UTF_8));
             writer = new BufferedWriter(new OutputStreamWriter(connected.getOutputStream(), StandardCharsets.UTF_8));
             socket = connected;
+            deadline = new ReceiveDeadline(heartbeat.timeoutMs(), this::disconnect);
+            pingTimer = Executors.newSingleThreadScheduledExecutor(task -> {
+                var thread = new Thread(task, "client-ping");
+                thread.setDaemon(true);
+                return thread;
+            });
+            deadline.start();
+            pingTimer.scheduleWithFixedDelay(this::ping, heartbeat.intervalMs(), heartbeat.intervalMs(), TimeUnit.MILLISECONDS);
             readerThread = new Thread(() -> receive(reader), "client-server-reader");
             readerThread.setDaemon(true);
             readerThread.start();
@@ -80,6 +117,8 @@ public final class ServerConnection implements AutoCloseable {
         try {
             String line;
             while ((line = readBoundedLine(reader)) != null) {
+                deadline.received();
+                if (disconnectNotified.get()) break;
                 Message message;
                 try {
                     message = codec.decode(line);
@@ -87,7 +126,8 @@ public final class ServerConnection implements AutoCloseable {
                     // 서버가 나중에 추가한 종류는 건너뛴다. 클라이언트를 먼저 업데이트하지 않아도 끊기지 않는다.
                     continue;
                 }
-                messageListener.accept(message);
+                if (message.type() == MessageType.PONG) pong(message);
+                else messageListener.accept(message);
             }
         } catch (IOException exception) {
             // EOF나 통신 실패는 연결 종료로 화면에 알린다. 직접 닫은 경우에는 알리지 않는다.
@@ -97,6 +137,32 @@ public final class ServerConnection implements AutoCloseable {
         } finally {
             disconnect();
         }
+    }
+
+    private void ping() {
+        String token;
+        synchronized (latencyLock) {
+            if (disconnectNotified.get()) return;
+            token = Long.toString(nextToken++);
+            pendingPings.put(token, System.nanoTime());
+            if (pendingPings.size() > 16) pendingPings.remove(pendingPings.keySet().iterator().next());
+        }
+        try { send(Message.ping(token)); }
+        catch (IOException exception) { /* send가 기존 끊김 경로를 호출한다. */ }
+    }
+
+    private void pong(Message message) {
+        long measured;
+        synchronized (latencyLock) {
+            String token = message.fields().get(Message.TOKEN);
+            Long sent = pendingPings.remove(token);
+            long number = Long.parseLong(token);
+            if (sent == null || number <= lastMeasuredToken || disconnectNotified.get()) return;
+            lastMeasuredToken = number;
+            lastRttMs = Math.max(0, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - sent));
+            measured = lastRttMs;
+        }
+        latencyListener.accept(measured);
     }
 
     /** 줄 끝이 오지 않는 잘못된 입력도 무제한으로 메모리에 쌓지 않는다. */
@@ -137,6 +203,8 @@ public final class ServerConnection implements AutoCloseable {
             closed = true;
             current = socket;
         }
+        if (deadline != null) deadline.close();
+        if (pingTimer != null) pingTimer.shutdownNow();
         if (current == null) {
             return false;
         }
@@ -144,6 +212,10 @@ public final class ServerConnection implements AutoCloseable {
             current.close();
         } catch (IOException ignored) {
             // 이미 닫힌 소켓이어도 종료 처리는 계속한다.
+        }
+        synchronized (latencyLock) {
+            pendingPings.clear();
+            lastRttMs = -1;
         }
         return true;
     }

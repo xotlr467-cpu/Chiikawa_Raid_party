@@ -46,7 +46,7 @@ public final class GameWindow extends Application {
     @Override
     public void start(Stage stage) {
         outbox = new ConnectionOutbox(message -> session.accept(message), () -> session.disconnected(),
-                (host, port) -> session.connectFailed(host, port));
+                (host, port) -> session.connectFailed(host, port), value -> session.latencyMeasured(value));
         session = new GameSession(outbox);
         View view = new View(session, new ImageCatalog());
 

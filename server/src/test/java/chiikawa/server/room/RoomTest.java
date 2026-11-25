@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class RoomTest {
 
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
 
     private Room room;
 

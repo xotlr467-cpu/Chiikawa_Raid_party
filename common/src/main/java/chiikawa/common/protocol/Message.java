@@ -52,6 +52,10 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String EVENT = "event";
     public static final String VALUE = "value";
     public static final String TEXT = "text";
+    public static final String TOKEN = "token";
+
+    public static Message ping(String token) { return of(MessageType.PING, TOKEN, token); }
+    public static Message pong(String token) { return of(MessageType.PONG, TOKEN, token); }
 
     /** 판을 시작하기 전의 위치. */
     public static final String START = "START";

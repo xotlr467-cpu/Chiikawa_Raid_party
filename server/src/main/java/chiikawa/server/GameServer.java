@@ -1,5 +1,7 @@
 package chiikawa.server;
 
+import chiikawa.common.protocol.HeartbeatSettings;
+
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -14,6 +16,7 @@ public final class GameServer {
     private final int requestedPort;
     private final Consumer<String> log;
     private final GameLoop gameLoop;
+    private final HeartbeatSettings heartbeat;
     private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
     private ServerSocket serverSocket;
     private Thread acceptThread;
@@ -25,9 +28,14 @@ public final class GameServer {
 
     /** @param log 한 줄씩 받을 로그 출력처 (시험에서는 버리거나 모은다) */
     public GameServer(int port, Consumer<String> log) {
+        this(port, log, HeartbeatSettings.DEFAULT);
+    }
+
+    public GameServer(int port, Consumer<String> log, HeartbeatSettings heartbeat) {
         this.requestedPort = port;
         this.log = log;
         this.gameLoop = new GameLoop(log);
+        this.heartbeat = heartbeat;
     }
 
     public synchronized void start() throws IOException {
@@ -70,7 +78,7 @@ public final class GameServer {
         while (!serverSocket.isClosed()) {
             try {
                 Socket socket = serverSocket.accept();
-                ClientSession session = new ClientSession(socket, gameLoop, sessions::remove, log);
+                ClientSession session = new ClientSession(socket, gameLoop, sessions::remove, log, heartbeat);
                 sessions.add(session);
                 try {
                     session.start();

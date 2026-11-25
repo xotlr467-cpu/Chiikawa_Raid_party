@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 import javafx.application.Platform;
 
 /**
@@ -27,12 +28,19 @@ final class ConnectionOutbox implements Outbox {
     private final Consumer<Message> onMessage;
     private final Runnable onDisconnect;
     private final BiConsumer<String, Integer> onConnectFailed;
+    private final LongConsumer onLatency;
 
     /** 세 알림 모두 화면 스레드에서 불린다. */
     ConnectionOutbox(Consumer<Message> onMessage, Runnable onDisconnect, BiConsumer<String, Integer> onConnectFailed) {
+        this(onMessage, onDisconnect, onConnectFailed, value -> {});
+    }
+
+    ConnectionOutbox(Consumer<Message> onMessage, Runnable onDisconnect,
+                     BiConsumer<String, Integer> onConnectFailed, LongConsumer onLatency) {
         this.onMessage = Objects.requireNonNull(onMessage);
         this.onDisconnect = Objects.requireNonNull(onDisconnect);
         this.onConnectFailed = Objects.requireNonNull(onConnectFailed);
+        this.onLatency = Objects.requireNonNull(onLatency);
     }
 
     @Override
@@ -43,6 +51,9 @@ final class ConnectionOutbox implements Outbox {
                 previous.close();
             }
             ServerConnection connection = new ServerConnection();
+            connection.setLatencyListener(value -> Platform.runLater(() -> {
+                if (active.get() == connection) onLatency.accept(value);
+            }));
             connection.setMessageListener(message -> Platform.runLater(() -> {
                 if (active.get() == connection) {
                     onMessage.accept(message);
