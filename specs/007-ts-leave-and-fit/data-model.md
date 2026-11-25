@@ -33,7 +33,7 @@
 |---|---|
 | expanded | 글 목록을 펼쳤는지. 처음 false |
 | unread | 접힌 동안 받은 다른 사람의 글 수 |
-| fresh | 마지막 동기화 뒤 새로 받은 글(최대 3개). 접힌 상태에서 잠깐 보인다 |
+| fresh | 접힌 동안 받은 새 글(최대 3개). 있으면 채팅 줄의 최근 글 칸을 강조한다. 강조 시간(4초)이 끝나면 비운다 |
 | lastReceived | 지난번에 본 GameSession 받은 글 수 |
 
 상태 바뀜:
@@ -41,7 +41,9 @@
 - `sync(joined, received, entries, me)`:
   - joined가 false(접속 화면)면 expanded=false, unread=0, fresh=[], lastReceived=received.
   - 새로 받은 수 n = received − lastReceived(목록 길이를 넘으면 목록 길이까지). 새 글은 entries의 마지막 n개.
-  - 펼친 상태면 unread=0, fresh=[]. 접힌 상태면 unread += 새 글 중 me가 아닌 글 수, fresh = 새 글의 마지막 3개.
+  - 받은 수가 지난번보다 작으면(접속 화면을 거치지 않은 새 기록) 처음부터 다시 센다.
+  - 펼친 상태면 unread=0. 접힌 상태면 unread += 새 글 중 me가 아닌 글 수, fresh에 새 글을 더해 마지막 3개만 둔다. 이때 강조 시간을 다시 센다.
+- `clearFresh()`: 강조 시간이 끝남. fresh=[] (unread는 그대로).
 - `expand()`: expanded=true, unread=0, fresh=[]. `collapse()`: expanded=false.
 
 ## 4. GameSession 추가 값
