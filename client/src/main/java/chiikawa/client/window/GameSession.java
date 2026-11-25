@@ -56,8 +56,11 @@ public final class GameSession {
         @Override public String toString() { return "[" + nickname + "] " + text; }
     }
     private final List<ChatEntry> chatEntries = new ArrayList<>();
+    /** 이 방에서 받은 채팅 수. 100개 상한과 관계없이 늘고, 접속 화면으로 돌아가면 0이다 (007). */
+    private int chatReceived;
 
     public List<ChatEntry> chatEntries() { return List.copyOf(chatEntries); }
+    public int chatReceived() { return chatReceived; }
     public boolean canChat() { return screen != ScreenState.CONNECT; }
 
     /** 채팅은 차례·선택 상태를 건드리지 않는다. 목록에는 서버 응답만 추가한다. */
@@ -314,6 +317,7 @@ public final class GameSession {
                         returnToConnect(new Notice(BAD_MESSAGE_TEXT, Notice.Kind.DISCONNECTED));
                     } else {
                         chatEntries.add(new ChatEntry(nickname, text));
+                        chatReceived++;
                         if (chatEntries.size() > Protocol.CHAT_HISTORY_LIMIT) chatEntries.removeFirst();
                     }
                 }
@@ -418,6 +422,7 @@ public final class GameSession {
 
     private void returnToConnect(Notice reason) {
         chatEntries.clear();
+        chatReceived = 0;
         // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).
         room = new RoomView();
         battle = new BattleView();
