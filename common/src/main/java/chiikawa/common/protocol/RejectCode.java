@@ -2,6 +2,7 @@ package chiikawa.common.protocol;
 
 /** 서버가 요청을 거절할 때 쓰는 코드와 기본 안내 문구. 클라이언트는 코드로 판단하고 문구는 보여주기만 한다. */
 public enum RejectCode {
+    NOT_FINISHED("경기가 끝난 뒤 다시 할 수 있습니다"),
     BAD_FORMAT("메시지 형식이 올바르지 않습니다"),
     UNKNOWN_COMMAND("알 수 없는 요청입니다"),
     VERSION_MISMATCH("서버와 버전이 다릅니다"),

@@ -13,7 +13,7 @@ class MessageCodecTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "HELLO version=2|nickname=태식", "SELECT character=USAGI", "READY", "UNREADY", "LEAVE",
+        "HELLO version=3|nickname=태식", "SELECT character=USAGI", "READY", "UNREADY", "LEAVE",
         "WELCOME nickname=태식", "ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT",
         "GAME_START players=태식:USAGI:READY,지용:CHIIKAWA:READY",
         "REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입니다",
@@ -30,7 +30,7 @@ class MessageCodecTest {
     }
 
     @Test void ignoresUnknownKeysAndPreservesEqualsInValues() {
-        assertEquals(Message.hello("태식"), codec.decode("HELLO version=2|future=x|nickname=태식"));
+        assertEquals(Message.hello("태식"), codec.decode("HELLO version=3|future=x|nickname=태식"));
         assertEquals("a=b", codec.decode("REJECT request=SELECT|code=BAD_FORMAT|message=a=b")
                 .field(Message.MESSAGE).orElseThrow());
         assertEquals(List.of(), PlayerEntry.decodeList(codec.decode("ROOM_STATE phase=WAITING|players=")
