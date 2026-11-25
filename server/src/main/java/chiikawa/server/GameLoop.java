@@ -54,6 +54,7 @@ public final class GameLoop {
     // 입장한 연결 → 닉네임. 넣은 순서와 관계없이 연결 객체 자체로 구분한다.
     private final Map<Connection, String> joined = new IdentityHashMap<>();
     private final TurnTimer turnTimer;
+    private long timerToken;
     private final Random random;
     // 게임이 시작되기 전과 모두 나간 뒤에는 null이다.
     private Run run;
@@ -175,7 +176,7 @@ public final class GameLoop {
 
     /** 마감 시간 초과. 판이 없거나 지난 마감의 것이면 아무 일도 하지 않는다. */
     void handleTimeout(long seq) {
-        if (run != null && run.timeout(seq) instanceof RunResult.Accepted accepted) {
+        if (run != null && seq == timerToken && run.timeout(timedSeq) instanceof RunResult.Accepted accepted) {
             sendRunResult(accepted);
         }
     }
@@ -400,7 +401,7 @@ public final class GameLoop {
         timedStartNanos = now;
         timedLimitMs = run.timerLimitMs();
         if (timedLimitMs > 0) {
-            turnTimer.schedule(timedSeq, timedLimitMs);
+            turnTimer.schedule(++timerToken, timedLimitMs);
         } else {
             turnTimer.cancel();
         }

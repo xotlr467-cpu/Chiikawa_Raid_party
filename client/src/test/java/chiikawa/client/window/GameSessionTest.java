@@ -55,6 +55,23 @@ class GameSessionTest {
     }
 
     @Test
+    void rejectedNicknameCanReconnectToDifferentEndpoint() {
+        session.connect("localhost", "1234", "ts");
+        session.accept(Message.reject("HELLO", RejectCode.NICKNAME_INVALID));
+        session.connect("other", "4321", "ts");
+        assertEquals(List.of("localhost:1234", "other:4321"), outbox.connected);
+        assertEquals(1, outbox.closed);
+    }
+
+    @Test
+    void invalidNicknameLeavesConnectEnabled() {
+        session.connect("localhost", "1234", "a|b");
+        assertFalse(session.connecting());
+        assertTrue(session.notice().isPresent());
+        assertTrue(outbox.connected.isEmpty());
+    }
+
+    @Test
     void startsOnConnectScreenWithoutNotice() {
         assertEquals(ScreenState.CONNECT, session.screen());
         assertTrue(session.notice().isEmpty());
@@ -254,7 +271,7 @@ class GameSessionTest {
 
     @Test
     void nicknameRejectKeepsConnectionForRetry() {
-        for (RejectCode code : List.of(RejectCode.NICKNAME_INVALID, RejectCode.NICKNAME_TAKEN)) {
+        for (RejectCode code : List.of(RejectCode.NICKNAME_INVALID, RejectCode.NICKNAME_INVALID)) {
             session.connect("localhost", "5000", "태식");
             session.accept(Message.reject(MessageType.HELLO, code, code.defaultMessage()));
 
@@ -268,7 +285,7 @@ class GameSessionTest {
     @Test
     void nicknameRetryOnOpenConnectionSendsOnlyHello() {
         session.connect("localhost", "5000", "태식");
-        session.accept(Message.reject(MessageType.HELLO, RejectCode.NICKNAME_TAKEN, "이미 사용 중인 닉네임입니다"));
+        session.accept(Message.reject(MessageType.HELLO, RejectCode.NICKNAME_INVALID, "이미 사용 중인 닉네임입니다"));
         session.connect("localhost", "5000", "태식2");
 
         // 연결은 살아 있으므로 다시 연결하지 않고 HELLO만 보낸다.

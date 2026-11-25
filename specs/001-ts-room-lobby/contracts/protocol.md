@@ -80,7 +80,7 @@ REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입
 
 - 클라이언트는 `code`로 판단하고, `message`는 화면에 보여주기만 한다.
 - "닫음"은 서버가 `REJECT`를 보낸 직후 연결을 닫는다는 뜻이다.
-- `BAD_FORMAT`, `UNKNOWN_COMMAND`의 `request`에는 받은 줄의 맨 앞 단어를 넣는다.
+- `BAD_FORMAT`, `UNKNOWN_COMMAND`의 `request`에는 받은 줄의 맨 앞 단어를 넣는다. 단, 응답이 UTF-8 1024바이트를 넘으면 맨 앞 단어의 뒤를 잘라 넣는다.
   그 단어가 대문자 영어(`[A-Z][A-Z_]*`)가 아니거나 줄이 너무 길어 버렸으면 `request=UNKNOWN`이다.
   - 예: `PING` → `REJECT request=PING|code=UNKNOWN_COMMAND|...`, `hello` → `REJECT request=UNKNOWN|code=BAD_FORMAT|...`
 
@@ -110,3 +110,4 @@ A,B ← GAME_START players=태식:USAGI:READY,지용:CHIIKAWA:READY
 
 - 전투 메시지(턴 알림, 카드 사용, HP 변화 등)는 같은 형식에 `종류`를 추가한다.
 - 형식 자체를 바꿔야 하면 `version`을 2로 올린다.
+
