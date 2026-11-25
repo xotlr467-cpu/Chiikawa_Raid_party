@@ -181,6 +181,13 @@ public final class GameSession {
             return;
         }
         Message hello = Message.hello(nickname.trim());
+        try {
+            new chiikawa.common.protocol.MessageCodec().encode(hello);
+        } catch (chiikawa.common.protocol.MessageFormatException exception) {
+            notice = new Notice("닉네임에 구분자나 줄바꿈을 사용할 수 없습니다", Notice.Kind.INFO);
+            changed();
+            return;
+        }
         connecting = true;
         if (connectionOpen) {
             outbox.send(hello);

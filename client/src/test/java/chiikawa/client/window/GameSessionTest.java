@@ -55,6 +55,14 @@ class GameSessionTest {
     }
 
     @Test
+    void invalidNicknameLeavesConnectEnabled() {
+        session.connect("localhost", "1234", "a|b");
+        assertFalse(session.connecting());
+        assertTrue(session.notice().isPresent());
+        assertTrue(outbox.connected.isEmpty());
+    }
+
+    @Test
     void startsOnConnectScreenWithoutNotice() {
         assertEquals(ScreenState.CONNECT, session.screen());
         assertTrue(session.notice().isEmpty());
