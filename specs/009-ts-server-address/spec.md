@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/ts-server-address`
 **Created**: 2026-11-25
-**Status**: 명세 검증 완료
+**Status**: 구현·자동/로컬 확인 완료, 별도 컴퓨터 직접 확인·검토 대기
 **명세 담당자**: ts
 **Input**: 서버를 켠 사람이 같은 네트워크의 친구에게 접속 주소를 알려 준다.
 
