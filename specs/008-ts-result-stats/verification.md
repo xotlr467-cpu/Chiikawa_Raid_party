@@ -6,6 +6,8 @@
 
 Java 21, 루트 `./gradlew.bat test` 전체 **698개 통과** (common 121, server 400, client 177), 실패·오류·건너뜀 0. 기존 675개에 23개를 추가했다.
 
+올리기 전 `git pull origin main` 결과 Already up to date. 이후 `./gradlew.bat test --rerun-tasks`로 전체 컴파일·시험을 다시 실행해 같은 698개 전부 통과했다. [검토 요청 #63](https://github.com/xotlr467-cpu/Chiikawa_Raid_party/pull/63)을 만들었고 합치지 않았다.
+
 | 시험 | 확인한 것 |
 |---|---|
 | ResultStatsTest | 세 명 최대 이름·수치 390바이트, 왕복, 정확히 1024 허용·1025 거절(인코딩/디코딩), 알 수 없는 키, 잘못된 상태·음수·범위·중복 이름·순번 |

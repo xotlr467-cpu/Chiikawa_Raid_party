@@ -45,7 +45,7 @@
 
 - [x] T018 [@ts] README 결과 설명·`verification.md` 시험/사진 근거 정리
 - [x] T019 [@ts] speckit-analyze 결과 `analysis.md` 기록·불일치 수정
-- [ ] T020 [@ts] main 합치기 후 루트 전체 시험·단계 커밋·push·PR
+- [x] T020 [@ts] main 합치기 후 루트 전체 시험·단계 커밋·push·PR (#63)
 - [ ] T021 [US3] [@ts] 사람이 창 1·2·3인 실제 플레이·클릭·확대/축소·결과·다시 하기 확인
 - [ ] T022 [@ts @jy] 사람이 메시지 형식 공동 검토·PR 승인 (합치기는 이 작업 범위 밖)
 
