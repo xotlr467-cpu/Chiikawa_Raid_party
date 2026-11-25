@@ -26,7 +26,10 @@ public enum RejectCode {
     NODE_INVALID("갈 수 없는 칸입니다"),
     NOT_CHOOSING("지금은 고를 것이 없습니다"),
     ALREADY_CHOSEN("이미 골랐습니다"),
-    OPTION_INVALID("고를 수 없는 항목입니다");
+    OPTION_INVALID("고를 수 없는 항목입니다"),
+    CHAT_EMPTY("채팅 내용을 입력하세요"),
+    CHAT_TOO_LONG("채팅은 200자까지 보낼 수 있습니다"),
+    CHAT_TOO_FAST("채팅은 1초에 한 번 보낼 수 있습니다");
 
     private final String defaultMessage;
 

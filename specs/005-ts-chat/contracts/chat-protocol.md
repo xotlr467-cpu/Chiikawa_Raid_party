@@ -26,6 +26,7 @@
 - 같은 GameLoop 큐에서 검증·전체 전달한다. 모두 같은 순서로 받고 게임 상태 메시지는 추가로 생기지 않는다.
 - 퇴장한 사람과 입장 전 연결은 수신 대상이 아니다. 지난 글을 새 입장자에게 보내지 않는다.
 - 빠른 신호도 CHAT text=...이며 별도 종류가 없다.
+- 구현 위치: common의 Message·MessageCodec·ChatRules, 서버의 GameLoop, 창의 GameSession·ChatPane, 콘솔의 ConsoleClient.
 
 ## 거절 코드
 

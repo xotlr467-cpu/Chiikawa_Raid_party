@@ -8,6 +8,7 @@ import javafx.application.Application;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -36,6 +37,7 @@ public final class GameWindow extends Application {
     private final PauseTransition noticeTimer = new PauseTransition(NOTICE_TIME);
     private ScreenState shown;
     private Notice shownNotice;
+    private ChatPane chat;
 
     @Override
     public void start(Stage stage) {
@@ -57,7 +59,15 @@ public final class GameWindow extends Application {
         noticeBar.setVisible(false);
         noticeBar.setManaged(false);
 
-        BorderPane root = new BorderPane(center);
+        // 채팅은 게임 화면과 다른 영역에 둔다. 큰 전투·기록·손패는 위 영역에서 스크롤한다.
+        center.setMinSize(WIDTH, HEIGHT - 40);
+        ScrollPane gameArea = new ScrollPane(center);
+        gameArea.setFitToWidth(true);
+        gameArea.setFitToHeight(true);
+        gameArea.setPannable(false);
+        chat = new ChatPane(session);
+        BorderPane root = new BorderPane(gameArea);
+        root.setBottom(chat);
         root.setTop(noticeBar);
 
         Scene scene = new Scene(root, WIDTH, HEIGHT);
@@ -87,6 +97,7 @@ public final class GameWindow extends Application {
             shown = current;
         }
         screen.refresh();
+        chat.refresh();
         showNotice(session.notice().orElse(null));
     }
 

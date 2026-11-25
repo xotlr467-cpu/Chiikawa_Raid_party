@@ -9,6 +9,7 @@ import chiikawa.client.ServerConnection;
 import chiikawa.common.model.Character;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.ChatRules;
 import chiikawa.common.protocol.MessageFormatException;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
@@ -142,11 +143,24 @@ public final class ConsoleClient {
                 connection.send(Message.hello(nickname.get()));
             }
         } else {
+            // 결과 화면과 다른 사람 차례에서도 채팅은 허용한다.
+            String[] chatCommand = line.strip().split("\\s+", 2);
+            if (chatCommand[0].equalsIgnoreCase("say")) {
+                if (chatCommand.length < 2) {
+                    output.println("사용법: say <내용>");
+                } else {
+                    var invalid = ChatRules.validate(chatCommand[1]);
+                    if (invalid != null) output.println(invalid.defaultMessage());
+                    else connection.send(Message.chat(ChatRules.normalize(chatCommand[1])));
+                }
+                output.flush();
+                return;
+            }
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
                 if (run.isOver()) {
-                    output.println("판이 끝났습니다. leave로 나갈 수 있습니다");
+                    output.println("판이 끝났습니다. say <내용>으로 대화하거나 leave로 나갈 수 있습니다");
                     output.flush();
                     return;
                 }
@@ -221,7 +235,7 @@ public final class ConsoleClient {
                     output.println("방에서 나갔습니다");
                 }
                 case "help" -> output.println("명령: select <chiikawa|hachiware|usagi> (캐릭터 선택), "
-                        + "ready (준비 완료), unready (준비 취소), help (도움말), leave (나가기)");
+                        + "ready (준비 완료), unready (준비 취소), say <내용> (채팅), help (도움말), leave (나가기)");
                 default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
             }
         }
@@ -229,6 +243,8 @@ public final class ConsoleClient {
 
     private void handleMessage(Message message) {
         switch (message.type()) {
+            case CHAT_MESSAGE -> output.println("[" + message.field(Message.NICKNAME).orElse("") + "] "
+                    + message.field(Message.TEXT).orElse(""));
             case WELCOME -> {
                 view.accept(message);
                 battle.accept(message);
@@ -259,7 +275,7 @@ public final class ConsoleClient {
                         output.println("지도를 기다리고 있습니다. leave로 나갈 수 있습니다");
                     }
                 } else {
-                    output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / help / leave");
+                    output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / say <내용> / help / leave");
                 }
             }
             case GAME_START -> {
@@ -387,13 +403,13 @@ public final class ConsoleClient {
                     + " 기력 " + player.energy() + " 손패 " + player.handSize() + state);
         }
         output.println(ongoing ? "명령 안내: hand / play <번호> [닉네임] / end / status / map / help / leave"
-                : "명령 안내: leave (나가기)");
+                : "명령 안내: say <내용> (채팅) / leave (나가기)");
     }
 
     private void printBattleHelp() {
         output.println("명령: map (지도), vote <칸> (갈 칸 투표), pick <번호|skip> (보상·강화 고르기), "
                 + "hand (손패), play <번호> [닉네임] (카드 사용), "
-                + "end (턴 종료), status (지금 상태), help (도움말), leave (나가기)");
+                + "end (턴 종료), status (지금 상태), say <내용> (채팅), help (도움말), leave (나가기)");
     }
 
     /** 지도를 위층부터 글자로 보인다. 표시는 서버가 보낸 위치·지나온 칸·고를 칸 그대로이다. */
@@ -497,7 +513,7 @@ public final class ConsoleClient {
     private void printRunSummary() {
         output.println("지나온 길: " + (run.path().isEmpty() ? "없음" : String.join(" → ", run.path())));
         output.println("총 라운드: " + run.totalRounds());
-        output.println("명령 안내: leave (나가기)");
+        output.println("명령 안내: say <내용> (채팅) / leave (나가기)");
     }
 
     private void printHand() {

@@ -75,6 +75,10 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다. 시험과
 
 거절된 요청과 연결 끊김은 창 위쪽 알림 줄에 보입니다. 창을 닫으면 방에서 나갑니다.
 창과 콘솔 클라이언트를 섞어서 같은 방에 들어갈 수도 있습니다.
+입장 후 모든 화면 아래 채팅 칸에서 글을 쓰고 Enter 또는 보내기를 누릅니다.
+"내가 막을게", "회복 필요해", "공격할게", "좋아!" 빠른 신호도 바로 보낼 수 있습니다.
+채팅은 200자까지, 1초에 한 번이며 차례와 관계없이 보냅니다. 창은 최근 100개를 보이고 나가면 비웁니다.
+게임 영역은 채팅 위에서 따로 스크롤하므로 전투 기록과 손패도 볼 수 있습니다.
 
 ### 콘솔로 하기
 
@@ -118,6 +122,7 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 | `pick <번호>` | 보상·강화 후보 고르기 (예: `pick 2`). 강화는 카드 번호로도 고름 (예: `pick c7`) |
 | `pick skip` | 보상·강화 건너뛰기 |
 | `help` | 명령 안내 |
+| `say <내용>` | 방의 모두에게 채팅 (예: `say 회복 필요해`). 결과 화면에서도 사용 가능 |
 | `leave` | 방에서 나가기 |
 
 캐릭터는 중복 선택할 수 없습니다. 준비 중 캐릭터를 바꾸려면 먼저 `unready`를 입력합니다.
@@ -135,6 +140,8 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 통신 형식은 [통신 규약 v1](specs/001-ts-room-lobby/contracts/protocol.md)과
 지도·투표·보상을 더한 [통신 규약 v2](specs/004-ts-map-run/contracts/run-protocol.md)를 참고하세요.
 지도 진행 확인 절차는 [지도 진행 quickstart](specs/004-ts-map-run/quickstart.md)에 있습니다.
+채팅은 `[닉네임] 내용`으로 보입니다. [채팅 규약](specs/005-ts-chat/contracts/chat-protocol.md)과
+[채팅 확인 절차](specs/005-ts-chat/quickstart.md)를 참고하세요.
 턴 진행 확인은 [전투 quickstart](specs/002-ts-turn-battle/quickstart.md)의 시나리오 B·D와
 [턴 화면 검증 기록](specs/002-ts-turn-battle/turn-verification.md)을 참고하세요.
 카드 사용 확인 결과는 [카드 검증 기록](specs/002-ts-turn-battle/card-verification.md)에 있습니다.

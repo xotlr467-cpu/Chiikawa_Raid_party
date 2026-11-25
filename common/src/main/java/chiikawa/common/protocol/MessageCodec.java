@@ -83,6 +83,8 @@ public final class MessageCodec {
             case BATTLE_END -> Set.of(Message.RESULT);
             case VOTE -> Set.of(Message.NODE);
             case CHOOSE -> Set.of(Message.OPTION);
+            case CHAT -> Set.of(Message.TEXT);
+            case CHAT_MESSAGE -> Set.of(Message.NICKNAME, Message.TEXT);
             case RUN_MAP -> Set.of(Message.NODES, Message.EDGES);
             case RUN_STATE -> Set.of(Message.PHASE, Message.FLOOR, Message.NODE, Message.PATH, Message.OPTIONS,
                     Message.VOTES, Message.WAITING, Message.TIME_LEFT_MS, Message.TOTAL_ROUNDS);

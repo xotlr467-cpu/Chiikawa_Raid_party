@@ -11,6 +11,10 @@ public final class Protocol {
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;
     public static final int MAX_NICKNAME_LENGTH = 12;
+    // 005: 종류만 더하는 확장이므로 VERSION=2를 유지한다.
+    public static final int MAX_CHAT_LENGTH = 200;
+    public static final long CHAT_INTERVAL_MS = 1000;
+    public static final int CHAT_HISTORY_LIMIT = 100;
 
     // 한글·영문·숫자·밑줄만 허용해서 메시지 구분 기호(| = , : 줄바꿈)가 닉네임에 들어가지 않게 한다.
     private static final Pattern NICKNAME =

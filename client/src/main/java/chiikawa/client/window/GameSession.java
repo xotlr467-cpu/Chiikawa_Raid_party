@@ -10,6 +10,9 @@ import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
+import chiikawa.common.protocol.ChatRules;
+import chiikawa.common.protocol.Protocol;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
@@ -43,6 +46,26 @@ public final class GameSession {
     private TargetSelection targetSelection;
     private boolean choicePending;
     private Runnable listener = () -> {};
+    public record ChatEntry(String nickname, String text) {
+        @Override public String toString() { return "[" + nickname + "] " + text; }
+    }
+    private final List<ChatEntry> chatEntries = new ArrayList<>();
+
+    public List<ChatEntry> chatEntries() { return List.copyOf(chatEntries); }
+    public boolean canChat() { return screen != ScreenState.CONNECT; }
+
+    /** 채팅은 차례·선택 상태를 건드리지 않는다. 목록에는 서버 응답만 추가한다. */
+    public boolean sendChat(String text) {
+        if (!canChat()) return false;
+        RejectCode invalid = ChatRules.validate(text);
+        if (invalid != null) {
+            notice = new Notice(invalid.defaultMessage(), Notice.Kind.INFO);
+            changed();
+            return false;
+        }
+        outbox.send(Message.chat(ChatRules.normalize(text)));
+        return true;
+    }
 
     public GameSession(Outbox outbox) {
         this.outbox = Objects.requireNonNull(outbox);
@@ -247,6 +270,19 @@ public final class GameSession {
             return;
         }
         switch (message.type()) {
+            case CHAT_MESSAGE -> {
+                if (canChat()) {
+                    String nickname = message.field(Message.NICKNAME).orElse("");
+                    String text = message.field(Message.TEXT).orElse(null);
+                    if (Protocol.normalizeNickname(nickname).isEmpty() || ChatRules.validate(text) != null) {
+                        outbox.close();
+                        returnToConnect(new Notice(BAD_MESSAGE_TEXT, Notice.Kind.DISCONNECTED));
+                    } else {
+                        chatEntries.add(new ChatEntry(nickname, text));
+                        if (chatEntries.size() > Protocol.CHAT_HISTORY_LIMIT) chatEntries.removeFirst();
+                    }
+                }
+            }
             case WELCOME -> {
                 connecting = false;
                 screen = ScreenState.LOBBY;
@@ -330,6 +366,7 @@ public final class GameSession {
     }
 
     private void returnToConnect(Notice reason) {
+        chatEntries.clear();
         // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).
         room = new RoomView();
         battle = new BattleView();

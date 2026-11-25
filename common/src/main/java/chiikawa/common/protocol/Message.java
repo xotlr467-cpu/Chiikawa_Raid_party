@@ -50,6 +50,7 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String KIND = "kind";
     public static final String EVENT = "event";
     public static final String VALUE = "value";
+    public static final String TEXT = "text";
 
     /** 판을 시작하기 전의 위치. */
     public static final String START = "START";
@@ -75,6 +76,12 @@ public record Message(MessageType type, Map<String, String> fields) {
 
     public static Message hello(String nickname) {
         return of(MessageType.HELLO, VERSION, String.valueOf(Protocol.VERSION), NICKNAME, nickname);
+    }
+
+    public static Message chat(String text) { return of(MessageType.CHAT, TEXT, text); }
+
+    public static Message chatMessage(String nickname, String text) {
+        return of(MessageType.CHAT_MESSAGE, NICKNAME, nickname, TEXT, text);
     }
 
     public static Message select(Character character) {
