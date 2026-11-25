@@ -158,6 +158,8 @@ public final class GameLoop {
         String who = nickname != null ? nickname : connection.describe();
         MessageType type = message.type();
         switch (type) {
+            // 실제 TCP PING은 ClientSession에서 처리한다. 직접 호출도 게임 상태를 건드리지 않는다.
+            case PING -> connection.send(Message.pong(message.fields().get(Message.TOKEN)));
             case HELLO -> handleHello(connection, message);
             case CHAT -> handleChat(connection, nickname, message);
             case SELECT -> apply(connection, who, type,
@@ -179,7 +181,7 @@ public final class GameLoop {
             case CHOOSE -> handleRunRequest(connection, nickname, who, type,
                     running -> message.field(Message.OPTION).map(option -> running.choose(nickname, option))
                             .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT)));
-            case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
+            case PONG, WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
                     RUN_MAP, RUN_STATE, RUN_STATS, CHOICES, RUN_LOG, REMATCH_STATE, CHAT_MESSAGE -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }

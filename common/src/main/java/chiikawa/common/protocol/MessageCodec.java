@@ -13,6 +13,7 @@ public final class MessageCodec {
         if (message == null || message.type() == null) {
             throw invalid();
         }
+        validateHeartbeat(message);
         StringJoiner fields = new StringJoiner("|");
         for (var entry : message.fields().entrySet()) {
             if (!validKey(entry.getKey()) || entry.getValue() == null
@@ -67,6 +68,7 @@ public final class MessageCodec {
             throw new UnknownCommandException(command);
         }
         Set<String> knownKeys = switch (type) {
+            case PING, PONG -> Set.of(Message.TOKEN);
             case HELLO -> Set.of(Message.VERSION, Message.NICKNAME);
             case SELECT -> Set.of(Message.CHARACTER);
             case READY, UNREADY, LEAVE, REMATCH -> Set.of();
@@ -95,7 +97,17 @@ public final class MessageCodec {
                     ResultStats.SHIELD_LEADER, ResultStats.HEAL_LEADER);
         };
         fields.keySet().retainAll(knownKeys);
-        return new Message(type, fields);
+        Message message = new Message(type, fields);
+        validateHeartbeat(message);
+        return message;
+    }
+
+    private static void validateHeartbeat(Message message) {
+        if (message.type() != MessageType.PING && message.type() != MessageType.PONG) return;
+        String token = message.fields().get(Message.TOKEN);
+        if (token == null || !token.matches("[0-9]{1,19}")) throw invalid();
+        try { Long.parseLong(token); }
+        catch (NumberFormatException exception) { throw invalid(); }
     }
 
     private static boolean validKey(String key) {
