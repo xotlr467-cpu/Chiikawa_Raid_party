@@ -37,7 +37,7 @@ public final class ConsoleClient {
     private final LinkedBlockingQueue<Event> events = new LinkedBlockingQueue<>();
     private final Deque<Event> pendingInput = new ArrayDeque<>();
     private final RoomView view = new RoomView();
-    private final BattleView battle = new BattleView();
+    private BattleView battle = new BattleView();
     private final RunView run = new RunView();
     private ServerConnection connection;
     private Stage stage;
@@ -301,6 +301,12 @@ public final class ConsoleClient {
                 }
             }
             case RUN_LOG -> {
+                if (message.field(Message.EVENT).orElse("").equals("MOVE")
+                        && java.util.Set.of("BATTLE", "MID_BOSS", "FINAL_BOSS").contains(message.field(Message.VALUE).orElse(""))) {
+                    String nickname = battle.nickname();
+                    battle = new BattleView();
+                    if (nickname != null) battle.accept(Message.welcome(nickname));
+                }
                 run.accept(message);
                 output.println(RunLogText.format(message));
             }
