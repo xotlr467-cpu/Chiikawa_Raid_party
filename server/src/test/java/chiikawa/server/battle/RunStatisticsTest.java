@@ -30,4 +30,3 @@ class RunStatisticsTest {
         assertThrows(UnsupportedOperationException.class, () -> before.players().clear());
     }
 }
-
