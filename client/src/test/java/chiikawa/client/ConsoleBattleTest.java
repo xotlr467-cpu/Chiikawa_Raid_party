@@ -209,7 +209,7 @@ class ConsoleBattleTest {
                 String help = console.await("명령 안내:");
                 assertTrue(help.contains("leave")); assertFalse(help.contains("play")); assertFalse(help.contains("end"));
                 console.type("end"); console.type("play c7"); console.type("hand"); console.type("help");
-                console.await("판이 끝났습니다. leave로 나갈 수 있습니다");
+                console.await("판이 끝났습니다. say <내용>으로 대화하거나 leave로 나갈 수 있습니다");
                 console.type("leave"); assertEquals("LEAVE", console.received.readLine());
             }
         }

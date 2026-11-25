@@ -4,6 +4,7 @@ import chiikawa.common.model.CardRef;
 import chiikawa.common.model.MonsterAction;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.protocol.BattleEntries;
+import chiikawa.common.protocol.ChatRules;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
@@ -28,6 +29,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
 
 /**
  * 게임 스레드. 작업 큐에서 하나씩 꺼내 방(Room)에 맡기고, 결과를 연결들에 나눠 보낸다.
@@ -55,6 +57,8 @@ public final class GameLoop {
     private final Room room = new Room();
     // 입장한 연결 → 닉네임. 넣은 순서와 관계없이 연결 객체 자체로 구분한다.
     private final Map<Connection, String> joined = new IdentityHashMap<>();
+    private final Map<Connection, Long> lastChat = new IdentityHashMap<>();
+    private final LongSupplier chatClock;
     private final TurnTimer turnTimer;
     private long timerToken;
     private final Random random;
@@ -82,7 +86,13 @@ public final class GameLoop {
      * @param random       판(지도·전투)에 넘길 무작위 (시험에서는 시드를 고정한다)
      */
     GameLoop(Consumer<String> log, Function<LongConsumer, TurnTimer> timerFactory, Random random) {
+        this(log, timerFactory, random, System::nanoTime);
+    }
+
+    GameLoop(Consumer<String> log, Function<LongConsumer, TurnTimer> timerFactory, Random random,
+            LongSupplier chatClock) {
         this.log = log;
+        this.chatClock = chatClock;
         this.turnTimer = timerFactory.apply(this::submitTimeout);
         this.random = random;
     }
@@ -149,6 +159,7 @@ public final class GameLoop {
         MessageType type = message.type();
         switch (type) {
             case HELLO -> handleHello(connection, message);
+            case CHAT -> handleChat(connection, nickname, message);
             case SELECT -> apply(connection, who, type,
                     room.select(nickname, message.field(Message.CHARACTER).orElse(null)));
             case READY -> apply(connection, who, type, room.ready(nickname));
@@ -169,13 +180,35 @@ public final class GameLoop {
                     running -> message.field(Message.OPTION).map(option -> running.choose(nickname, option))
                             .orElseGet(() -> new RunResult.Rejected(RejectCode.BAD_FORMAT)));
             case WELCOME, ROOM_STATE, GAME_START, REJECT, BATTLE_STATE, HAND, BATTLE_LOG, BATTLE_END,
-                    RUN_MAP, RUN_STATE, CHOICES, RUN_LOG, REMATCH_STATE -> apply(connection, who, type,
+                    RUN_MAP, RUN_STATE, CHOICES, RUN_LOG, REMATCH_STATE, CHAT_MESSAGE -> apply(connection, who, type,
                     new RoomResult.Rejected(RejectCode.UNKNOWN_COMMAND, false));
         }
     }
 
     void handleDisconnect(Connection connection) {
         removeAndLeave(connection);
+    }
+
+    /** 읽기 스레드는 큐에만 넣는다. 이름·제한·전체 전송은 같은 게임 작업 안에서 처리한다. */
+    private void handleChat(Connection connection, String nickname, Message message) {
+        if (nickname == null) {
+            reject(connection, connection.describe(), MessageType.CHAT, RejectCode.NOT_JOINED);
+            return;
+        }
+        String text = message.fields().get(Message.TEXT);
+        RejectCode invalid = ChatRules.validate(text);
+        if (invalid != null) {
+            reject(connection, nickname, MessageType.CHAT, invalid);
+            return;
+        }
+        long now = chatClock.getAsLong();
+        Long previous = lastChat.get(connection);
+        if (previous != null && now - previous < TimeUnit.MILLISECONDS.toNanos(Protocol.CHAT_INTERVAL_MS)) {
+            reject(connection, nickname, MessageType.CHAT, RejectCode.CHAT_TOO_FAST);
+            return;
+        }
+        lastChat.put(connection, now);
+        broadcast(List.of(Message.chatMessage(nickname, ChatRules.normalize(text))));
     }
 
     /** 마감 시간 초과. 판이 없거나 지난 마감의 것이면 아무 일도 하지 않는다. */
@@ -266,6 +299,7 @@ public final class GameLoop {
 
     /** 입장한 연결이면 목록에서 빼고 방에서 나가게 한 뒤 남은 사람들에게 알린다. 여러 번 불려도 한 번만 처리한다. */
     private void removeAndLeave(Connection connection) {
+        lastChat.remove(connection);
         String nickname = joined.remove(connection);
         if (nickname == null) {
             return;

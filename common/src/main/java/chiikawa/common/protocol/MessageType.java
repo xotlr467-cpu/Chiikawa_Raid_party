@@ -12,6 +12,7 @@ public enum MessageType {
     END_TURN(true),
     VOTE(true),
     CHOOSE(true),
+    CHAT(true),
     REMATCH(true),
 
     // 서버 → 클라이언트
@@ -27,6 +28,7 @@ public enum MessageType {
     RUN_STATE(false),
     CHOICES(false),
     RUN_LOG(false),
+    CHAT_MESSAGE(false),
     REMATCH_STATE(false);
 
     private final boolean fromClient;
