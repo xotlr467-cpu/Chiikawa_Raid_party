@@ -29,7 +29,7 @@
 ## Phase 6: Polish
 - [x] T012 [@ts] README.md 설명 추가, 전체 시험·선택적 화면 사진 결과를 specs/010-ts-heartbeat/verification.md에 기록
 - [x] T013 [@ts] Spec Kit 교차 점검을 specs/010-ts-heartbeat/analysis.md에 기록하고 명세/계획/할 일/구현 불일치 수정
-- [ ] T014 [@ts] git pull origin main 후 전체 시험·push·템플릿 PR 생성, verification.md에 최종 결과 기록
+- [x] T014 [@ts] git pull origin main 후 전체 시험·push·템플릿 PR 생성, verification.md에 최종 결과 기록
 - [ ] T015 [@ts] specs/010-ts-heartbeat/quickstart.md의 실제 Wi-Fi 단절/절전·1~3인 직접 확인 (사람 확인 전 미완료 유지)
 
 ## Dependencies / Strategy

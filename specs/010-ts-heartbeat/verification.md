@@ -2,6 +2,16 @@
 
 **Date**: 2026-11-25
 
+**PR**: [feat: 연결 확인 신호와 응답 속도 표시 #65](https://github.com/xotlr467-cpu/Chiikawa_Raid_party/pull/65), base main / head feature/ts-heartbeat. 템플릿의 모든 칸을 채웠고 메시지 형식 변경·공동 확인 필요를 명시했다. 병합하지 않았다.
+
+## 단계별 커밋
+
+- ba7e2f1 docs: 연결 확인 신호 명세와 구현 계획 작성
+- be279dc feat: 양쪽 연결 확인과 내 응답 속도 표시 구현 (새 계약 포함)
+- 925138e test: 연결 침묵 감지와 실제 TCP 이탈 처리 검증
+- 891b1ef docs: 연결 확인 시험과 화면 배치 점검 결과 기록
+- PR 생성 후 이 문서의 PR 주소와 T014 완료 상태를 별도 docs 커밋으로 기록한다.
+
 ## 자동 확인
 
 - `git pull origin main`: Already up to date.
