@@ -46,6 +46,7 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String OPTIONS = "options";
     public static final String VOTES = "votes";
     public static final String WAITING = "waiting";
+    public static final String READY = "ready";
     public static final String TOTAL_ROUNDS = "totalRounds";
     public static final String KIND = "kind";
     public static final String EVENT = "event";
@@ -73,6 +74,12 @@ public record Message(MessageType type, Map<String, String> fields) {
     }
 
     // 클라이언트 → 서버
+
+    public static Message rematch() { return new Message(MessageType.REMATCH); }
+
+    public static Message rematchState(List<String> ready, List<String> waiting) {
+        return of(MessageType.REMATCH_STATE, READY, RunEntries.encodeIds(ready), WAITING, RunEntries.encodeIds(waiting));
+    }
 
     public static Message hello(String nickname) {
         return of(MessageType.HELLO, VERSION, String.valueOf(Protocol.VERSION), NICKNAME, nickname);

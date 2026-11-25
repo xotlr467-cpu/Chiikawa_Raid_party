@@ -57,12 +57,10 @@ final class ConnectionOutbox implements Outbox {
                 connection.connect(host, port);
                 active.set(connection);
                 connection.send(first);
-            } catch (IOException exception) {
-                // 연결 뒤 첫 보내기가 실패하면 끊김 알림이 따로 오므로 연결 실패만 알린다.
-                if (active.get() != connection) {
-                    connection.close();
-                    Platform.runLater(() -> onConnectFailed.accept(host, port));
-                }
+            } catch (IOException | RuntimeException exception) {
+                active.compareAndSet(connection, null);
+                connection.close();
+                Platform.runLater(() -> onConnectFailed.accept(host, port));
             }
         });
     }
@@ -76,6 +74,10 @@ final class ConnectionOutbox implements Outbox {
         sender.execute(() -> {
             try {
                 connection.send(message);
+            } catch (RuntimeException exception) {
+                active.compareAndSet(connection, null);
+                connection.close();
+                Platform.runLater(onDisconnect);
             } catch (IOException ignored) {
                 // ServerConnection이 연결을 닫고 끊김 알림을 보낸다.
             }

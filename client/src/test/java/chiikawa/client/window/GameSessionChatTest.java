@@ -72,6 +72,16 @@ class GameSessionChatTest {
         assertTrue(session.chatEntries().isEmpty()); assertEquals(1, outbox.closed);
     }
 
+    @Test void rematchKeepsChatInSameRoom() {
+        join(); session.accept(Message.chatMessage("태식", "다시하자"));
+        session.accept(Message.runState(RunPhase.DEFEAT, 1, "1-1", List.of(), List.of(), List.of(), List.of(), 0, 1));
+        session.rematch();
+        session.accept(Message.roomState("WAITING", List.of(new PlayerEntry("태식", null, false))));
+        assertEquals(ScreenState.LOBBY, session.screen());
+        assertEquals("다시하자", session.chatEntries().getFirst().text());
+        assertTrue(session.sendChat("준비할게"));
+    }
+
     @Test void historyAndChatAvailableAcrossAllGameScreens() {
         join(); session.accept(Message.chatMessage("태식", "유지"));
         for (RunPhase phase : List.of(RunPhase.VOTE, RunPhase.BATTLE, RunPhase.REWARD, RunPhase.UPGRADE,

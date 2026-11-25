@@ -16,13 +16,37 @@ class ConsoleRunTest {
     static final String VOTE = "RUN_STATE phase=VOTE|floor=0|node=START|path=|options=1-1,1-2|votes=|waiting="
             + "|timeLeftMs=20000|totalRounds=0";
 
-    private static void startRun(Console console) throws Exception {
+    static void startRun(Console console) throws Exception {
         console.sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY");
         console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
         console.sent.println(MAP);
         console.await("지도를 받았습니다");
         console.sent.println(VOTE);
         console.await("갈 칸을 고르세요");
+    }
+
+    @Test
+    void movingToBattleClearsOldHand() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println("HAND cards=c7:COMBO");
+            console.sent.println("RUN_LOG event=MOVE|target=1-2|value=BATTLE");
+            console.await("칸으로 갑니다");
+            console.type("hand");
+            console.await("손패가 비어 있습니다");
+            console.type("leave");
+            assertEquals("LEAVE", console.received.readLine());
+        }
+    }
+
+    @Test
+    void oversizedPickKeepsConsoleAlive() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.type("pick 2147483648");
+            console.type("leave");
+            assertEquals("LEAVE", console.received.readLine());
+        }
     }
 
     @Test

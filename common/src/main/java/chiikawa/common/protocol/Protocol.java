@@ -3,15 +3,15 @@ package chiikawa.common.protocol;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** 통신 규약의 상수와 닉네임 규칙. 001 contracts/protocol.md, 004 contracts/run-protocol.md(v2) 참고. */
+/** 통신 규약의 상수와 닉네임 규칙. 005 contracts/rematch-protocol.md(v3) 및 과거 규약 참고. */
 public final class Protocol {
 
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final int DEFAULT_PORT = 5000;
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;
     public static final int MAX_NICKNAME_LENGTH = 12;
-    // 005: 종류만 더하는 확장이므로 VERSION=2를 유지한다.
+    // 005-ts-chat: 종류만 더하므로 다시 하기 기능의 VERSION=3을 유지한다.
     public static final int MAX_CHAT_LENGTH = 200;
     public static final long CHAT_INTERVAL_MS = 1000;
     public static final int CHAT_HISTORY_LIMIT = 100;

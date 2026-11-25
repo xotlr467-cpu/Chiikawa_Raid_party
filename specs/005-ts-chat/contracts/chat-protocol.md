@@ -1,10 +1,11 @@
-# 통신 규약 v2 확장: 채팅
+# 통신 규약 v3 확장: 채팅
 
-[001 기본 규칙](../../001-ts-room-lobby/contracts/protocol.md)과 [004 판 규약](../../004-ts-map-run/contracts/run-protocol.md)을 유지하고 종류를 더한다.
+[001 기본 규칙](../../001-ts-room-lobby/contracts/protocol.md), [004 판 규약](../../004-ts-map-run/contracts/run-protocol.md), [다시 하기 v3](../../005-jy-rematch/contracts/rematch-protocol.md)를 유지하고 종류를 더한다.
 **이 문서를 바꾸면 ts·jy 둘 다 확인해야 한다.**
 
 ## 버전과 기본 형식
-- Protocol.VERSION=2 유지. 기존 메시지 뜻과 형식을 바꾸지 않고 종류만 추가한다(001의 확장 규칙).
+- Protocol.VERSION=3 유지. 기존 메시지 뜻과 형식을 바꾸지 않고 종류만 추가한다(001의 확장 규칙).
+- 최신 main에서 다시 하기로 버전이 3이 되었으며 채팅 때문에 더 올리지는 않는다. 다시 하기는 같은 방이므로 기록과 연결별 전송 제한을 유지한다.
 - 서버·창·콘솔은 함께 갱신한다. 채팅을 모르는 예전 클라이언트와의 채팅 호환은 보장하지 않는다.
 - UTF-8, 한 줄 하나, 최대 1024바이트. 모르는 키는 기존대로 무시한다.
 - 이름은 서버가 접속에서 찾는다. 요청에 nickname을 붙여도 무시한다.

@@ -20,7 +20,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * 결과 화면 (contracts/screens.md 4번). 전투가 끝난 뒤에도 방은 그대로이므로 나가기만 할 수 있다.
+ * 결과 화면. 다시 하기 동의를 모은 뒤 서버 승인으로 로비에 복귀한다.
  * BattleView에 남은 마지막 상태만 그린다.
  */
 final class ResultPane implements GameWindow.Screen {
@@ -28,6 +28,8 @@ final class ResultPane implements GameWindow.Screen {
     private final ImageCatalog images;
     private final Label outcome = new Label();
     private final Label round = new Label();
+    private final Label rematchStatus = new Label();
+    private final Button rematch = new Button("다시 하기");
     private final VBox combatants = new VBox(10);
     private final VBox logLines = new VBox(6);
     private final BorderPane root = new BorderPane();
@@ -69,12 +71,15 @@ final class ResultPane implements GameWindow.Screen {
         Button leave = new Button("나가기");
         leave.getStyleClass().add("primary-button");
         leave.setOnAction(event -> session.leave());
-        HBox buttons = new HBox(leave);
+        rematch.setOnAction(event -> session.rematch());
+        rematch.setAccessibleText("다시 하기 · 모두 동의하면 로비로 돌아갑니다");
+        rematchStatus.setWrapText(true);
+        HBox buttons = new HBox(12, rematch, leave);
         buttons.setAlignment(Pos.CENTER_RIGHT);
 
         root.setTop(header);
         root.setCenter(body);
-        root.setBottom(buttons);
+        root.setBottom(new VBox(6, rematchStatus, buttons));
         BorderPane.setMargin(body, new Insets(16, 0, 16, 0));
         root.setPadding(new Insets(20));
     }
@@ -86,6 +91,10 @@ final class ResultPane implements GameWindow.Screen {
 
     @Override
     public void refresh() {
+        rematch.setDisable(!session.canRematch());
+        rematchStatus.setText(session.rematchPending() ? "다시 하기 요청을 확인하는 중입니다"
+                : !session.rematchWaiting().isEmpty() ? "다시 하기 대기: " + String.join(", ", session.rematchWaiting())
+                : "모두 다시 하기를 누르면 연결을 유지한 채 로비로 돌아갑니다");
         BattleView battle = session.battle();
         boolean victory = session.run().phase().orElse(null) == RunPhase.VICTORY;
         outcome.setText(victory ? "최종 승리!" : session.run().floor() + "층에서 패배");

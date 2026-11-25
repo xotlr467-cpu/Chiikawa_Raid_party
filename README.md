@@ -70,8 +70,9 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다. 시험과
    기력이 모자란 카드는 흐리게 보입니다. 다 쓰면 턴 종료를 누릅니다. 턴 제한은 60초입니다.
 5. **보상·강화**: 후보 카드의 비용과 효과(강화는 바뀌기 전후)를 보고 하나를 누르거나 건너뛰기를 누릅니다.
    고른 뒤에는 다른 사람을 기다리는 중이라고 보입니다.
-6. **결과**: 최종 승리 또는 몇 층에서 졌는지, 지나온 길, 총 라운드를 보고 나가기를 누르면
-   접속 화면으로 돌아가 다시 시작할 수 있습니다.
+6. **결과**: 최종 승리 또는 몇 층에서 졌는지, 지나온 길, 총 라운드를 봅니다.
+   모두 **다시 하기**를 누르면 연결·닉네임·캐릭터를 유지한 채 로비로 돌아갑니다.
+   준비는 모두 취소되므로 다시 준비하면 새 판이 시작됩니다. **나가기**는 접속 화면으로 돌아갑니다.
 
 거절된 요청과 연결 끊김은 창 위쪽 알림 줄에 보입니다. 창을 닫으면 방에서 나갑니다.
 창과 콘솔 클라이언트를 섞어서 같은 방에 들어갈 수도 있습니다.
@@ -121,6 +122,7 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 | `vote <칸>` | 갈 칸에 투표 (예: `vote 1-2`). 모두 투표하기 전에는 다시 투표해 바꿀 수 있음 |
 | `pick <번호>` | 보상·강화 후보 고르기 (예: `pick 2`). 강화는 카드 번호로도 고름 (예: `pick c7`) |
 | `pick skip` | 보상·강화 건너뛰기 |
+| `again` | 판 종료 후 다시 하기 동의. 남은 참가자 전원 동의 시 같은 연결로 로비 복귀 |
 | `help` | 명령 안내 |
 | `say <내용>` | 방의 모두에게 채팅 (예: `say 회복 필요해`). 결과 화면에서도 사용 가능 |
 | `leave` | 방에서 나가기 |
@@ -135,10 +137,16 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 몬스터의 다음 행동과 쓰러짐·연결 끊김 상태도 표시합니다. 전투가 끝나면 보상 후보가 번호와 함께 보이고,
 `pick`으로 고릅니다. 휴식 회복, 다시 일어남, 카드 얻음·강화 같은 판 기록도 표시됩니다.
 판이 끝나면 최종 승리 또는 몇 층에서 졌는지, 지나온 길, 총 라운드를 보여주며 `leave`로 방을 나갈 수 있습니다.
+재접속 없이 다시 하려면 `again`을 입력합니다. 아직 동의하지 않은 사람을 표시하며,
+현재 참가자 전원 동의 뒤 준비가 해제된 로비로 돌아갑니다. 다시 `ready`하면 다음 판을 시작합니다.
+나가거나 끊긴 사람은 동의 대기에서 제외됩니다.
 
 자세한 확인 절차는 [로비 quickstart](specs/001-ts-room-lobby/quickstart.md),
 통신 형식은 [통신 규약 v1](specs/001-ts-room-lobby/contracts/protocol.md)과
 지도·투표·보상을 더한 [통신 규약 v2](specs/004-ts-map-run/contracts/run-protocol.md)를 참고하세요.
+현재 실행본은 다시 하기를 더한 **규약 v3**입니다. 서버와 클라이언트를 함께 갱신해야 합니다.
+[다시 하기 규약](specs/005-jy-rematch/contracts/rematch-protocol.md)과
+[확인 방법](specs/005-jy-rematch/quickstart.md)을 참고하세요.
 지도 진행 확인 절차는 [지도 진행 quickstart](specs/004-ts-map-run/quickstart.md)에 있습니다.
 채팅은 `[닉네임] 내용`으로 보입니다. [채팅 규약](specs/005-ts-chat/contracts/chat-protocol.md)과
 [채팅 확인 절차](specs/005-ts-chat/quickstart.md)를 참고하세요.

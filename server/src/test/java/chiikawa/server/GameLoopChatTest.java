@@ -89,6 +89,18 @@ class GameLoopChatTest {
         assertEquals(List.of(Message.chatMessage("b", "지금글")), b.sent);
     }
 
+    @Test void chatWorksAtResultAndRematchLobbyWithoutResettingRateLimit() {
+        var game = new GameLoopRematchTest(); game.start(2); game.finish();
+        var a = game.peers.getFirst(); var b = game.peers.getLast();
+        game.loop.handleMessage(a, Message.chat("다시하자"));
+        assertEquals(Message.chatMessage("p0", "다시하자"), b.last());
+        game.loop.handleMessage(a, Message.rematch()); game.loop.handleMessage(b, Message.rematch());
+        assertEquals("WAITING", game.last(a, MessageType.ROOM_STATE).fields().get(Message.PHASE));
+        game.loop.handleMessage(a, Message.chat("연속")); rejected(a, RejectCode.CHAT_TOO_FAST);
+        game.loop.handleMessage(b, Message.chat("준비할게"));
+        assertEquals(Message.chatMessage("p1", "준비할게"), a.last());
+    }
+
     @Test @Timeout(10) void concurrentQueueDeliveryHasIdenticalOrderAndNoDuplicates() throws Exception {
         var peers = List.of(join("a"), join("b"), join("c"));
         peers.forEach(c -> { c.clear(); c.latch = new CountDownLatch(3); });

@@ -2,6 +2,7 @@ package chiikawa.client;
 
 import static org.junit.jupiter.api.Assertions.*;
 import chiikawa.client.console.ConsoleClient;
+import chiikawa.common.protocol.Protocol;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -33,7 +34,7 @@ class ConsoleChatTest {
                 socket.setSoTimeout(2000);
                 var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 var writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
-                assertEquals("HELLO version=2|nickname=ts", reader.readLine());
+                assertEquals("HELLO version=" + Protocol.VERSION + "|nickname=ts", reader.readLine());
                 writer.println("WELCOME nickname=ts");
                 writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT");
                 if (!phase.equals("WAITING")) writer.println("RUN_STATE phase=" + phase

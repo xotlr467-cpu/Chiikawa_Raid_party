@@ -69,7 +69,8 @@ public final class MessageCodec {
         Set<String> knownKeys = switch (type) {
             case HELLO -> Set.of(Message.VERSION, Message.NICKNAME);
             case SELECT -> Set.of(Message.CHARACTER);
-            case READY, UNREADY, LEAVE -> Set.of();
+            case READY, UNREADY, LEAVE, REMATCH -> Set.of();
+            case REMATCH_STATE -> Set.of(Message.READY, Message.WAITING);
             case WELCOME -> Set.of(Message.NICKNAME);
             case ROOM_STATE -> Set.of(Message.PHASE, Message.PLAYERS);
             case GAME_START -> Set.of(Message.PLAYERS);

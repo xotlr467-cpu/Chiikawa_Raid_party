@@ -49,7 +49,7 @@ class ConsoleBattleTest {
             received = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             sent = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
             await("닉네임을 입력");
-            type("jy"); assertEquals("HELLO version=2|nickname=jy", received.readLine());
+            type("jy"); assertEquals("HELLO version=3|nickname=jy", received.readLine());
             sent.println("WELCOME nickname=jy");
             sent.println("ROOM_STATE phase=WAITING|players=ts:USAGI:WAIT,jy:CHIIKAWA:WAIT");
             await("명령 안내:");
@@ -209,7 +209,7 @@ class ConsoleBattleTest {
                 String help = console.await("명령 안내:");
                 assertTrue(help.contains("leave")); assertFalse(help.contains("play")); assertFalse(help.contains("end"));
                 console.type("end"); console.type("play c7"); console.type("hand"); console.type("help");
-                console.await("판이 끝났습니다. leave로 나갈 수 있습니다");
+                console.await("판이 끝났습니다. say <내용>으로 대화하거나 leave로 나갈 수 있습니다");
                 console.type("leave"); assertEquals("LEAVE", console.received.readLine());
             }
         }

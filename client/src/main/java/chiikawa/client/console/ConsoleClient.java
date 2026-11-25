@@ -38,8 +38,8 @@ public final class ConsoleClient {
     private final LinkedBlockingQueue<Event> events = new LinkedBlockingQueue<>();
     private final Deque<Event> pendingInput = new ArrayDeque<>();
     private final RoomView view = new RoomView();
-    private final BattleView battle = new BattleView();
-    private final RunView run = new RunView();
+    private BattleView battle = new BattleView();
+    private RunView run = new RunView();
     private ServerConnection connection;
     private Stage stage;
     private boolean gameStarted;
@@ -157,10 +157,17 @@ public final class ConsoleClient {
                 return;
             }
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
+            if (normalized.equals("again")) {
+                if (run.isOver()) connection.send(Message.rematch());
+                else output.println("경기가 끝난 뒤 다시 할 수 있습니다");
+                output.flush();
+                return;
+            }
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
                 if (run.isOver()) {
                     output.println("판이 끝났습니다. say <내용>으로 대화하거나 leave로 나갈 수 있습니다");
+                    output.println("again으로 다시 하기를 요청할 수 있습니다");
                     output.flush();
                     return;
                 }
@@ -253,6 +260,14 @@ public final class ConsoleClient {
             }
             case ROOM_STATE -> {
                 view.accept(message);
+                if (run.isOver() && view.phase().equals("WAITING")) {
+                    battle = new BattleView();
+                    battle.accept(Message.welcome(view.nickname()));
+                    run = new RunView();
+                    gameStarted = false;
+                    mapShown = false;
+                    output.println("로비로 돌아왔습니다. 캐릭터는 유지되고 준비가 취소됐습니다");
+                }
                 stage = Stage.JOINED;
                 output.println("참가자 목록 (" + view.players().size() + "/3)");
                 int order = 1;
@@ -292,6 +307,8 @@ public final class ConsoleClient {
                 run.accept(message);
                 output.println("지도를 받았습니다. 5층 최종보스까지 함께 갑니다 (map으로 다시 볼 수 있습니다)");
             }
+            case REMATCH_STATE -> output.println("다시 하기 대기: "
+                    + String.join(", ", chiikawa.common.protocol.RunEntries.decodeIds(message.field(Message.WAITING).orElseThrow())));
             case RUN_STATE -> {
                 run.accept(message);
                 gameStarted = true;
@@ -308,15 +325,23 @@ public final class ConsoleClient {
                     case VICTORY -> {
                         output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
                         printRunSummary();
+                        output.println("again으로 다시 하기 / leave로 나가기");
                     }
                     case DEFEAT -> {
                         output.println("패배… " + run.floor() + "층에서 모두 쓰러졌습니다");
                         printRunSummary();
+                        output.println("again으로 다시 하기 / leave로 나가기");
                     }
                     default -> { /* 전투 상태는 BATTLE_STATE로 보인다. */ }
                 }
             }
             case RUN_LOG -> {
+                if (message.field(Message.EVENT).orElse("").equals("MOVE")
+                        && java.util.Set.of("BATTLE", "MID_BOSS", "FINAL_BOSS").contains(message.field(Message.VALUE).orElse(""))) {
+                    String nickname = battle.nickname();
+                    battle = new BattleView();
+                    if (nickname != null) battle.accept(Message.welcome(nickname));
+                }
                 run.accept(message);
                 output.println(RunLogText.format(message));
             }
@@ -462,7 +487,9 @@ public final class ConsoleClient {
         if (choice.equalsIgnoreCase("skip")) {
             option = Message.SKIP;
         } else if (choice.matches("[0-9]+")) {
-            int index = Integer.parseInt(choice);
+            int index;
+            try { index = Integer.parseInt(choice); }
+            catch (NumberFormatException exception) { index = -1; }
             if (index < 1 || index > run.choices().size()) {
                 output.println(run.choices().isEmpty() ? "지금은 고를 것이 없습니다"
                         : "1~" + run.choices().size() + " 중에서 고르거나 skip을 입력하세요");
