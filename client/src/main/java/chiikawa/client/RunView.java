@@ -3,6 +3,7 @@ package chiikawa.client;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.RunEntries;
+import chiikawa.common.protocol.ResultStats;
 import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import chiikawa.common.protocol.RunEntries.ChoiceOption;
 import chiikawa.common.protocol.RunEntries.MapEdge;
@@ -35,6 +36,7 @@ public final class RunView {
     private List<Vote> votes = List.of();
     private List<String> waiting = List.of();
     private int totalRounds;
+    private ResultStats stats;
     private ChoiceKind choiceKind;
     private List<ChoiceOption> choices = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
@@ -58,6 +60,7 @@ public final class RunView {
                 nodes = nextNodes;
             }
             case RUN_STATE -> acceptState(message);
+            case RUN_STATS -> stats = ResultStats.fromMessage(message);
             case CHOICES -> {
                 ChoiceKind nextKind = ChoiceKind.valueOf(required(message, Message.KIND));
                 choices = ChoiceOption.decodeList(required(message, Message.OPTIONS));
@@ -124,6 +127,7 @@ public final class RunView {
     public synchronized List<Vote> votes() { return votes; }
     public synchronized List<String> waiting() { return waiting; }
     public synchronized int totalRounds() { return totalRounds; }
+    public synchronized Optional<ResultStats> stats() { return Optional.ofNullable(stats); }
     public synchronized Optional<ChoiceKind> choiceKind() { return Optional.ofNullable(choiceKind); }
     public synchronized List<ChoiceOption> choices() { return choices; }
     public synchronized List<Message> logs() { return List.copyOf(logs); }

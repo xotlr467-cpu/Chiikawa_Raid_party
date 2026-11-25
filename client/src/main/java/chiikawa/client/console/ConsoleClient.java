@@ -157,6 +157,12 @@ public final class ConsoleClient {
                 return;
             }
             String normalized = line.trim().toLowerCase(java.util.Locale.ROOT);
+            if (normalized.equals("stats")) {
+                if (run.isOver()) printStats();
+                else output.println("판이 끝난 뒤 통계를 볼 수 있습니다");
+                output.flush();
+                return;
+            }
             if (normalized.equals("again")) {
                 if (run.isOver()) connection.send(Message.rematch());
                 else output.println("경기가 끝난 뒤 다시 할 수 있습니다");
@@ -166,8 +172,13 @@ public final class ConsoleClient {
             if ((gameStarted || view.phase().equals("IN_GAME"))
                     && !normalized.equals("leave")) {
                 if (run.isOver()) {
+                    if (normalized.equals("help")) {
+                        output.println("결과 명령: stats (통계 다시 보기) / again (다시 하기) / say <내용> / leave");
+                        output.flush();
+                        return;
+                    }
                     output.println("판이 끝났습니다. say <내용>으로 대화하거나 leave로 나갈 수 있습니다");
-                    output.println("again으로 다시 하기를 요청할 수 있습니다");
+                    output.println("stats로 통계 다시 보기 / again으로 다시 하기 요청");
                     output.flush();
                     return;
                 }
@@ -248,6 +259,11 @@ public final class ConsoleClient {
         }
     }
 
+    private void printStats() {
+        run.stats().ifPresentOrElse(stats -> chiikawa.client.ResultStatsText.lines(stats).forEach(output::println),
+                () -> output.println("통계를 기다리고 있습니다"));
+    }
+
     private void handleMessage(Message message) {
         switch (message.type()) {
             case CHAT_MESSAGE -> output.println("[" + message.field(Message.NICKNAME).orElse("") + "] "
@@ -307,6 +323,7 @@ public final class ConsoleClient {
                 run.accept(message);
                 output.println("지도를 받았습니다. 5층 최종보스까지 함께 갑니다 (map으로 다시 볼 수 있습니다)");
             }
+            case RUN_STATS -> run.accept(message);
             case REMATCH_STATE -> output.println("다시 하기 대기: "
                     + String.join(", ", chiikawa.common.protocol.RunEntries.decodeIds(message.field(Message.WAITING).orElseThrow())));
             case RUN_STATE -> {
@@ -325,11 +342,13 @@ public final class ConsoleClient {
                     case VICTORY -> {
                         output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
                         printRunSummary();
+                        printStats();
                         output.println("again으로 다시 하기 / leave로 나가기");
                     }
                     case DEFEAT -> {
                         output.println("패배… " + run.floor() + "층에서 모두 쓰러졌습니다");
                         printRunSummary();
+                        printStats();
                         output.println("again으로 다시 하기 / leave로 나가기");
                     }
                     default -> { /* 전투 상태는 BATTLE_STATE로 보인다. */ }
