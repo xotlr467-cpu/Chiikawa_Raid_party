@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/ts-heartbeat`
 **Created**: 2026-11-25
-**Status**: 명세 완료
+**Status**: 구현·자동 확인 완료, 직접 확인·공동 검토 대기
 **명세 담당자**: ts
 **Input**: 종료 신호 없이 끊긴 연결을 양쪽에서 알아차리고 내 응답 속도를 확인한다.
 
