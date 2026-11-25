@@ -44,4 +44,4 @@ JavaFX Scene을 실제 CSS·레이아웃하여 입력 3개·버튼 1개·안내 
 
 ## 최종 합치기·재시험
 
-최신 main 합치기와 재시험 결과는 완료 뒤 이 절에 기록한다.
+`git pull origin main` 실행 결과 Already up to date. 그 뒤 루트 `./gradlew.bat test --rerun-tasks`로 전체를 다시 실행했다. 11개 빌드 작업이 모두 실제 실행되었고 **714개 통과, 실패 0, 오류 0, 건너뜀 0**으로 재확인했다. `git diff --check`도 통과했다.
