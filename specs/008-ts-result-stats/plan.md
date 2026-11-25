@@ -23,7 +23,7 @@ Run이 한 판의 RunStatistics를 소유하고 새 Battle마다 같은 객체�
 
 ## Project Structure
 
-- `common/.../protocol/ResultStats.java`: 불변 행·부문 순번과 인코딩/디코딩. Message/MessageType/MessageCodec에 RUN_STATS 추가.
+- `common/.../protocol/ResultStats.java`: 불변 행·부문 순번과 Message 생성·해석. MessageType/MessageCodec에 RUN_STATS 추가.
 - `server/.../battle/RunStatistics.java`: 판 누적·포화 합·서버 1등 선정. Battle의 효과·막음·쓰러짐에 연결.
 - `server/.../run/Run.java`: 통계 소유·공유, LEFT, 판 끝 전송.
 - `server/.../GameLoop.java`: 서버 전용 종류 분류 추가, 기존 순차 전송 유지.

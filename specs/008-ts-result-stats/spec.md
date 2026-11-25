@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/ts-result-stats`
 **Created**: 2026-11-25
-**Status**: 명세 완료
+**Status**: 구현·자동 확인 완료, 직접 확인·공동 검토 대기
 **명세 담당자**: ts
 **Input**: 판이 끝나면 사람마다 이번 판의 기여를 창과 콘솔에서 함께 본다.
 
