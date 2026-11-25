@@ -21,7 +21,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
     private final FlowPane cards = new FlowPane(14, 14);
     private final Button skip = new Button("건너뛰기");
 
-    ChoicePane(GameSession session, ImageCatalog images) {
+    ChoicePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session; this.images = images;
         clock = new RunClock(session);
         setPadding(new Insets(24));
@@ -34,7 +34,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         BorderPane.setMargin(scroll, new Insets(20, 0, 20, 0));
         skip.setOnAction(event -> session.skip());
         var leave = new Button("나가기");
-        leave.setOnAction(event -> session.leave());
+        leave.setOnAction(event -> requestLeave.run());
         setBottom(new HBox(16, skip, leave));
     }
 

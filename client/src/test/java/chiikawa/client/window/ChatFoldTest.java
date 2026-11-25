@@ -25,7 +25,7 @@ class ChatFoldTest {
         fold.sync(true, 0, List.of(), "태식");
         assertFalse(fold.expanded());
         assertEquals(0, fold.unread());
-        assertTrue(fold.toast().isEmpty());
+        assertTrue(fold.fresh().isEmpty());
     }
 
     @Test void foldedCountsOnlyOtherPeopleAndShowsTheLastThree() {
@@ -36,27 +36,27 @@ class ChatFoldTest {
         receive("지용", "3");
         assertEquals(3, fold.unread());
         assertEquals(List.of(new ChatEntry("태식", "내 글"), new ChatEntry("우사", "2"), new ChatEntry("지용", "3")),
-                fold.toast());
+                fold.fresh());
     }
 
-    @Test void syncWithoutNewMessagesKeepsTheToast() {
+    @Test void syncWithoutNewMessagesKeepsFreshMessages() {
         receive("지용", "1");
         assertFalse(fold.sync(true, received, List.copyOf(entries), "태식"));
-        assertEquals(1, fold.toast().size());
-        fold.clearToast();
-        assertTrue(fold.toast().isEmpty());
+        assertEquals(1, fold.fresh().size());
+        fold.clearFresh();
+        assertTrue(fold.fresh().isEmpty());
         assertEquals(1, fold.unread());
     }
 
-    @Test void expandingReadsEverythingAndStopsToasts() {
+    @Test void expandingReadsEverythingAndClearsFresh() {
         receive("지용", "1");
         fold.expand();
         assertTrue(fold.expanded());
         assertEquals(0, fold.unread());
-        assertTrue(fold.toast().isEmpty());
+        assertTrue(fold.fresh().isEmpty());
         assertFalse(receive("지용", "2"));
         assertEquals(0, fold.unread());
-        assertTrue(fold.toast().isEmpty());
+        assertTrue(fold.fresh().isEmpty());
         fold.collapse();
         assertFalse(fold.expanded());
         receive("지용", "3");
@@ -71,7 +71,7 @@ class ChatFoldTest {
         fold.sync(false, 0, List.of(), null);
         assertFalse(fold.expanded());
         assertEquals(0, fold.unread());
-        assertTrue(fold.toast().isEmpty());
+        assertTrue(fold.fresh().isEmpty());
         entries.clear();
         received = 0;
         receive("지용", "새 방");
@@ -85,7 +85,7 @@ class ChatFoldTest {
         receive("지용", "글100");
         receive("지용", "글101");
         assertEquals(2, fold.unread());
-        assertEquals(new ChatEntry("지용", "글101"), fold.toast().getLast());
+        assertEquals(new ChatEntry("지용", "글101"), fold.fresh().getLast());
     }
 
     @Test void sessionResetWithoutSeeingTheConnectScreenStartsOver() {
@@ -95,6 +95,6 @@ class ChatFoldTest {
         entries.add(new ChatEntry("우사", "다른 방"));
         assertTrue(fold.sync(true, 1, List.copyOf(entries), "태식"));
         assertEquals(1, fold.unread());
-        assertEquals(List.of(new ChatEntry("우사", "다른 방")), fold.toast());
+        assertEquals(List.of(new ChatEntry("우사", "다른 방")), fold.fresh());
     }
 }

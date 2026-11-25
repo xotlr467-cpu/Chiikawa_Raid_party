@@ -242,3 +242,49 @@
 .hand-card-picture { -fx-background-color: #f5ece0; -fx-background-radius: 8; }
 .hand-card-text { -fx-font-size: 12px; -fx-text-fill: #4a3a2e; }
 .gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff; }
+
+/* 007: 1280×720 판과 창 여백 (contracts/window-layout.md 1번) */
+.letterbox { -fx-background-color: #3b2f28; }
+.game-board { -fx-background-color: #fff8f0; }
+
+/* 007: 판 위에 겹쳐 뜨는 알림 (2번) */
+.notice-toast {
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0.2, 0, 2);
+}
+
+/* 007: 판 아래 채팅 줄(최근 글 칸 포함)과 펼치는 목록 (3번) */
+.chat-bar {
+    -fx-background-color: #fbefe3;
+    -fx-border-color: #e3cdb8;
+    -fx-border-width: 1 0 0 0;
+}
+.chat-bar .button { -fx-font-size: 14px; -fx-padding: 4 12; }
+.chat-bar .text-field { -fx-font-size: 14px; -fx-padding: 4 8; }
+.chat-unread { -fx-background-color: #d9587c; -fx-text-fill: #ffffff; -fx-font-weight: bold; }
+.chat-panel {
+    -fx-background-color: rgba(255, 255, 255, 0.97);
+    -fx-background-radius: 12;
+    -fx-border-color: #e3cdb8;
+    -fx-border-radius: 12;
+    -fx-padding: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0.2, 0, 3);
+}
+.chat-panel .button { -fx-font-size: 13px; -fx-padding: 3 12; }
+.chat-panel-title { -fx-font-weight: bold; -fx-text-fill: #5a3e2b; }
+.chat-preview {
+    -fx-font-size: 14px;
+    -fx-text-fill: #4a3a2e;
+    -fx-padding: 4 10;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+.chat-preview-empty { -fx-text-fill: #a08f80; }
+.chat-preview-new { -fx-background-color: #ffe9a8; -fx-font-weight: bold; }
+
+/* 007: 나가기 확인 창 (4번) */
+.leave-dialog .header-panel .label { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #5a3e2b; }
+.leave-dialog .content.label { -fx-font-size: 15px; -fx-line-spacing: 3; }
+.danger-button { -fx-background-color: #d9587c; -fx-text-fill: #ffffff; -fx-font-weight: bold; }
+.danger-button:hover { -fx-background-color: #c4466a; }

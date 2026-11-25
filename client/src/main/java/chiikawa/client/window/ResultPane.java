@@ -34,7 +34,7 @@ final class ResultPane implements GameWindow.Screen {
     private final VBox logLines = new VBox(6);
     private final BorderPane root = new BorderPane();
 
-    ResultPane(GameSession session, ImageCatalog images) {
+    ResultPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
         this.images = images;
 
@@ -70,7 +70,7 @@ final class ResultPane implements GameWindow.Screen {
 
         Button leave = new Button("나가기");
         leave.getStyleClass().add("primary-button");
-        leave.setOnAction(event -> session.leave());
+        leave.setOnAction(event -> requestLeave.run());
         rematch.setOnAction(event -> session.rematch());
         rematch.setAccessibleText("다시 하기 · 모두 동의하면 로비로 돌아갑니다");
         rematchStatus.setWrapText(true);

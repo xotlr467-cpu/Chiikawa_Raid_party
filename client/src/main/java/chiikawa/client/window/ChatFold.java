@@ -6,22 +6,22 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 채팅 목록의 접힘/펼침, 안 읽은 글 수, 접힌 동안 잠깐 보일 새 글 (007 data-model 3번).
+ * 채팅 목록의 접힘/펼침, 안 읽은 글 수, 접힌 동안 받은 새 글 (007 data-model 3번).
  * 화면 요소를 갖지 않아 화면 없이 시험한다. 창의 화면 스레드에서만 쓴다.
  */
 final class ChatFold {
-    /** 접힌 동안 잠깐 보이는 새 글의 최대 줄 수. */
-    static final int TOAST_LIMIT = 3;
+    /** 접힌 동안 받은 새 글을 기억하는 최대 개수. */
+    static final int FRESH_LIMIT = 3;
 
     private boolean expanded;
     private int unread;
-    private final List<ChatEntry> toast = new ArrayList<>();
+    private final List<ChatEntry> fresh = new ArrayList<>();
     private int lastReceived;
 
     /**
      * GameSession의 채팅 상태를 맞춘다. 화면을 다시 그릴 때마다 부른다.
      *
-     * @return 접힌 상태에서 새 글을 받았으면 true (새 글 표시 시간을 다시 센다)
+     * @return 접힌 상태에서 새 글을 받았으면 true (새 글 강조 시간을 다시 센다)
      */
     boolean sync(boolean joined, int received, List<ChatEntry> entries, String me) {
         if (!joined) {
@@ -41,15 +41,14 @@ final class ChatFold {
             unread = 0;
             return false;
         }
-        List<ChatEntry> fresh = entries.subList(entries.size() - count, entries.size());
-        for (ChatEntry entry : fresh) {
+        for (ChatEntry entry : entries.subList(entries.size() - count, entries.size())) {
             if (!Objects.equals(entry.nickname(), me)) {
                 unread++;
             }
-            toast.add(entry);
+            fresh.add(entry);
         }
-        while (toast.size() > TOAST_LIMIT) {
-            toast.removeFirst();
+        while (fresh.size() > FRESH_LIMIT) {
+            fresh.removeFirst();
         }
         return true;
     }
@@ -57,16 +56,16 @@ final class ChatFold {
     void expand() {
         expanded = true;
         unread = 0;
-        toast.clear();
+        fresh.clear();
     }
 
     void collapse() {
         expanded = false;
     }
 
-    /** 새 글 표시 시간이 끝났다. 안 읽은 수는 그대로 둔다. */
-    void clearToast() {
-        toast.clear();
+    /** 새 글 강조 시간이 끝났다. 안 읽은 수는 그대로 둔다. */
+    void clearFresh() {
+        fresh.clear();
     }
 
     boolean expanded() {
@@ -77,14 +76,14 @@ final class ChatFold {
         return unread;
     }
 
-    List<ChatEntry> toast() {
-        return List.copyOf(toast);
+    List<ChatEntry> fresh() {
+        return List.copyOf(fresh);
     }
 
     private void reset(int received) {
         expanded = false;
         unread = 0;
-        toast.clear();
+        fresh.clear();
         lastReceived = received;
     }
 }
