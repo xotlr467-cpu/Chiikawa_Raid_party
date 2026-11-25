@@ -53,7 +53,7 @@
 
 - [x] T020 [P] [@ts] README.md의 "창으로 하기"에 나가기 확인 창, 창 크기에 맞춰 커지는 화면, 아래 채팅 줄과 기록 열기를 짧게 적는다
 - [x] T021 [@ts] 루트 `./gradlew.bat test` 전체 통과를 확인하고 결과와 화면 사진 확인 요약을 specs/007-ts-leave-and-fit/verification.md에 적는다
-- [ ] T022 [@ts] `speckit-analyze`로 spec·plan·tasks가 서로 맞는지 보고 specs/007-ts-leave-and-fit/analysis.md에 적고 어긋난 곳을 고친다
+- [x] T022 [@ts] `speckit-analyze`로 spec·plan·tasks가 서로 맞는지 보고 specs/007-ts-leave-and-fit/analysis.md에 적고 어긋난 곳을 고친다
 - [ ] T023 [@ts] quickstart 시나리오 A~D를 창 1~3개로 직접 따라 해 본다(사람이 직접. SC-001·SC-004 포함)
 
 ## Dependencies & Execution Order
