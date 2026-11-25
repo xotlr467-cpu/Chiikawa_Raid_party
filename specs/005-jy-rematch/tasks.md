@@ -26,9 +26,11 @@ Tests: FR-011에 따라 시험 먼저 작성하고 실패 확인 뒤 구현한�
 ## Phase 5: 검증과 인계
 - [x] T013 `tools/verification/RematchSmoke.java`로 실제 TCP 1·2·3인 동일 연결 두 판과 끊김 후 복귀를 확인한다 [@jy]
 - [x] T014 `README.md`와 `specs/005-jy-rematch/quickstart.md`에 v3·again·다시 하기·검증 결과를 기록하고 전체 build를 확인한다 [@jy]
-- [ ] T015 ts 검토를 위한 v3 규약·설계·구현 PR을 열고 `specs/005-jy-rematch/tasks.md`에 남은 수동 확인을 구분한다 [@jy]
+- [x] T015 ts 검토를 위한 v3 규약·설계·구현 PR을 열고 `specs/005-jy-rematch/tasks.md`에 남은 수동 확인을 구분한다 [@jy]
 
 ## Dependencies / parallel example
 T001 → T002 → T003 → T004/T005 → T006 → T007/T009 → T008/T010 → T011 → T012 → T013~T015.
 시험 T004·T005는 파일이 달라 독립 작성 가능하다. 같은 GameLoop·GameSession 수정은 순차 처리한다.
 US1 MVP는 연결 유지 로비 복귀와 다음 READY 시작이다. US2로 끊김과 늦은 타이머 격리를 추가한다.
+
+검토 요청: PR #60을 열었다. ts의 규약 v3 검토·승인 및 quickstart의 수동 창 확인은 병합 전 남은 확인이다.
