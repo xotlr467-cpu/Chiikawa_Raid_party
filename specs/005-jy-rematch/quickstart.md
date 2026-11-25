@@ -26,9 +26,9 @@ java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/bui
 
 2026-11-25:
 
-- 전체 `build :client:installDist :server:installDist` 성공. JUnit 612개, 실패/오류 0.
+- 최신 main(PR #59) 병합 후 전체 `build :client:installDist :server:installDist` 성공. JUnit 618개, 실패/오류 0.
 - 구현 전 새 규약·클라이언트 API가 없어 시험이 실패하는 것을 확인한 뒤 구현했다.
-- RematchSmoke: 1인 로비 승인 2.274ms, 2인 5.889ms, 3인 0.873ms.
+- 최종 RematchSmoke: 1인 로비 승인 3.805ms, 2인 0.856ms, 3인 0.991ms.
   모두 같은 연결에서 두 판 완료, 각 연결 HELLO 1회, 새 지도 2회.
   최대 HP·시작 덱·보호막/강화 초기화 및 2·3인 대기 중 끊김 후 복귀도 통과했다.
 - FakeTurnTimer 회귀 시험: 지난 판의 token은 새 판에 영향 없음, 현재 token은 정상 마감.
@@ -37,3 +37,7 @@ java "-Dstdout.encoding=UTF-8" -cp "client/build/install/client/lib/*;server/bui
 - 직접 창에서 버튼을 클릭해 연속 두 판을 플레이하는 수동 확인은 아직 하지 않았다.
   자동 TCP 검증과 렌더링 확인으로 대체했다고 주장하지 않는다. 배포/병합 전 위 2~8번을 확인한다.
 - 규약 v3와 구현은 ts 검토가 필요하다. main에는 직접 반영하지 않는다.
+- 최신 타이머 수정(PR #59)과 합치면서 같은 전역 token을 공유하도록 정리했고,
+  취소·로비 복귀 때 무효화와 rematch 회귀 시험을 유지했다. 친구의 접속·콘솔 수정도 보존했다.
+- 병합 직후 기존 ConsoleClientTest 한 항목이 소켓 종료 오류로 한 번 실패했다.
+  해당 클래스 단독 재실행과 이후 전체 build 재실행은 통과했다.
