@@ -47,6 +47,9 @@ class ConsoleClientTest {
             assertEquals("LEAVE", reader.readLine());
         });
         assertTrue(output.contains("닉네임은 1~12자"));
+        assertTrue(output.contains("다른 컴퓨터의 서버면 서버 창에 보이는 주소"));
+        assertTrue(output.contains("run-client.bat <주소> <포트>"));
+        assertTrue(output.contains("이 컴퓨터의 서버는 localhost"));
         assertTrue(output.contains("입장 완료: 지용"));
         assertTrue(output.contains("P1 태식 [우사기] 준비완료"));
         assertTrue(output.contains("P2 지용 [미선택] 준비안됨"));
