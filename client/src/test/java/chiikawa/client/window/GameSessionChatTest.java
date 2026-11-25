@@ -44,6 +44,22 @@ class GameSessionChatTest {
         session.disconnected(); assertTrue(session.chatEntries().isEmpty());
     }
 
+    @Test void receivedCountKeepsGrowingPastTheLimitAndResetsOnLeave() {
+        assertEquals(0, session.chatReceived());
+        join();
+        session.sendChat("안녕");
+        assertEquals(0, session.chatReceived());
+        for (int i = 0; i < 102; i++) session.accept(Message.chatMessage("태식", "글" + i));
+        assertEquals(102, session.chatReceived());
+        assertEquals(100, session.chatEntries().size());
+        session.leave();
+        assertEquals(0, session.chatReceived());
+        join(); session.accept(Message.chatMessage("지용", "새방"));
+        assertEquals(1, session.chatReceived());
+        session.disconnected();
+        assertEquals(0, session.chatReceived());
+    }
+
     @Test void allSignalsUseNormalChat() {
         join();
         for (String text : ChatRules.QUICK_SIGNALS) assertTrue(session.sendChat(text));

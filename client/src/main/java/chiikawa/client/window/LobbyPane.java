@@ -34,7 +34,7 @@ final class LobbyPane implements GameWindow.Screen {
     private final Button unready = new Button("준비 취소");
     private final BorderPane root = new BorderPane();
 
-    LobbyPane(GameSession session, ImageCatalog images) {
+    LobbyPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
 
         Label title = new Label("로비");
@@ -60,7 +60,7 @@ final class LobbyPane implements GameWindow.Screen {
         ready.setOnAction(event -> session.ready());
         unready.setOnAction(event -> session.unready());
         Button leave = new Button("나가기");
-        leave.setOnAction(event -> session.leave());
+        leave.setOnAction(event -> requestLeave.run());
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
         HBox buttons = new HBox(12, leave, gap, unready, ready);

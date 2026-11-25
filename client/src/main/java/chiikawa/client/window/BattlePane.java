@@ -57,7 +57,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     private Timeline hpAnimation;
     private List<String> shownLogs = List.of();
 
-    public BattlePane(GameSession session, ImageCatalog images) {
+    public BattlePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
         this.images = images;
         hand = new HandPane(session, images);
@@ -65,7 +65,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         heading.getStyleClass().add("battle-heading");
         heading.setWrapText(true);
         var leave = new Button("나가기");
-        leave.setOnAction(event -> session.leave());
+        leave.setOnAction(event -> requestLeave.run());
         endTurn.getStyleClass().add("primary-button");
         endTurn.setOnAction(event -> session.endTurn());
         logToggle.setAccessibleText("전투 기록 보기");

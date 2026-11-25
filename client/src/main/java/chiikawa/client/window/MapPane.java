@@ -27,14 +27,14 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     private final VBox voters = new VBox(4);
     private final MapCanvas canvas = new MapCanvas();
 
-    MapPane(GameSession session) {
+    MapPane(GameSession session, Runnable requestLeave) {
         this.session = session;
         clock = new RunClock(session);
         setPadding(new Insets(18));
         var title = new Label("다음 길을 골라주세요");
         title.getStyleClass().add("screen-title");
         var leave = new Button("나가기");
-        leave.setOnAction(event -> session.leave());
+        leave.setOnAction(event -> requestLeave.run());
         setTop(new VBox(6, title, new HBox(24, position, clock, leave),
                 new Label("칸을 눌러 투표 · 마감 전 변경 가능 · 노란 테두리: 현재 / 초록 테두리: 선택 가능 / 파랑: 지나온 길")));
         setCenter(canvas);
