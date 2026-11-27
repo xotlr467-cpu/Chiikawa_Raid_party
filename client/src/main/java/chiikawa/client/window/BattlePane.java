@@ -53,6 +53,9 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     private final EffectLayer effects = new EffectLayer();
     private final Map<String, StackPane> targets = new HashMap<>();
     private final Map<String, Double> displayedHp = new HashMap<>();
+    private final Map<String, CharacterSprite> sprites = new HashMap<>();
+    private CharacterSprite monsterSprite;
+    private chiikawa.common.model.MonsterKind spriteKind;
     private final Timeline countdown;
     private Timeline hpAnimation;
     private List<String> shownLogs = List.of();
@@ -100,6 +103,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                 effects.clear();
                 if (hpAnimation != null) hpAnimation.stop();
                 displayedHp.clear();
+                sprites.values().forEach(CharacterSprite::idle);
+                if (monsterSprite != null) monsterSprite.idle();
             } else countdown.play();
         });
     }
@@ -149,7 +154,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             energy.getStyleClass().add("energy-pill");
             var line = new HBox(6, energy, buff(player.buff()));
             line.setAlignment(Pos.CENTER);
-            var body = new VBox(3, standing(images.character(player.character(), PLAYER_IMAGE), acting, 110),
+            var sprite = sprites.compute(player.nickname(), (nickname, existing) ->
+                    existing != null && existing.character() == player.character() ? existing
+                            : images.sprite(player.character(), PLAYER_IMAGE));
+            sprite.setActive("ALIVE".equals(player.state()));
+            var body = new VBox(3, standing(sprite, acting, 110),
                     name, gauge(player.nickname(), player.hp(), player.maxHp(), player.shield(), PLAYER_GAUGE), line,
                     small("손패 " + player.handSize() + " · 덱 " + player.deckSize() + " · 버림 " + player.discardSize()));
             body.setAlignment(Pos.BOTTOM_CENTER);
@@ -160,8 +169,13 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
         var monster = battle.monster();
         if (monster != null) {
+            if (battle.monsterKind() != null && (monsterSprite == null || spriteKind != battle.monsterKind())) {
+                spriteKind = battle.monsterKind();
+                monsterSprite = images.monsterSprite(spriteKind, monster.name(), MONSTER_IMAGE);
+            }
+            if (monsterSprite != null) monsterSprite.setActive(monster.hp() > 0);
             var picture = battle.monsterKind() == null ? images.monster(monster.name(), MONSTER_IMAGE)
-                    : images.monster(battle.monsterKind(), monster.name(), MONSTER_IMAGE);
+                    : monsterSprite;
             var intent = new Label("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description());
             intent.getStyleClass().add("monster-intent");
             intent.setWrapText(true);
@@ -183,6 +197,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             shownLogs = lines;
         }
         hand.refresh();
+        for (var event : session.takeMotions()) {
+            var sprite = BattleEntries.MONSTER_TARGET.equals(event.target()) ? monsterSprite : sprites.get(event.target());
+            if (sprite != null) sprite.play(event.motion());
+        }
+        sprites.keySet().retainAll(battle.players().stream().map(player -> player.nickname()).toList());
         effects.show(session.takeChanges(), targets, endTurn);
     }
 

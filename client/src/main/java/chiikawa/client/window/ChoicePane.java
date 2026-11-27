@@ -18,16 +18,18 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
     private final Label title = new Label();
     private final Label status = new Label();
     private final RunClock clock;
+    private final VictoryPortraits portraits;
     private final FlowPane cards = new FlowPane(14, 14);
     private final Button skip = new Button("건너뛰기");
 
     ChoicePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session; this.images = images;
         clock = new RunClock(session);
+        portraits = new VictoryPortraits(images);
         setPadding(new Insets(24));
         title.getStyleClass().add("screen-title");
         status.setWrapText(true);
-        setTop(new VBox(8, title, status, clock));
+        setTop(new HBox(20, new VBox(8, title, status, clock), portraits));
         var scroll = new ScrollPane(cards);
         scroll.setFitToWidth(true);
         setCenter(scroll);
@@ -42,6 +44,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         boolean upgrade = session.run().choiceKind().orElse(null) == ChoiceKind.UPGRADE;
+        portraits.refresh(session, session.run().phase().orElse(null) == chiikawa.common.model.RunPhase.REWARD);
         title.setText(upgrade ? "카드 한 장을 강화하세요" : "전투 보상 · 카드 한 장을 고르세요");
         status.setText(session.waitingForOthers() ? "다른 사람을 기다리는 중 · 남은 사람: " + String.join(", ", session.run().waiting())
                 : session.choicePending() ? "선택 요청을 확인하는 중입니다"
