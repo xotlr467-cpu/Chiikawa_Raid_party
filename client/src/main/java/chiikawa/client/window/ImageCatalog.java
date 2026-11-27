@@ -4,6 +4,7 @@ import chiikawa.common.model.CardKind;
 import chiikawa.common.model.Character;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javafx.geometry.Pos;
@@ -11,6 +12,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 
 /**
@@ -19,6 +22,51 @@ import javafx.scene.layout.StackPane;
  */
 public final class ImageCatalog {
     private final Map<String, Optional<Image>> loaded = new HashMap<>();
+    private final Map<String, Optional<List<MotionFrame>>> motions = new HashMap<>();
+    record MotionFrame(Image image, int delayMs) {}
+
+    CharacterSprite sprite(Character character, double size) {
+        return new CharacterSprite(this, character, size);
+    }
+
+    Optional<List<MotionFrame>> motion(Character character, CharacterMotion motion) {
+        return motion(motion.path(character));
+    }
+
+    CharacterSprite monsterSprite(chiikawa.common.model.MonsterKind kind, String name, double size) {
+        return new CharacterSprite(this, kind, name, size);
+    }
+
+    Optional<List<MotionFrame>> motion(String resource) {
+        return motions.computeIfAbsent(resource, path -> {
+            try (var input = ImageCatalog.class.getClassLoader().getResourceAsStream(path)) {
+                if (input == null) return Optional.empty();
+                GifClip clip = GifClip.read(input);
+                // One union for the whole clip: trimming each frame separately would cause jitter.
+                int left = clip.width(), top = clip.height(), right = -1, bottom = -1;
+                for (var frame : clip.frames()) {
+                    for (int y = 0; y < clip.height(); y++) {
+                        for (int x = 0; x < clip.width(); x++) {
+                            if ((frame.argb()[y * clip.width() + x] >>> 24) == 0) continue;
+                            left = Math.min(left, x); top = Math.min(top, y);
+                            right = Math.max(right, x); bottom = Math.max(bottom, y);
+                        }
+                    }
+                }
+                final int cropX = right < 0 ? 0 : left, cropY = right < 0 ? 0 : top;
+                final int width = right < 0 ? clip.width() : right - left + 1;
+                final int height = right < 0 ? clip.height() : bottom - top + 1;
+                return Optional.of(clip.frames().stream().map(frame -> {
+                    var image = new WritableImage(width, height);
+                    image.getPixelWriter().setPixels(0, 0, width, height,
+                            PixelFormat.getIntArgbInstance(), frame.argb(), cropY * clip.width() + cropX, clip.width());
+                    return new MotionFrame(image, frame.delayMs());
+                }).toList());
+            } catch (java.io.IOException | RuntimeException exception) {
+                return Optional.empty();
+            }
+        });
+    }
 
     public Optional<Image> image(String path) {
         return loaded.computeIfAbsent(path, ImageCatalog::load);
@@ -45,10 +93,34 @@ public final class ImageCatalog {
         Optional<Image> image = image(path);
         if (image.isPresent()) {
             ImageView view = new ImageView(image.get());
+            if (path.startsWith("images/characters/")) {
+                Image source = image.get();
+                int w = (int) source.getWidth(), h = (int) source.getHeight();
+                int left = w, top = h, right = -1, bottom = -1;
+                var pixels = source.getPixelReader();
+                if (pixels != null) {
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            if ((pixels.getArgb(x, y) >>> 24) == 0) continue;
+                            left = Math.min(left, x); top = Math.min(top, y);
+                            right = Math.max(right, x); bottom = Math.max(bottom, y);
+                        }
+                    }
+                    if (right >= 0) view.setViewport(new javafx.geometry.Rectangle2D(
+                            left, top, right - left + 1, bottom - top + 1));
+                }
+            }
             view.setFitWidth(width);
             view.setFitHeight(height);
             view.setPreserveRatio(true);
             view.setSmooth(true);
+            if (path.startsWith("images/characters/")) {
+                StackPane box = new StackPane(view);
+                box.setMinSize(width, height);
+                box.setPrefSize(width, height);
+                box.setMaxSize(width, height);
+                return box;
+            }
             return view;
         }
         Label label = new Label(name);
@@ -64,6 +136,9 @@ public final class ImageCatalog {
 
     private static Optional<Image> load(String path) {
         URL url = ImageCatalog.class.getClassLoader().getResource(path);
+        if (url == null && path.endsWith(".png")) {
+            url = ImageCatalog.class.getClassLoader().getResource(path.substring(0, path.length() - 4) + ".jpg");
+        }
         if (url == null) {
             return Optional.empty();
         }

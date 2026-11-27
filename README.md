@@ -182,6 +182,38 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 창 화면의 확인 절차는 [그래픽 화면 quickstart](specs/003-ts-graphic-screens/quickstart.md),
 화면별 요소는 [화면 계약](specs/003-ts-graphic-screens/contracts/screens.md)을 참고하세요.
 
+## 캐릭터 GIF 모션
+
+기존 `images/characters/CHIIKAWA.png` 등의 정지 그림을 유지하고 아래 폴더에 GIF를 넣습니다.
+실행 중에 넣었다면 게임 창을 닫고 `./run-game.bat`으로 다시 실행합니다.
+
+```text
+client/src/main/resources/images/characters/
+├── CHIIKAWA/
+│   ├── idle.gif
+│   ├── attack.gif
+│   ├── hit.gif
+│   ├── support.gif
+│   └── victory.gif
+├── HACHIWARE/  (위와 같은 5개)
+└── USAGI/      (idle.gif, attack.gif, hit.gif, victory.gif)
+```
+
+로비·전투에서 대기를 반복합니다. 공격·피격·응원은 승인된 서버 기록에 따라 한 번 재생한 뒤 대기로 돌아갑니다.
+`support.gif`는 치이카와의 회복·하치와레의 강화에 사용합니다. 우사기는 필요 없습니다.
+준비 완료와 승리 후 보상·최종 결과에서도 승리 모션을 한 번 보여줍니다.
+파일이 없거나 손상되면 대기, 기존 PNG/JPG, 이름 순서로 대신 표시합니다.
+GIF는 최대 1024×1024, 500프레임, 한 주기 60초, 합성 프레임 총 3,200만 픽셀까지 지원합니다.
+제로 지연 프레임은 100ms로 표시합니다. 짧고 작은 투명 배경 GIF를 권장합니다.
+자료별 출처·권리자·받은 날·이용 조건은 아래 외부 자료 규칙에 따라 로컬 `images/SOURCES.md`에 기록합니다.
+원본 GIF는 코드 변경과 함께 커밋하지 않습니다.
+세부 동작과 확인 방법은 [모션 계약](specs/011-jy-character-motion/contracts/character-motion.md),
+[확인 절차](specs/011-jy-character-motion/quickstart.md)를 참고하세요.
+
+몬스터도 `images/monster/GOBLIN/`, `CHIMERA/`, `DEKATSUYO/`, `ANOKO/` 각각에
+`idle.gif`, `attack.gif`, `hit.gif`를 넣습니다. 기존 `images/monster/GOBLIN.png` 등은 유지합니다.
+몬스터 행동 승인 로그에 공격, 실제 HP 피해 로그에 피격을 한 번 재생합니다.
+
 ## 외부 자료와 라이선스
 
 - 시험 전용: JUnit 5.11.4 — Eclipse Public License 2.0.

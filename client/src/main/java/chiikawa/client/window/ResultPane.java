@@ -28,9 +28,11 @@ final class ResultPane implements GameWindow.Screen {
     private final VBox combatants = new VBox(8);
     private final VBox logLines = new VBox(8);
     private final BorderPane root = new BorderPane();
+    private final VictoryPortraits portraits;
 
     ResultPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
+        portraits = new VictoryPortraits(images);
         outcome.getStyleClass().add("result-title");
         round.getStyleClass().add("subtitle");
         round.setWrapText(true);
@@ -54,7 +56,9 @@ final class ResultPane implements GameWindow.Screen {
         rematchStatus.setWrapText(true);
         HBox buttons = new HBox(12, rematch, leave);
         buttons.setAlignment(Pos.CENTER_RIGHT);
-        root.setTop(header); root.setCenter(body);
+        HBox summary = new HBox(20, header, portraits);
+        summary.setAlignment(Pos.CENTER);
+        root.setTop(summary); root.setCenter(body);
         root.setBottom(new VBox(6, rematchStatus, buttons));
         BorderPane.setMargin(body, new Insets(12, 0, 12, 0));
         root.setPadding(new Insets(20));
@@ -78,6 +82,7 @@ final class ResultPane implements GameWindow.Screen {
                 : !session.rematchWaiting().isEmpty() ? "다시 하기 대기: " + String.join(", ", session.rematchWaiting())
                 : "모두 다시 하기를 누르면 연결을 유지한 채 로비로 돌아갑니다");
         boolean victory = session.run().phase().orElse(null) == RunPhase.VICTORY;
+        portraits.refresh(session, victory);
         outcome.setText(victory ? "최종 승리!" : session.run().floor() + "층에서 패배");
         outcome.getStyleClass().removeAll("result-victory", "result-defeat");
         outcome.getStyleClass().add(victory ? "result-victory" : "result-defeat");

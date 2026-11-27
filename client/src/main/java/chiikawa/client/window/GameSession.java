@@ -47,6 +47,13 @@ public final class GameSession {
     /** HELLO를 보내고 답을 기다린다. 그동안 접속 버튼을 다시 누를 수 없다. */
     private boolean connecting;
     private List<StateChange> changes = List.of();
+    private final List<MotionEvent> motions = new ArrayList<>();
+
+    List<MotionEvent> takeMotions() {
+        var pending = List.copyOf(motions);
+        motions.clear();
+        return pending;
+    }
     private TargetSelection targetSelection;
     private boolean choicePending;
     private List<String> rematchReady = List.of();
@@ -299,6 +306,7 @@ public final class GameSession {
             battle = new BattleView();
             if (room.nickname() != null) battle.accept(Message.welcome(room.nickname()));
             changes = List.of();
+            motions.clear();
             targetSelection = null;
         }
         var previous = message.type() == MessageType.BATTLE_STATE ? StateChange.Snapshot.capture(battle) : null;
@@ -321,6 +329,9 @@ public final class GameSession {
             return;
         }
         switch (message.type()) {
+            case BATTLE_LOG -> {
+                if (screen == ScreenState.BATTLE) motions.addAll(MotionEvent.from(message));
+            }
             case CHAT_MESSAGE -> {
                 if (canChat()) {
                     String nickname = message.field(Message.NICKNAME).orElse("");
@@ -341,6 +352,7 @@ public final class GameSession {
                     if (room.nickname() != null) battle.accept(Message.welcome(room.nickname()));
                     run = new RunView();
                     changes = List.of();
+                    motions.clear();
                     targetSelection = null;
                     choicePending = false;
                     rematchReady = List.of();
@@ -442,6 +454,7 @@ public final class GameSession {
         battle = new BattleView();
         run = new RunView();
         changes = List.of();
+        motions.clear();
         targetSelection = null;
         choicePending = false;
         rematchReady = List.of();

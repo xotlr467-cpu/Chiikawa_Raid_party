@@ -28,6 +28,8 @@ final class LobbyPane implements GameWindow.Screen {
     private final GameSession session;
     private final Map<Character, Button> cards = new EnumMap<>(Character.class);
     private final Map<Character, Label> pickedBy = new EnumMap<>(Character.class);
+    private final Map<Character, CharacterSprite> sprites = new EnumMap<>(Character.class);
+    private final Map<Character, String> readyOwners = new EnumMap<>(Character.class);
     private final Label playersTitle = new Label();
     private final VBox playerRows = new VBox(8);
     private final Button ready = new Button("준비");
@@ -73,6 +75,12 @@ final class LobbyPane implements GameWindow.Screen {
         BorderPane.setMargin(playersPanel, new Insets(0, 0, 0, 24));
         BorderPane.setMargin(buttons, new Insets(24, 0, 0, 0));
         root.setPadding(new Insets(32));
+        root.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                readyOwners.clear();
+                sprites.values().forEach(CharacterSprite::idle);
+            }
+        });
     }
 
     private Button characterCard(Character character, ImageCatalog images) {
@@ -89,7 +97,9 @@ final class LobbyPane implements GameWindow.Screen {
         picked.setAlignment(Pos.TOP_CENTER);
         pickedBy.put(character, picked);
 
-        VBox content = new VBox(10, images.character(character, 160), name, role, picked);
+        var sprite = images.sprite(character, 160);
+        sprites.put(character, sprite);
+        VBox content = new VBox(10, sprite, name, role, picked);
         content.setAlignment(Pos.CENTER);
 
         Button card = new Button(character.displayName());
@@ -119,6 +129,14 @@ final class LobbyPane implements GameWindow.Screen {
         for (Character character : Character.values()) {
             Optional<PlayerEntry> owner = players.stream().filter(p -> p.character() == character).findFirst();
             Button card = cards.get(character);
+            String readyOwner = owner.filter(PlayerEntry::ready).map(PlayerEntry::nickname).orElse(null);
+            if (readyOwner != null && !readyOwner.equals(readyOwners.get(character))) {
+                sprites.get(character).play(CharacterMotion.VICTORY);
+            } else if (readyOwner == null && readyOwners.containsKey(character)) {
+                sprites.get(character).idle();
+            }
+            if (readyOwner == null) readyOwners.remove(character);
+            else readyOwners.put(character, readyOwner);
             card.getStyleClass().removeAll("character-card-mine", "character-card-taken");
             Label picked = pickedBy.get(character);
             if (owner.isEmpty()) {
