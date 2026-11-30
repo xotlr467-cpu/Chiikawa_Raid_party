@@ -19,16 +19,23 @@ final class CharacterSprite extends StackPane {
     private CharacterMotion motion;
     private boolean active = true;
     private String monsterPath;
+    private final double size;
 
     CharacterSprite(ImageCatalog images, chiikawa.common.model.MonsterKind kind, String name, double size) {
         this(images, null, images.monster(kind, name, size), name, size);
         monsterPath = "images/monster/" + kind.name() + "/";
         motion = null;
+        // 첫 공격·맞음 때 화면이 멈춰 동작이 잘려 보이지 않게 미리 읽어 둔다.
+        images.preload(monsterClip(CharacterMotion.ATTACK));
+        images.preload(monsterClip(CharacterMotion.HIT));
         idle();
     }
 
     CharacterSprite(ImageCatalog images, Character character, double size) {
         this(images, character, images.character(character, size), character.displayName(), size);
+        for (CharacterMotion each : CharacterMotion.values()) {
+            if (each != CharacterMotion.IDLE) images.preload(each.path(character));
+        }
         idle();
     }
 
@@ -36,6 +43,7 @@ final class CharacterSprite extends StackPane {
         this.images = images;
         this.character = character;
         this.still = still;
+        this.size = size;
         setMinSize(size, size); setPrefSize(size, size); setMaxSize(size, size);
         picture.setFitWidth(size); picture.setFitHeight(size);
         picture.setPreserveRatio(true); picture.setSmooth(true);
@@ -68,9 +76,13 @@ final class CharacterSprite extends StackPane {
         if (active) start(requested);
     }
 
+    private String monsterClip(CharacterMotion motion) {
+        return monsterPath + motion.name().toLowerCase(java.util.Locale.ROOT) + ".gif";
+    }
+
     private void start(CharacterMotion requested) {
-        var frames = monsterPath == null ? images.motion(character, requested)
-                : images.motion(monsterPath + requested.name().toLowerCase(java.util.Locale.ROOT) + ".gif");
+        var clip = monsterPath == null ? images.clip(requested.path(character)) : images.clip(monsterClip(requested));
+        var frames = clip.map(ImageCatalog.MotionClip::frames);
         if (frames.isEmpty() && requested != CharacterMotion.IDLE) {
             // A missing action must not restart an already playing idle.
             idle();
@@ -83,6 +95,7 @@ final class CharacterSprite extends StackPane {
             return;
         }
         getChildren().setAll(picture);
+        place(clip.get());
         picture.setImage(frames.get().getFirst().image());
         animation = new Timeline();
         int elapsed = 0;
@@ -94,6 +107,21 @@ final class CharacterSprite extends StackPane {
         animation.setCycleCount(requested == CharacterMotion.IDLE ? Animation.INDEFINITE : 1);
         if (requested != CharacterMotion.IDLE) animation.setOnFinished(event -> idle());
         if (getScene() != null) animation.playFromStart();
+    }
+
+    /**
+     * 몬스터의 공격·맞음 GIF는 대기 GIF와 같은 배율·같은 원점으로 그린다. GIF마다 칸에 다시 꽉 채우면
+     * 움직임이 큰 GIF일수록 몬스터가 작아지고 발 위치가 바뀌기 때문이다. 캐릭터는 지금처럼 GIF마다 칸에 맞춘다.
+     */
+    private void place(ImageCatalog.MotionClip clip) {
+        MotionPlacement.Box reference = monsterPath == null ? null
+                : images.clip(monsterClip(CharacterMotion.IDLE)).map(ImageCatalog.MotionClip::box).orElse(null);
+        MotionPlacement placement = MotionPlacement.of(size, reference, clip.box());
+        picture.setFitWidth(placement.width());
+        picture.setFitHeight(placement.height());
+        // StackPane은 그림을 칸 가운데에 두므로, 가운데에서 정한 자리까지의 차이만큼 옮긴다.
+        picture.setTranslateX(placement.x() - (size - placement.width()) / 2);
+        picture.setTranslateY(placement.y() - (size - placement.height()) / 2);
     }
 
     private void stop() {
