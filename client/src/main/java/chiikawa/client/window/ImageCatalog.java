@@ -22,8 +22,10 @@ import javafx.scene.layout.StackPane;
  */
 public final class ImageCatalog {
     private final Map<String, Optional<Image>> loaded = new HashMap<>();
-    private final Map<String, Optional<List<MotionFrame>>> motions = new HashMap<>();
+    private final Map<String, Optional<MotionClip>> motions = new HashMap<>();
     record MotionFrame(Image image, int delayMs) {}
+    /** 투명 여백을 잘라 낸 프레임들과, 원래 판 안에서 잘라 낸 범위. 같은 판의 GIF끼리 크기·위치를 맞출 때 쓴다. */
+    record MotionClip(List<MotionFrame> frames, MotionPlacement.Box box) {}
 
     CharacterSprite sprite(Character character, double size) {
         return new CharacterSprite(this, character, size);
@@ -38,6 +40,10 @@ public final class ImageCatalog {
     }
 
     Optional<List<MotionFrame>> motion(String resource) {
+        return clip(resource).map(MotionClip::frames);
+    }
+
+    Optional<MotionClip> clip(String resource) {
         return motions.computeIfAbsent(resource, path -> {
             try (var input = ImageCatalog.class.getClassLoader().getResourceAsStream(path)) {
                 if (input == null) return Optional.empty();
@@ -56,12 +62,14 @@ public final class ImageCatalog {
                 final int cropX = right < 0 ? 0 : left, cropY = right < 0 ? 0 : top;
                 final int width = right < 0 ? clip.width() : right - left + 1;
                 final int height = right < 0 ? clip.height() : bottom - top + 1;
-                return Optional.of(clip.frames().stream().map(frame -> {
+                var frames = clip.frames().stream().map(frame -> {
                     var image = new WritableImage(width, height);
                     image.getPixelWriter().setPixels(0, 0, width, height,
                             PixelFormat.getIntArgbInstance(), frame.argb(), cropY * clip.width() + cropX, clip.width());
                     return new MotionFrame(image, frame.delayMs());
-                }).toList());
+                }).toList();
+                return Optional.of(new MotionClip(frames,
+                        new MotionPlacement.Box(clip.width(), clip.height(), cropX, cropY, width, height)));
             } catch (java.io.IOException | RuntimeException exception) {
                 return Optional.empty();
             }
