@@ -25,11 +25,17 @@ final class CharacterSprite extends StackPane {
         this(images, null, images.monster(kind, name, size), name, size);
         monsterPath = "images/monster/" + kind.name() + "/";
         motion = null;
+        // 첫 공격·맞음 때 화면이 멈춰 동작이 잘려 보이지 않게 미리 읽어 둔다.
+        images.preload(monsterClip(CharacterMotion.ATTACK));
+        images.preload(monsterClip(CharacterMotion.HIT));
         idle();
     }
 
     CharacterSprite(ImageCatalog images, Character character, double size) {
         this(images, character, images.character(character, size), character.displayName(), size);
+        for (CharacterMotion each : CharacterMotion.values()) {
+            if (each != CharacterMotion.IDLE) images.preload(each.path(character));
+        }
         idle();
     }
 
