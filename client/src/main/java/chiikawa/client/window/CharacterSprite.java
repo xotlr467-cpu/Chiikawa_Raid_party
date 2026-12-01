@@ -124,7 +124,10 @@ final class CharacterSprite extends StackPane {
         // StackPane은 그림을 칸 가운데에 두므로, 가운데에서 정한 자리까지의 차이만큼 옮긴다.
         double x = mirror ? size - placement.x() - placement.width() : placement.x();
         picture.setTranslateX(x - (size - placement.width()) / 2);
-        picture.setTranslateY(placement.y() - (size - placement.height()) / 2);
+        // Anchor the idle pose's feet to the bottom of the portrait, retaining attack offsets.
+        MotionPlacement base = MotionPlacement.fit(size, reference == null ? clip.box() : reference);
+        double groundOffset = size - base.y() - base.height();
+        picture.setTranslateY(placement.y() - (size - placement.height()) / 2 + groundOffset);
     }
 
     private void stop() {

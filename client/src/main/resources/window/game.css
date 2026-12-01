@@ -174,7 +174,7 @@
 
 /* 전투 화면 구도: 왼쪽에 우리 편이 함께 서고 오른쪽에 몬스터, 아래 손패 */
 .battle-stage {
-    -fx-background-color: linear-gradient(to bottom, #fdf3e4 0%, #f8ead4 62%, #e6c99f 63%, #d9b787 100%);
+    -fx-background-color: transparent;
     -fx-background-radius: 14;
 }
 .fighter { -fx-background-color: transparent; }
