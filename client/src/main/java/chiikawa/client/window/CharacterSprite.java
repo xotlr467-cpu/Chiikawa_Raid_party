@@ -117,10 +117,13 @@ final class CharacterSprite extends StackPane {
         MotionPlacement.Box reference = monsterPath == null ? null
                 : images.clip(monsterClip(CharacterMotion.IDLE)).map(ImageCatalog.MotionClip::box).orElse(null);
         MotionPlacement placement = MotionPlacement.of(size, reference, clip.box());
+        boolean mirror = "images/monster/GOBLIN/".equals(monsterPath) && motion == CharacterMotion.ATTACK;
+        picture.setScaleX(mirror ? -1 : 1);
         picture.setFitWidth(placement.width());
         picture.setFitHeight(placement.height());
         // StackPane은 그림을 칸 가운데에 두므로, 가운데에서 정한 자리까지의 차이만큼 옮긴다.
-        picture.setTranslateX(placement.x() - (size - placement.width()) / 2);
+        double x = mirror ? size - placement.x() - placement.width() : placement.x();
+        picture.setTranslateX(x - (size - placement.width()) / 2);
         picture.setTranslateY(placement.y() - (size - placement.height()) / 2);
     }
 
