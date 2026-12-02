@@ -16,19 +16,25 @@ import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Five-floor map. Server options alone control which node buttons can be used. */
 final class MapPane extends BorderPane implements GameWindow.Screen {
     private final GameSession session;
+    private final ImageCatalog images;
     private final RunClock clock;
     private final Label position = new Label();
     private final ListView<String> logs = new ListView<>();
     private final VBox voters = new VBox(4);
     private final MapCanvas canvas = new MapCanvas();
+    /** 칸 안 캐릭터 표시 크기. 세 명이 한 칸에 몰려도 200×88 칸 안에 들어간다. */
+    private static final double MARKER_SIZE = 42;
 
-    MapPane(GameSession session, Runnable requestLeave) {
+    MapPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
+        this.images = images;
         clock = new RunClock(session);
         setPadding(new Insets(18));
         var title = new Label("다음 길을 골라주세요");
@@ -55,6 +61,10 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var route = new Label("시작 → 1층 → 2층 → 3층 중간보스 → 4층 → 5층 최종보스");
         route.getStyleClass().add("map-route");
         setBottom(route);
+        // 지도를 떠나면 칸 안의 대기 모션을 멈추고 버린다. 다시 오면 새로 만든다.
+        sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) canvas.release();
+        });
     }
 
     @Override public Node node() { return this; }
@@ -73,7 +83,12 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             voters.getChildren().add(label);
         }
         if (run.votes().isEmpty()) voters.getChildren().add(new Label("아직 투표가 없습니다"));
-        canvas.setLayout(MapLayout.calculate(run.nodes(), run.edges(), run.node(), run.path(), run.options(), run.votes()));
+        Map<String, chiikawa.common.model.Character> characters = new HashMap<>();
+        for (var player : session.room().players()) {
+            if (player.character() != null) characters.put(player.nickname(), player.character());
+        }
+        canvas.setLayout(MapLayout.calculate(run.nodes(), run.edges(), run.node(), run.path(), run.options(), run.votes()),
+                characters);
         logs.getItems().setAll(run.logs().stream().map(RunLogText::format).toList());
     }
 
@@ -84,24 +99,45 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
 
         MapCanvas() { setMinSize(0, 0); setPrefSize(850, 500); }
 
-        void setLayout(MapLayout layout) {
+        /** 투표한 사람별 칸 표시. 다시 그려도 같은 노드를 옮겨 붙여 GIF가 처음부터 다시 돌지 않는다. */
+        private final Map<String, Marker> markers = new HashMap<>();
+        private Map<String, chiikawa.common.model.Character> characters = Map.of();
+        private boolean built;
+
+        private record Marker(chiikawa.common.model.Character character, Node node) {}
+
+        void setLayout(MapLayout layout, Map<String, chiikawa.common.model.Character> characters) {
+            // 남은 시간·대화처럼 지도와 상관없는 갱신에는 칸을 다시 만들지 않는다(초점·모션 유지).
+            if (built && layout.equals(this.layout) && characters.equals(this.characters)) return;
+            String focused = null;
+            var owner = getScene() == null ? null : getScene().getFocusOwner();
+            for (int i = 0; i < buttons.size(); i++) {
+                if (buttons.get(i) == owner) focused = this.layout.nodes().get(i).node().id();
+            }
             this.layout = layout;
+            this.characters = Map.copyOf(characters);
+            built = true;
             getChildren().clear(); buttons.clear(); lines.clear();
             for (var edge : layout.edges()) {
                 var line = new Line();
                 line.getStyleClass().add("map-edge");
                 lines.add(line); getChildren().add(line);
             }
+            var voting = new java.util.HashSet<String>();
+            Button refocus = null;
             for (var node : layout.nodes()) {
                 var entry = node.node();
                 var name = new Label(entry.id() + " · " + RunLogText.node(entry));
                 name.setWrapText(true);
                 name.setMaxWidth(160);
-                var votes = new Label(String.join("\n", node.voters()));
-                votes.setWrapText(true);
+                var votes = new HBox(4);
+                votes.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                votes.setMinHeight(MARKER_SIZE);
                 votes.setMaxWidth(180);
-                votes.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-                votes.getStyleClass().add("map-voters");
+                for (var voter : node.voters()) {
+                    voting.add(voter);
+                    votes.getChildren().add(marker(voter));
+                }
                 Shape symbol = switch (entry.kind()) {
                     case REST -> new Circle(7);
                     case UPGRADE -> new Polygon(0, -8, 8, 0, 0, 8, -8, 0);
@@ -120,9 +156,57 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                         "map-" + node.state().name().toLowerCase());
                 button.setDisable(node.state() != MapLayout.State.AVAILABLE);
                 button.setOnAction(event -> session.vote(entry.id()));
+                if (entry.id().equals(focused)) refocus = button;
                 buttons.add(button); getChildren().add(button);
             }
+            // 투표를 거둔 사람의 모션은 멈추고 버린다.
+            markers.entrySet().removeIf(each -> {
+                if (voting.contains(each.getKey())) return false;
+                stop(each.getValue());
+                return true;
+            });
+            if (refocus != null && !refocus.isDisabled()) refocus.requestFocus();
             requestLayout();
+        }
+
+        /** 고른 캐릭터의 대기 GIF. 없으면 정지 그림, 그림도 없으면 이름 글자로 보인다. */
+        private Node marker(String nickname) {
+            var character = characters.get(nickname);
+            var kept = markers.get(nickname);
+            if (kept != null && kept.character() == character) return kept.node();
+            if (kept != null) stop(kept);
+            Node node;
+            if (character != null && (images.clip(CharacterMotion.IDLE.path(character)).isPresent()
+                    || images.image(ImagePaths.character(character)).isPresent())) {
+                var sprite = images.sprite(character, MARKER_SIZE);
+                sprite.setAccessibleText(nickname + " (" + character.displayName() + ")");
+                sprite.getStyleClass().add("map-voter-sprite");
+                javafx.scene.control.Tooltip.install(sprite,
+                        new javafx.scene.control.Tooltip(nickname + " · " + character.displayName()));
+                node = sprite;
+            } else {
+                var label = new Label(nickname);
+                label.getStyleClass().add("map-voters");
+                label.setMinWidth(0);
+                label.setTooltip(new javafx.scene.control.Tooltip(nickname));
+                HBox.setHgrow(label, javafx.scene.layout.Priority.SOMETIMES);
+                node = label;
+            }
+            markers.put(nickname, new Marker(character, node));
+            return node;
+        }
+
+        private static void stop(Marker marker) {
+            if (marker.node() instanceof CharacterSprite sprite) sprite.setActive(false);
+        }
+
+        /** 지도 화면을 떠날 때: 모든 모션을 멈추고 다음에 들어오면 처음부터 다시 만든다. */
+        void release() {
+            markers.values().forEach(MapCanvas::stop);
+            markers.clear();
+            getChildren().clear(); buttons.clear(); lines.clear();
+            layout = new MapLayout(List.of(), List.of());
+            built = false;
         }
 
         private double x(MapLayout.Point point) { return point.x() * getWidth(); }

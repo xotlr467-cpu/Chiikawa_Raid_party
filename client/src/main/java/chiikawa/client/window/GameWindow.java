@@ -138,7 +138,7 @@ public final class GameWindow extends Application {
             Runnable leave = () -> requestLeave(() -> { });
             screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
             screens.put(ScreenState.LOBBY, new LobbyPane(session, images, leave));
-            screens.put(ScreenState.MAP, new MapPane(session, leave));
+            screens.put(ScreenState.MAP, new MapPane(session, images, leave));
             screens.put(ScreenState.CHOICE, new ChoicePane(session, images, leave));
             screens.put(ScreenState.BATTLE, new BattlePane(session, images, leave));
             screens.put(ScreenState.RESULT, new ResultPane(session, images, leave));
