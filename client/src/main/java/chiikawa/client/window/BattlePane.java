@@ -64,6 +64,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     /** 지금 상대에게 다가갔다 돌아오는 그림과 그 공격자 이름. */
     private final Map<Node, Lunge> lunges = new IdentityHashMap<>();
     private CharacterSprite monsterSprite;
+    /** 몬스터 종류를 모를 때의 정지 그림. 다시 그려도 같은 그림을 써서 다가가던 움직임이 끊기지 않는다. */
+    private Node legacyMonster;
+    private String legacyName;
+    /** 마지막 다가가기가 끝나면 한 번 부를 일(전투가 끝나 다음 화면으로 넘어가기). */
+    private Runnable afterApproaches;
     private chiikawa.common.model.MonsterKind spriteKind;
     private final Timeline countdown;
     private Timeline hpAnimation;
@@ -213,8 +218,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                 monsterSprite = images.monsterSprite(spriteKind, monster.name(), MONSTER_IMAGE);
             }
             if (monsterSprite != null) monsterSprite.setActive(monster.hp() > 0);
-            var picture = battle.monsterKind() == null ? images.monster(monster.name(), MONSTER_IMAGE)
-                    : monsterSprite;
+            if (battle.monsterKind() == null && (legacyMonster == null || !monster.name().equals(legacyName))) {
+                legacyName = monster.name();
+                legacyMonster = images.monster(monster.name(), MONSTER_IMAGE);
+            }
+            var picture = battle.monsterKind() == null ? legacyMonster : monsterSprite;
             pictures.put(BattleEntries.MONSTER_TARGET, picture);
             var intent = new Label("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description());
             intent.getStyleClass().add("monster-intent");
@@ -267,6 +275,15 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     /** 시험용: 지금 상대에게 다가가는 중인 공격자 수와 이름별 그림. */
     int approachingCount() { return lunges.size(); }
+
+    /**
+     * 다가가기가 남아 있으면, 모두 돌아온 뒤 then을 한 번 부르기로 하고 true를 돌려준다(앞서 맡긴 일은 바뀐다).
+     * 남은 다가가기가 없으면 기다리지 않고 false다. 화면을 떠나 멈추면 맡긴 일은 버린다.
+     */
+    boolean runAfterApproaches(Runnable then) {
+        afterApproaches = lunges.isEmpty() ? null : then;
+        return afterApproaches != null;
+    }
     Node picture(String name) { return pictures.get(name); }
 
     /**
@@ -316,6 +333,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                 settle(mover);
                 if (lunges.get(mover) == lunge) lunges.remove(mover);
                 raiseApproaches();
+                if (lunges.isEmpty() && afterApproaches != null) {
+                    var then = afterApproaches;
+                    afterApproaches = null;
+                    then.run();
+                }
             });
             lunges.put(mover, lunge);
             // 상대 위를 지나는 동안 바로 다음 대상 고르기 누름을 가로채지 않는다.
@@ -383,6 +405,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             settle(node);
         });
         lunges.clear();
+        afterApproaches = null;
         raiseApproaches();
     }
 

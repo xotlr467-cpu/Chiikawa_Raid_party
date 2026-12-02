@@ -233,12 +233,121 @@ public final class AttackApproachSmoke {
         after(AttackApproach.OUT_MS + 40, () -> {
             require(jy.getTranslateX() > 0, "approached static picture");
             shot("fallback-arrived.png");
+            // 종류 없는 몬스터의 정지 그림도 다시 그릴 때 같은 그림이라 움직임이 끊기지 않는다.
+            var before = pane.picture(M);
+            double out = jy.getTranslateX();
+            pane.refresh();
+            require(pane.picture(M) == before, "static monster picture kept across refresh");
+            require(pane.approachingCount() == 1 && Math.abs(jy.getTranslateX() - out) < 1, "lunge survives refresh");
         });
         after(AttackApproach.OUT_MS + AttackApproach.HOLD_MAX_MS + AttackApproach.BACK_MS + 150, () -> {
             require(jy.getTranslateX() == 0 && pane.approachingCount() == 0, "fallback returned");
-            passed.add("static monster picture (no kind) + zero damage: approaches and returns");
+            passed.add("static monster picture (no kind) + zero damage: approaches, survives refresh, returns");
+            finishingBlow();
+        });
+    }
+
+    private static final double LUNGE_MAX = AttackApproach.OUT_MS + AttackApproach.HOLD_MAX_MS + AttackApproach.BACK_MS;
+
+    /** 실제 창(GameWindow.View)에 붙인 새 세션. 메시지마다 View가 다시 그린다. */
+    private static GameSession viewSession() {
+        var viewed = new GameSession(new Outbox() {
+            public void connect(String host, int port, Message first) {}
+            public void send(Message message) {}
+            public void close() {}
+        });
+        viewed.accept(Message.welcome("jy"));
+        var view = new GameWindow.View(viewed, new ImageCatalog(), new GameAudio(), false);
+        var scene = new Scene(view.root(), 1280, 720);
+        GameWindow.View.addStyles(scene.getStylesheets());
+        var monster = new BattleEntries.MonsterEntry("고블린", 20, 20, 0, 0, MonsterAction.PUNCH);
+        viewed.accept(Message.battleState(1, "jy", 60000, "ONGOING", monster, players(), MonsterKind.GOBLIN));
+        view.root().applyCss(); view.root().layout();
+        viewRoot = view.root();
+        currentView = view;
+        return viewed;
+    }
+
+    private static javafx.scene.Parent viewRoot;
+    private static GameWindow.View currentView;
+
+    /** 그 화면이 지금 창에 붙어 있는지. View의 화면 목록을 읽기만 한다(시험용). */
+    @SuppressWarnings("unchecked")
+    private static boolean shown(ScreenState state) {
+        try {
+            var field = GameWindow.View.class.getDeclaredField("screens");
+            field.setAccessible(true);
+            var screens = (java.util.Map<ScreenState, GameWindow.Screen>) field.get(currentView);
+            return screens.get(state).node().getScene() != null;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private static void finishingAttack(GameSession viewed) {
+        viewed.accept(Message.battleLog("jy", "BIG_HIT", List.of(new EffectEntry(M, "DAMAGE", 20))));
+        var dead = new BattleEntries.MonsterEntry("고블린", 0, 20, 0, 0, MonsterAction.PUNCH);
+        viewed.accept(Message.battleState(1, "jy", 60000, "VICTORY", dead, players(), MonsterKind.GOBLIN));
+        viewed.accept(Message.battleEnd("VICTORY"));
+        // 마지막 전투였다면 곧바로 판 결과(RUN_STATE)가 온다.
+        viewed.accept(Message.runState(chiikawa.common.model.RunPhase.VICTORY, 5, "f5n1", List.of("f5n1"),
+                List.of(), List.of(), List.of(), 0, 10));
+    }
+
+    /** 마지막 한 방: 서버 상태는 바로 결과로 바뀌고, 화면은 다가가기가 끝난 뒤에 결과로 넘어간다. */
+    private static void finishingBlow() {
+        var viewed = viewSession();
+        var battle = find(viewRoot, BattlePane.class);
+        require(battle != null && battle.getScene() != null, "view shows battle");
+        finishingAttack(viewed);
+        require(viewed.screen() == ScreenState.RESULT, "session state not delayed");
+        require(viewed.takeSounds().isEmpty(), "result sounds already handed to audio (not delayed)");
+        require(battle.getScene() != null && !shown(ScreenState.RESULT), "battle kept while lunging");
+        require(battle.approachingCount() == 1, "finishing lunge running");
+        after(AttackApproach.OUT_MS + 40, () -> require(battle.getScene() != null, "still battle at arrival"));
+        after(LUNGE_MAX + 150, () -> {
+            require(battle.getScene() == null && shown(ScreenState.RESULT), "result shown after lunge: scene=" + battle.getScene() + " lunges=" + battle.approachingCount() + " screen=" + viewed.screen());
+            require(battle.approachingCount() == 0, "lunge finished");
+            passed.add("View: finishing blow keeps battle until the lunge returns, then shows result; state/sounds immediate");
+            noLungeAndAbrupt();
+        });
+    }
+
+    private static void noLungeAndAbrupt() {
+        // 다가가기가 없으면 기다리지 않는다.
+        var quiet = viewSession();
+        var quietBattle = find(viewRoot, BattlePane.class);
+        quiet.accept(Message.runState(chiikawa.common.model.RunPhase.VICTORY, 5, "f5n1", List.of("f5n1"),
+                List.of(), List.of(), List.of(), 0, 10));
+        require(quietBattle.getScene() == null && shown(ScreenState.RESULT), "no lunge: immediate");
+        // 기다리는 중에 끊기면 바로 접속 화면으로 가고, 남은 콜백이 화면을 다시 바꾸지 않는다.
+        var abrupt = viewSession();
+        var battle = find(viewRoot, BattlePane.class);
+        finishingAttack(abrupt);
+        require(battle.getScene() != null, "held before disconnect");
+        after(80, () -> {
+            abrupt.disconnected();
+            require(abrupt.screen() == ScreenState.CONNECT, "disconnected");
+            require(battle.getScene() == null && shown(ScreenState.CONNECT), "abrupt exit immediate");
+            require(battle.approachingCount() == 0, "lunge cancelled on exit");
+        });
+        after(LUNGE_MAX + 200, () -> {
+            require(shown(ScreenState.CONNECT) && !shown(ScreenState.RESULT),
+                    "no stale callback after exit");
+            passed.add("View: no lunge -> immediate; disconnect while held -> immediate, cancelled, no stale callback");
             DONE.complete(null);
         });
+    }
+
+    private static <T> T find(Node node, Class<T> type) {
+        if (type.isInstance(node)) return type.cast(node);
+        if (node instanceof javafx.scene.Parent parent) {
+            for (var child : parent.getChildrenUnmodifiable()) {
+                var found = find(child, type);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static CharacterMotion motion(Node node) {
