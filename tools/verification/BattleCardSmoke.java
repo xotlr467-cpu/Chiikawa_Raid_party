@@ -43,7 +43,7 @@ public class BattleCardSmoke extends LobbySmoke {
         try {
             App soloServer=server("solo-server");
             App solo=client("solo",port(soloServer)); solo.lobby();
-            solo.send("select usagi"); solo.lobby(); solo.send("ready");
+            solo.send("select usagi"); solo.lobby(); solo.send("ready"); leaderStart(solo);
             int round=1;
             Screen current=screen(solo,round,"solo",1,"solo",true);
             if (current.hand().stream().noneMatch(card->card.name().equals("연타"))) {
@@ -68,7 +68,7 @@ public class BattleCardSmoke extends LobbySmoke {
             App second=client("p2",pairPort); first.lobby(); second.lobby();
             first.send("select usagi"); first.lobby(); second.lobby();
             second.send("select chiikawa"); first.lobby(); second.lobby();
-            first.send("ready"); first.lobby(); second.lobby(); second.send("ready");
+            first.send("ready"); first.lobby(); second.lobby(); second.send("ready"); leaderStart(first);
             screen(first,1,"p1",1,"p1",true); screen(second,1,"p1",2,"p2",false);
             first.send("end");
             screen(first,1,"p2",1,"p1",false);

@@ -85,6 +85,8 @@ public final class GameSession {
     private List<String> rematchReady = List.of();
     private List<String> rematchWaiting = List.of();
     private boolean rematchPending;
+    /** START를 보내고 서버 답(ROOM_STATE·REJECT)을 기다린다. 그동안 다시 보내지 않는다. */
+    private boolean startPending;
     private Runnable listener = () -> {};
     public record ChatEntry(String nickname, String text) {
         @Override public String toString() { return "[" + nickname + "] " + text; }
@@ -322,6 +324,32 @@ public final class GameSession {
         request(Message.unready());
     }
 
+    /** 012: 방장에게만 시작 단추를 보인다. */
+    public boolean showsStart() {
+        return screen == ScreenState.LOBBY && room.isLeader();
+    }
+
+    /** 012: 방장이고 지금 방의 모두가 준비했으며 보낸 START의 답을 기다리지 않을 때. 서버가 다시 검사한다. */
+    public boolean canStart() {
+        return screen == ScreenState.LOBBY && !startPending && room.canStart();
+    }
+
+    /**
+     * 확인 창에서 예를 고른 뒤 부른다. 그사이 조건이 바뀌었으면 보내지 않는다.
+     *
+     * @return START를 보냈는지
+     */
+    public boolean startGame() {
+        if (!canStart()) {
+            changed();
+            return false;
+        }
+        startPending = true;
+        sound(SoundCue.TAP);
+        request(Message.start());
+        return true;
+    }
+
     /** 나가기. LEAVE를 보내고 연결을 닫은 뒤 접속 화면으로 간다. */
     public void leave() {
         outbox.send(Message.leave());
@@ -392,6 +420,7 @@ public final class GameSession {
                 }
             }
             case ROOM_STATE -> {
+                startPending = false;
                 if (screen == ScreenState.RESULT && "WAITING".equals(room.phase())) {
                     battle = new BattleView();
                     if (room.nickname() != null) battle.accept(Message.welcome(room.nickname()));
@@ -447,6 +476,7 @@ public final class GameSession {
             case REJECT -> {
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.REMATCH.name())) rematchPending = false;
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.CHOOSE.name())) choicePending = false;
+                if (message.field(Message.REQUEST).orElse("").equals(MessageType.START.name())) startPending = false;
                 notice = new Notice(rejectText(message), Notice.Kind.REJECT);
                 sound(SoundCue.ERROR);
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.HELLO.name())) {
@@ -556,6 +586,7 @@ public final class GameSession {
         rematchReady = List.of();
         rematchWaiting = List.of();
         rematchPending = false;
+        startPending = false;
         screen = ScreenState.CONNECT;
         notice = reason;
         connecting = false;

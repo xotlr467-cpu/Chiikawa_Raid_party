@@ -32,7 +32,7 @@ class ConsoleHeartbeatTest {
                 String line;
                 do { line = reader.readLine(); if (line.startsWith("PING")) writer.println(line.replace("PING", "PONG")); }
                 while (!line.startsWith("HELLO"));
-                writer.println("WELCOME nickname=ts"); writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT");
+                writer.println("WELCOME nickname=ts"); writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT|leader=ts");
                 do { line = reader.readLine(); } while (!line.startsWith("PING"));
                 writer.println(line.replace("PING", "PONG"));
                 // 응답 수신과 키보드 이벤트는 별개이므로 수신 스레드가 반영할 여유를 준다.
@@ -54,9 +54,9 @@ class ConsoleHeartbeatTest {
             try (var socket = server.accept()) {
                 socket.setSoTimeout(2000);
                 var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                assertTrue(reader.readLine().startsWith("HELLO version=4"));
+                assertTrue(reader.readLine().startsWith("HELLO version=5"));
                 var writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
-                writer.println("WELCOME nickname=ts"); writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT");
+                writer.println("WELCOME nickname=ts"); writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT|leader=ts");
                 keyboard.write("ping\nhelp\nleave\n"); keyboard.flush();
                 assertEquals("LEAVE", reader.readLine()); client.get(2, TimeUnit.SECONDS);
             }

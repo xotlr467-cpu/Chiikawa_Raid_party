@@ -69,6 +69,7 @@ class GameLoopChatTest {
         loop.handleMessage(a, Message.select(Character.USAGI));
         loop.handleMessage(b, Message.select(Character.CHIIKAWA));
         loop.handleMessage(a, Message.ready()); loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         a.clear(); b.clear();
         loop.handleMessage(b, Message.chat("투표중"));
         assertEquals(List.of(Message.chatMessage("jy", "투표중")), a.sent);

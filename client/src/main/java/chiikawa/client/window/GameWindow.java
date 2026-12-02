@@ -127,6 +127,7 @@ public final class GameWindow extends Application {
         private Notice shownNotice;
         private Alert leaveDialog;
         private ScreenState leaveScreen;
+        private Alert startDialog;
         private final GameAudio audio;
         private final Button soundToggle = new Button();
         private boolean soundOn;
@@ -189,6 +190,8 @@ public final class GameWindow extends Application {
             root.widthProperty().addListener(observable -> fit());
             root.heightProperty().addListener(observable -> fit());
 
+            // 012: 방장 시작 단추는 확인 창을 거친다.
+            ((LobbyPane) screens.get(ScreenState.LOBBY)).onStart(this::requestStart);
             session.onChange(this::refresh);
             if (soundOn) audio.prepare();
             refresh();
@@ -263,6 +266,40 @@ public final class GameWindow extends Application {
             dialog.show();
         }
 
+        /**
+         * 방장 시작 확인 창 (012). 예를 고르고 그때도 시작할 수 있을 때만 START를 보낸다. 기본 단추는 아니요라서
+         * Enter·Esc·창 닫기는 아무것도 보내지 않는다. 열려 있는 동안 조건이 깨지면 refresh가 창을 닫는다.
+         */
+        void requestStart() {
+            if (!session.canStart() || startDialog != null) {
+                return;
+            }
+            ButtonType yes = new ButtonType(StartConfirm.YES, ButtonBar.ButtonData.OK_DONE);
+            ButtonType no = new ButtonType(StartConfirm.NO, ButtonBar.ButtonData.CANCEL_CLOSE);
+            Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, StartConfirm.DETAIL, yes, no);
+            dialog.setTitle(StartConfirm.TITLE);
+            dialog.setHeaderText(StartConfirm.QUESTION);
+            if (root.getScene() != null && root.getScene().getWindow() != null) {
+                dialog.initOwner(root.getScene().getWindow());
+                dialog.initModality(Modality.WINDOW_MODAL);
+            }
+            addStyles(dialog.getDialogPane().getStylesheets());
+            dialog.getDialogPane().getStyleClass().add("leave-dialog");
+            Button yesButton = (Button) dialog.getDialogPane().lookupButton(yes);
+            Button noButton = (Button) dialog.getDialogPane().lookupButton(no);
+            yesButton.setDefaultButton(false);
+            yesButton.getStyleClass().add("primary-button");
+            noButton.setDefaultButton(true);
+
+            startDialog = dialog;
+            dialog.setOnShown(event -> noButton.requestFocus());
+            dialog.setOnHidden(event -> {
+                startDialog = null;
+                StartConfirm.decide(session, dialog.getResult() == yes);
+            });
+            dialog.show();
+        }
+
         private void fit() {
             double factor = WindowFit.scale(root.getWidth(), root.getHeight());
             scale.setX(factor);
@@ -288,6 +325,10 @@ public final class GameWindow extends Application {
             if (leaveDialog != null && current != leaveScreen) {
                 // 결과는 취소 버튼으로 정해진다. hidden 처리에서 화면이 바뀐 것을 보고 나가지 않는다.
                 leaveDialog.close();
+            }
+            if (startDialog != null && !session.canStart()) {
+                // 방장이 바뀌었거나 누가 준비를 풀거나 들어오고 나가면 확인 창을 닫는다. 결과는 아니요가 된다.
+                startDialog.close();
             }
         }
 

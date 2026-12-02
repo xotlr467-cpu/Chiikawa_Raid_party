@@ -166,6 +166,7 @@ public final class GameLoop {
                     room.select(nickname, message.field(Message.CHARACTER).orElse(null)));
             case READY -> apply(connection, who, type, room.ready(nickname));
             case UNREADY -> apply(connection, who, type, room.unready(nickname));
+            case START -> apply(connection, who, type, room.start(nickname));
             case REMATCH -> handleRematch(connection, nickname);
             case LEAVE -> {
                 removeAndLeave(connection);
@@ -306,7 +307,11 @@ public final class GameLoop {
         if (nickname == null) {
             return;
         }
+        var leaderBefore = room.leader();
         apply(connection, nickname, MessageType.LEAVE, room.leave(nickname));
+        if (!room.leader().equals(leaderBefore)) {
+            room.leader().ifPresent(leader -> log.accept("[방장 변경] " + leader));
+        }
         rematchReady.remove(nickname);
         if (run == null) {
             return;
@@ -504,6 +509,7 @@ public final class GameLoop {
             case SELECT -> log.accept("[선택] " + who + " " + characterOf(who));
             case READY -> log.accept("[준비] " + who);
             case UNREADY -> log.accept("[준비 취소] " + who);
+            case START -> log.accept("[방장 시작] " + who);
             default -> {
             }
         }

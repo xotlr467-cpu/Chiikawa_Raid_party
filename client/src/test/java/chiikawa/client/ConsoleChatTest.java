@@ -36,7 +36,7 @@ class ConsoleChatTest {
                 var writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
                 assertEquals("HELLO version=" + Protocol.VERSION + "|nickname=ts", reader.readLine());
                 writer.println("WELCOME nickname=ts");
-                writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT|leader=ts");
                 if (!phase.equals("WAITING")) writer.println("RUN_STATE phase=" + phase
                         + "|floor=1|node=1-1|path=|options=1-1|votes=|waiting=|timeLeftMs=0|totalRounds=1");
                 writer.println("CHAT_MESSAGE nickname=jy|text=반가워 = 좋아!");

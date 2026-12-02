@@ -13,6 +13,8 @@ class RoomRematchTest {
             room.select("p"+i,Character.values()[i].name());
         }
         for (int i=0;i<3;i++) room.ready("p"+i);
+        assertEquals(RoomPhase.WAITING,room.phase());
+        room.start("p0");
         assertEquals(RoomPhase.IN_GAME,room.phase());
         var before=room.players();
         room.returnToLobby();
@@ -26,6 +28,9 @@ class RoomRematchTest {
         room.ready("p0");
         assertEquals(RoomPhase.WAITING,room.phase());
         room.ready("p1"); room.ready("p2");
+        assertEquals(RoomPhase.WAITING,room.phase());
+        assertEquals("p0",room.leader().orElseThrow());
+        room.start("p0");
         assertEquals(RoomPhase.IN_GAME,room.phase());
     }
 }

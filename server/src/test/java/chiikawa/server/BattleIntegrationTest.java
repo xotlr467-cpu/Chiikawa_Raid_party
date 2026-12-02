@@ -64,7 +64,7 @@ class BattleIntegrationTest {
     private Peer join(String nickname) throws Exception {
         Peer peer = new Peer();
         peers.add(peer);
-        peer.send("HELLO version=4|nickname=" + nickname);
+        peer.send("HELLO version=5|nickname=" + nickname);
         assertEquals(nickname, peer.read(MessageType.WELCOME).field(Message.NICKNAME).orElseThrow());
         for (Peer joined : peers) { joined.read(MessageType.ROOM_STATE); }
         return peer;
@@ -106,6 +106,10 @@ class BattleIntegrationTest {
             assertEquals("WAITING", peer.read(MessageType.ROOM_STATE).field(Message.PHASE).orElseThrow());
         }
         second.send("READY");
+        for (Peer peer : peers) {
+            assertEquals("WAITING", peer.read(MessageType.ROOM_STATE).field(Message.PHASE).orElseThrow());
+        }
+        first.send("START");
         for (Peer peer : peers) {
             assertEquals("IN_GAME", peer.read(MessageType.ROOM_STATE).field(Message.PHASE).orElseThrow());
             assertEquals("ts:USAGI:READY,jy:CHIIKAWA:READY",
@@ -161,6 +165,8 @@ class BattleIntegrationTest {
             peers.get(i).send("READY");
             for (Peer peer : peers) { peer.read(MessageType.ROOM_STATE); }
         }
+        peers.getFirst().send("START");
+        for (Peer peer : peers) { peer.read(MessageType.ROOM_STATE); }
         for (Peer peer : peers) { peer.read(MessageType.GAME_START); }
         openFirstBattle();
         var hand = BattleEntries.HandCard.decodeList(peers.getFirst().read(MessageType.HAND).field(Message.CARDS).orElseThrow());

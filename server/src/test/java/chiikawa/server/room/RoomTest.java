@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class RoomTest {
 
-    private static final String VERSION = "4";
+    private static final String VERSION = String.valueOf(chiikawa.common.protocol.Protocol.VERSION);
 
     private Room room;
 
@@ -48,6 +48,12 @@ class RoomTest {
         join(nickname);
         accepted(room.select(nickname, character.name()));
         accepted(room.ready(nickname));
+    }
+
+    /** 혼자 들어와 준비하고 방장으로 시작한다. */
+    private void soloGame(String nickname, Character character) {
+        joinSelectReady(nickname, character);
+        accepted(room.start(nickname));
     }
 
     private List<MessageType> types(List<Message> messages) {
@@ -129,7 +135,7 @@ class RoomTest {
 
         @Test
         void 게임_중_입장은_GAME_IN_PROGRESS_후_연결을_닫는다() {
-            joinSelectReady("태식", Character.USAGI);
+            soloGame("태식", Character.USAGI);
             assertEquals(RoomPhase.IN_GAME, room.phase());
 
             assertRejected(room.join(false, VERSION, "지용"), RejectCode.GAME_IN_PROGRESS, true);
@@ -176,7 +182,7 @@ class RoomTest {
 
         @Test
         void 마지막_사람이_나가면_방이_처음_상태로_돌아간다() {
-            joinSelectReady("태식", Character.USAGI);
+            soloGame("태식", Character.USAGI);
             assertEquals(RoomPhase.IN_GAME, room.phase());
 
             room.leave("태식");
@@ -214,7 +220,7 @@ class RoomTest {
 
         @Test
         void 게임_중이면_GAME_IN_PROGRESS_연결_유지() {
-            joinSelectReady("태식", Character.USAGI);
+            soloGame("태식", Character.USAGI);
             assertRejected(room.select("태식", "CHIIKAWA"), RejectCode.GAME_IN_PROGRESS, false);
         }
 
@@ -291,7 +297,7 @@ class RoomTest {
 
         @Test
         void 게임_중이면_GAME_IN_PROGRESS() {
-            joinSelectReady("태식", Character.USAGI);
+            soloGame("태식", Character.USAGI);
             assertRejected(room.ready("태식"), RejectCode.GAME_IN_PROGRESS, false);
             assertRejected(room.unready("태식"), RejectCode.GAME_IN_PROGRESS, false);
         }
@@ -311,39 +317,50 @@ class RoomTest {
         }
 
         @Test
-        void 혼자_준비_완료하면_바로_시작한다() {
+        void 혼자_준비_완료해도_시작하지_않고_방장_START로_시작한다() {
             join("태식");
             room.select("태식", "CHIIKAWA");
 
-            RoomResult.Accepted result = accepted(room.ready("태식"));
+            RoomResult.Accepted ready = accepted(room.ready("태식"));
+            assertEquals(RoomPhase.WAITING, room.phase());
+            assertEquals(List.of(MessageType.ROOM_STATE), types(ready.toAll()));
+
+            RoomResult.Accepted result = accepted(room.start("태식"));
 
             assertEquals(RoomPhase.IN_GAME, room.phase());
             assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), types(result.toAll()));
+            assertTrue(result.toRequester().isEmpty());
         }
 
         @Test
-        void 두_명_모두_준비하면_시작한다() {
+        void 두_명_모두_준비해도_시작하지_않고_방장_START로_시작한다() {
             join("태식", "지용");
             room.select("태식", "USAGI");
             room.select("지용", "CHIIKAWA");
             room.ready("태식");
 
-            RoomResult.Accepted result = accepted(room.ready("지용"));
+            RoomResult.Accepted ready = accepted(room.ready("지용"));
+            assertEquals(RoomPhase.WAITING, room.phase());
+            assertEquals(List.of(MessageType.ROOM_STATE), types(ready.toAll()));
+
+            RoomResult.Accepted result = accepted(room.start("태식"));
 
             assertEquals(RoomPhase.IN_GAME, room.phase());
             assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), types(result.toAll()));
         }
 
         @Test
-        void 세_명_모두_준비하면_시작하고_GAME_START에_전원_정보가_담긴다() {
+        void 세_명_모두_준비하고_방장이_시작하면_GAME_START에_전원_정보가_담긴다() {
             join("하나", "둘", "셋");
             room.select("하나", "CHIIKAWA");
             room.select("둘", "HACHIWARE");
             room.select("셋", "USAGI");
             room.ready("하나");
             room.ready("둘");
+            room.ready("셋");
+            assertEquals(RoomPhase.WAITING, room.phase());
 
-            RoomResult.Accepted result = accepted(room.ready("셋"));
+            RoomResult.Accepted result = accepted(room.start("하나"));
 
             assertEquals(RoomPhase.IN_GAME, room.phase());
             Message roomState = result.toAll().get(0);
@@ -377,17 +394,20 @@ class RoomTest {
         }
 
         @Test
-        void 준비_안_한_사람이_나가면_남은_사람들로_시작한다() {
+        void 준비_안_한_사람이_나가도_자동으로_시작하지_않고_남은_사람으로_방장이_시작한다() {
             join("태식", "지용", "손님");
             room.select("태식", "USAGI");
             room.select("지용", "CHIIKAWA");
             room.ready("태식");
             room.ready("지용");
+            assertRejected(room.start("태식"), RejectCode.NOT_ALL_READY, false);
 
             RoomResult.Accepted result = accepted(room.leave("손님"));
 
+            assertEquals(RoomPhase.WAITING, room.phase());
+            assertEquals(List.of(MessageType.ROOM_STATE), types(result.toAll()));
+            accepted(room.start("태식"));
             assertEquals(RoomPhase.IN_GAME, room.phase());
-            assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), types(result.toAll()));
         }
 
         @Test
@@ -397,6 +417,7 @@ class RoomTest {
             room.select("지용", "CHIIKAWA");
             room.ready("태식");
             room.ready("지용");
+            accepted(room.start("태식"));
 
             RoomResult.Accepted result = accepted(room.leave("지용"));
 
@@ -411,6 +432,127 @@ class RoomTest {
 
             assertEquals(RoomPhase.WAITING, room.phase());
             assertEquals(List.of(MessageType.ROOM_STATE), types(result.toAll()));
+        }
+    }
+
+    @Nested
+    class 방장_시작_012 {
+
+        @Test
+        void 방장은_들어온_순서의_첫_사람이고_ROOM_STATE에_담긴다() {
+            assertTrue(room.leader().isEmpty());
+            join("하나", "둘", "셋");
+
+            assertEquals("하나", room.leader().orElseThrow());
+            assertEquals("하나", room.snapshot().fields().get(Message.LEADER));
+        }
+
+        @Test
+        void 방장이_나가면_다음으로_먼저_들어온_사람이_물려받는다() {
+            join("하나", "둘", "셋");
+
+            RoomResult.Accepted result = accepted(room.leave("하나"));
+
+            assertEquals("둘", room.leader().orElseThrow());
+            assertEquals("둘", result.toAll().get(0).fields().get(Message.LEADER));
+            room.leave("둘");
+            assertEquals("셋", room.leader().orElseThrow());
+            room.leave("셋");
+            assertTrue(room.leader().isEmpty());
+            assertEquals("", room.snapshot().fields().get(Message.LEADER));
+        }
+
+        @Test
+        void 방장이_아닌_사람이_나가면_방장은_그대로다() {
+            join("하나", "둘", "셋");
+            room.leave("둘");
+            accepted(room.join(false, VERSION, "넷"));
+
+            assertEquals("하나", room.leader().orElseThrow());
+        }
+
+        @Test
+        void 방장이_아니면_모두_준비했어도_NOT_LEADER() {
+            joinSelectReady("하나", Character.CHIIKAWA);
+            joinSelectReady("둘", Character.USAGI);
+
+            assertRejected(room.start("둘"), RejectCode.NOT_LEADER, false);
+            assertEquals(RoomPhase.WAITING, room.phase());
+        }
+
+        @Test
+        void 입장_전이면_NOT_JOINED() {
+            join("하나");
+            assertRejected(room.start(null), RejectCode.NOT_JOINED, false);
+            assertRejected(room.start("없는사람"), RejectCode.NOT_JOINED, false);
+        }
+
+        @Test
+        void 준비하지_않은_사람이_있으면_NOT_ALL_READY() {
+            joinSelectReady("하나", Character.CHIIKAWA);
+            join("둘");
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+
+            room.select("둘", "USAGI");
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+            assertEquals(RoomPhase.WAITING, room.phase());
+        }
+
+        @Test
+        void 방장_자신이_준비하지_않았으면_NOT_ALL_READY() {
+            join("하나");
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+            room.select("하나", "USAGI");
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+        }
+
+        @Test
+        void 준비를_취소하거나_새로_들어오면_다시_NOT_ALL_READY() {
+            joinSelectReady("하나", Character.CHIIKAWA);
+            joinSelectReady("둘", Character.USAGI);
+            room.unready("둘");
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+
+            room.ready("둘");
+            join("셋");
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+        }
+
+        @Test
+        void 시작한_뒤_다시_보낸_START는_GAME_IN_PROGRESS() {
+            soloGame("하나", Character.CHIIKAWA);
+
+            assertRejected(room.start("하나"), RejectCode.GAME_IN_PROGRESS, false);
+            assertEquals(RoomPhase.IN_GAME, room.phase());
+        }
+
+        @Test
+        void 물려받은_방장이_남은_전원_준비로_시작한다() {
+            joinSelectReady("하나", Character.CHIIKAWA);
+            joinSelectReady("둘", Character.USAGI);
+            joinSelectReady("셋", Character.HACHIWARE);
+            room.leave("하나");
+
+            assertRejected(room.start("셋"), RejectCode.NOT_LEADER, false);
+            RoomResult.Accepted result = accepted(room.start("둘"));
+            assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), types(result.toAll()));
+            assertEquals("둘:USAGI:READY,셋:HACHIWARE:READY", result.toAll().get(1).fields().get(Message.PLAYERS));
+        }
+
+        @Test
+        void 로비로_돌아오면_같은_방장이_다시_시작한다() {
+            joinSelectReady("하나", Character.CHIIKAWA);
+            joinSelectReady("둘", Character.USAGI);
+            accepted(room.start("하나"));
+
+            room.returnToLobby();
+            assertEquals("하나", room.leader().orElseThrow());
+            assertRejected(room.start("하나"), RejectCode.NOT_ALL_READY, false);
+            room.ready("하나");
+            room.ready("둘");
+            assertRejected(room.start("둘"), RejectCode.NOT_LEADER, false);
+            accepted(room.start("하나"));
+            assertEquals(RoomPhase.IN_GAME, room.phase());
         }
     }
 }

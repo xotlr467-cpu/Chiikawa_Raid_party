@@ -17,7 +17,7 @@ class ConsoleRunTest {
             + "|timeLeftMs=20000|totalRounds=0";
 
     static void startRun(Console console) throws Exception {
-        console.sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY");
+        console.sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY|leader=ts");
         console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
         console.sent.println(MAP);
         console.await("지도를 받았습니다");

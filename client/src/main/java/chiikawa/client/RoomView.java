@@ -9,6 +9,7 @@ public final class RoomView {
     private String nickname;
     private String phase = "WAITING";
     private List<PlayerEntry> players = List.of();
+    private String leader = "";
 
     public synchronized void accept(Message message) {
         switch (message.type()) {
@@ -19,8 +20,16 @@ public final class RoomView {
                     throw new IllegalArgumentException("알 수 없는 방 상태입니다");
                 }
                 List<PlayerEntry> nextPlayers = PlayerEntry.decodeList(required(message, Message.PLAYERS));
+                // 012: 방장은 서버가 정한다. 목록에 없는 방장은 읽을 수 없는 상태로 본다.
+                String nextLeader = required(message, Message.LEADER);
+                boolean validLeader = nextPlayers.isEmpty() ? nextLeader.isEmpty()
+                        : nextPlayers.stream().anyMatch(player -> player.nickname().equals(nextLeader));
+                if (!validLeader) {
+                    throw new IllegalArgumentException("방장이 참가자 목록에 없습니다");
+                }
                 phase = nextPhase;
                 players = nextPlayers;
+                leader = nextLeader;
             }
             default -> { /* 요청만으로 화면의 상태를 바꾸지 않는다. */ }
         }
@@ -29,6 +38,18 @@ public final class RoomView {
     public synchronized String nickname() { return nickname; }
     public synchronized String phase() { return phase; }
     public synchronized List<PlayerEntry> players() { return players; }
+    /** 서버가 알려 준 방장 닉네임. 아직 모르면 빈 문자열. */
+    public synchronized String leader() { return leader; }
+    public synchronized boolean isLeader() { return nickname != null && nickname.equals(leader); }
+
+    /**
+     * 내가 방장이고, 대기 중인 방의 1~3명 모두가 캐릭터를 고르고 준비했는지. 화면에 시작을 보일지만 정하며,
+     * 실제 시작 여부는 서버가 다시 검사한다.
+     */
+    public synchronized boolean canStart() {
+        return isLeader() && "WAITING".equals(phase) && !players.isEmpty()
+                && players.stream().allMatch(player -> player.ready() && player.character() != null);
+    }
 
     private static String required(Message message, String key) {
         return message.field(key).orElseThrow(() -> new IllegalArgumentException("필수 항목이 없습니다: " + key));

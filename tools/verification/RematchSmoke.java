@@ -56,7 +56,7 @@ public final class RematchSmoke {
         void drive(boolean joined) {
             if(closed||battlePending)return;
             var run=session.run();var battle=session.battle();
-            String next=session.screen()+":"+session.me()+":"+run.phase()+":"+run.node()+":"+run.votes()
+            String next=session.screen()+":"+session.room().players()+":"+run.phase()+":"+run.node()+":"+run.votes()
                     +":"+run.waiting()+":"+run.choices()+":"+battle.round()+":"+battle.turn()+":"+battle.players();
             if(stamp.equals(next))return;
             stamp=next;
@@ -66,6 +66,7 @@ public final class RematchSmoke {
                     var me=session.me().orElseThrow();
                     if(me.character()==null)session.select(chiikawa.common.model.Character.values()[index]);
                     else if(!me.ready())session.ready();
+                    else if(session.canStart())session.startGame(); // 012: 방장만 확인 뒤 시작
                 }
                 case MAP -> {
                     if(run.voteOf(session.room().nickname()).isEmpty()&&!run.options().isEmpty())session.vote(run.options().getFirst());

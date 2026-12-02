@@ -57,20 +57,20 @@ class GameServerIntegrationTest {
     }
     private Peer join(String nickname) throws Exception {
         Peer peer = connect();
-        peer.send("HELLO version=4|nickname=" + nickname);
+        peer.send("HELLO version=5|nickname=" + nickname);
         assertEquals("WELCOME nickname=" + nickname, peer.read());
         return peer;
     }
 
     @Test void threeClientsSeeIdenticalRosterAndFourthIsRejectedThenDisconnectUpdatesBoth() throws Exception {
         Peer a = join("ts");
-        assertEquals("ROOM_STATE phase=WAITING|players=ts:-:WAIT", a.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=ts:-:WAIT|leader=ts", a.read());
         Peer b = join("jy");
-        String two = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT";
+        String two = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT|leader=ts";
         assertEquals(two, a.read());
         assertEquals(two, b.read());
         Peer c = join("guest");
-        String three = two + ",guest:-:WAIT";
+        String three = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT,guest:-:WAIT|leader=ts";
         for (Peer peer : List.of(a, b, c)) { assertEquals(three, peer.read()); }
         Peer fourth = joinRejected("extra", "ROOM_FULL", "방이 가득 찼습니다");
         assertNull(fourth.read());
@@ -81,7 +81,7 @@ class GameServerIntegrationTest {
 
     private Peer joinRejected(String nickname, String code, String message) throws Exception {
         Peer peer = connect();
-        peer.send("HELLO version=4|nickname=" + nickname);
+        peer.send("HELLO version=5|nickname=" + nickname);
         assertEquals("REJECT request=HELLO|code=" + code + "|message=" + message, peer.read());
         return peer;
     }
@@ -93,16 +93,16 @@ class GameServerIntegrationTest {
         assertEquals("REJECT request=HELLO|code=BAD_FORMAT|message=메시지 형식이 올바르지 않습니다", b.read());
         b.send("LEAVE");
         // 다음 알림이 퇴장 상태인지 확인해 다른 사람에게 불필요한 알림이 없었는지도 검사한다.
-        assertEquals("ROOM_STATE phase=WAITING|players=ts:-:WAIT", a.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=ts:-:WAIT|leader=ts", a.read());
         assertNull(b.read());
     }
 
     @Test void duplicateNicknameCanRetryOnSameConnection() throws Exception {
         Peer a = join("ts"); a.read();
         Peer b = joinRejected("ts", "NICKNAME_TAKEN", "이미 사용 중인 닉네임입니다");
-        b.send("HELLO version=4|nickname=jy");
+        b.send("HELLO version=5|nickname=jy");
         assertEquals("WELCOME nickname=jy", b.read());
-        String state = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT";
+        String state = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT|leader=ts";
         assertEquals(state, a.read());
         assertEquals(state, b.read());
     }
@@ -163,7 +163,7 @@ class GameServerIntegrationTest {
         assertEquals(snapshots.get(0), snapshots.get(2));
     }
 
-    @Test void oneTwoAndThreePlayersStartOnlyWhenEveryoneIsReady() throws Exception {
+    @Test void oneTwoAndThreePlayersStartOnlyWhenLeaderStartsAfterEveryoneIsReady() throws Exception {
         String[] names = {"ts", "jy", "guest"};
         String[] characters = {"USAGI", "CHIIKAWA", "HACHIWARE"};
         for (int count = 1; count <= 3; count++) {
@@ -176,23 +176,36 @@ class GameServerIntegrationTest {
                 group.get(i).send("SELECT character=" + characters[i]);
                 for (Peer peer : group) { assertTrue(peer.read().startsWith("ROOM_STATE phase=WAITING|")); }
             }
+            group.get(0).send("START");
+            assertEquals("REJECT request=START|code=NOT_ALL_READY|message="
+                    + chiikawa.common.protocol.RejectCode.NOT_ALL_READY.defaultMessage(), group.get(0).read());
             for (int i = 0; i < count; i++) {
                 group.get(i).send("READY");
                 String state = group.get(0).read();
-                assertTrue(state.startsWith("ROOM_STATE phase=" + (i == count - 1 ? "IN_GAME" : "WAITING") + "|"));
+                // 012: 마지막 사람이 준비해도 자동으로 시작하지 않는다.
+                assertTrue(state.startsWith("ROOM_STATE phase=WAITING|"));
+                assertTrue(state.endsWith("|leader=" + names[0]));
                 for (int j = 1; j < count; j++) { assertEquals(state, group.get(j).read()); }
-                if (i == count - 1) {
-                    String players = java.util.stream.IntStream.range(0, count)
-                            .mapToObj(j -> names[j] + ":" + characters[j] + ":READY")
-                            .collect(java.util.stream.Collectors.joining(","));
-                    assertEquals("ROOM_STATE phase=IN_GAME|players=" + players, state);
-                    for (Peer peer : group) { assertEquals("GAME_START players=" + players, peer.read()); }
-                    for (Peer peer : group) {
-                        assertTrue(peer.read().startsWith("RUN_MAP nodes="));
-                        assertTrue(peer.read().startsWith("RUN_STATE phase=VOTE|floor=0|node=START|"));
-                    }
-                }
             }
+            for (int i = 1; i < count; i++) {
+                group.get(i).send("START");
+                assertEquals("REJECT request=START|code=NOT_LEADER|message=방장만 게임을 시작할 수 있습니다",
+                        group.get(i).read());
+            }
+            group.get(0).send("START");
+            String players = java.util.stream.IntStream.range(0, count)
+                    .mapToObj(j -> names[j] + ":" + characters[j] + ":READY")
+                    .collect(java.util.stream.Collectors.joining(","));
+            for (Peer peer : group) {
+                assertEquals("ROOM_STATE phase=IN_GAME|players=" + players + "|leader=" + names[0], peer.read());
+            }
+            for (Peer peer : group) { assertEquals("GAME_START players=" + players, peer.read()); }
+            for (Peer peer : group) {
+                assertTrue(peer.read().startsWith("RUN_MAP nodes="));
+                assertTrue(peer.read().startsWith("RUN_STATE phase=VOTE|floor=0|node=START|"));
+            }
+            group.get(0).send("START");
+            assertEquals("REJECT request=START|code=GAME_IN_PROGRESS|message=게임이 진행 중입니다", group.get(0).read());
             // 마지막 연결까지 정리된 상태를 확인하고 다음 인원수 시나리오를 시작한다.
             for (int i = count - 1; i >= 0; i--) {
                 group.get(i).send("LEAVE");
@@ -211,9 +224,9 @@ class GameServerIntegrationTest {
         assertEquals("REJECT request=END_TURN|code=NOT_JOINED|message=먼저 방에 들어와야 합니다", pending.read());
         pending.send("PLAY card=c1");
         assertEquals("REJECT request=PLAY|code=NOT_JOINED|message=먼저 방에 들어와야 합니다", pending.read());
-        pending.send("HELLO version=4|nickname=jy");
+        pending.send("HELLO version=5|nickname=jy");
         assertEquals("WELCOME nickname=jy", pending.read());
-        assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT", pending.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT|leader=jy", pending.read());
         Peer other = join("ts"); other.read(); pending.read();
         for (String request : List.of("PLAY card=c1", "END_TURN")) {
             pending.send(request);
@@ -227,26 +240,31 @@ class GameServerIntegrationTest {
             assertEquals("REJECT request=" + type + "|code=UNKNOWN_COMMAND|message=알 수 없는 요청입니다", pending.read());
         }
         pending.send("SELECT character=USAGI");
-        String selected = "ROOM_STATE phase=WAITING|players=jy:USAGI:WAIT,ts:-:WAIT";
+        String selected = "ROOM_STATE phase=WAITING|players=jy:USAGI:WAIT,ts:-:WAIT|leader=jy";
         // 다른 사람에게는 거절 알림 없이 다음 정상 상태만 온다.
         assertEquals(selected, pending.read());
         assertEquals(selected, other.read());
     }
 
-    @Test void leavingUnreadyPlayerStartsSurvivorAndRejectsLateJoin() throws Exception {
+    @Test void leavingUnreadyPlayerLetsSurvivorLeaderStartAndRejectsLateJoin() throws Exception {
         Peer survivor = join("jy"); survivor.read();
         Peer leaving = join("ts"); leaving.read(); survivor.read();
         survivor.send("SELECT character=CHIIKAWA");
-        String selected = "ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT,ts:-:WAIT";
+        String selected = "ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT,ts:-:WAIT|leader=jy";
         assertEquals(selected, survivor.read());
         assertEquals(selected, leaving.read());
         survivor.send("READY");
-        String ready = "ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:READY,ts:-:WAIT";
+        String ready = "ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:READY,ts:-:WAIT|leader=jy";
         assertEquals(ready, survivor.read());
         assertEquals(ready, leaving.read());
+        survivor.send("START");
+        assertEquals("REJECT request=START|code=NOT_ALL_READY|message="
+                + chiikawa.common.protocol.RejectCode.NOT_ALL_READY.defaultMessage(), survivor.read());
         leaving.send("LEAVE");
         assertNull(leaving.read());
-        assertEquals("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY", survivor.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:READY|leader=jy", survivor.read());
+        survivor.send("START");
+        assertEquals("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY|leader=jy", survivor.read());
         assertEquals("GAME_START players=jy:CHIIKAWA:READY", survivor.read());
         Peer late = joinRejected("guest", "GAME_IN_PROGRESS", "게임이 진행 중입니다");
         assertNull(late.read());
@@ -257,15 +275,17 @@ class GameServerIntegrationTest {
         Peer survivor = join("jy"); survivor.read();
         Peer leaving = join("ts"); leaving.read(); survivor.read();
         leaving.send("SELECT character=USAGI");
-        String selected = "ROOM_STATE phase=WAITING|players=jy:-:WAIT,ts:USAGI:WAIT";
+        String selected = "ROOM_STATE phase=WAITING|players=jy:-:WAIT,ts:USAGI:WAIT|leader=jy";
         assertEquals(selected, survivor.read());
         assertEquals(selected, leaving.read());
         leaving.close();
-        assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT", survivor.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT|leader=jy", survivor.read());
         survivor.send("SELECT character=USAGI");
-        assertEquals("ROOM_STATE phase=WAITING|players=jy:USAGI:WAIT", survivor.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:USAGI:WAIT|leader=jy", survivor.read());
         survivor.send("READY");
-        assertEquals("ROOM_STATE phase=IN_GAME|players=jy:USAGI:READY", survivor.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=jy:USAGI:READY|leader=jy", survivor.read());
+        survivor.send("START");
+        assertEquals("ROOM_STATE phase=IN_GAME|players=jy:USAGI:READY|leader=jy", survivor.read());
         assertEquals("GAME_START players=jy:USAGI:READY", survivor.read());
     }
 }

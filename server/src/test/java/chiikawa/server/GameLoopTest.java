@@ -157,6 +157,8 @@ class GameLoopTest {
         assertReject(a, MessageType.READY, RejectCode.NOT_JOINED);
         loop.handleMessage(a, Message.unready());
         assertReject(a, MessageType.UNREADY, RejectCode.NOT_JOINED);
+        loop.handleMessage(a, Message.start());
+        assertReject(a, MessageType.START, RejectCode.NOT_JOINED);
     }
 
     @Test
@@ -198,7 +200,7 @@ class GameLoopTest {
     }
 
     @Test
-    void 모두_준비하면_모두에게_ROOM_STATE_다음_GAME_START() {
+    void 모두_준비해도_기다리고_방장이_START하면_모두에게_ROOM_STATE_다음_GAME_START() {
         FakeConnection a = joined("태식");
         FakeConnection b = joined("지용");
         loop.handleMessage(a, Message.select(Character.USAGI));
@@ -208,6 +210,15 @@ class GameLoopTest {
         b.clear();
 
         loop.handleMessage(b, Message.ready());
+        for (FakeConnection connection : List.of(a, b)) {
+            assertEquals(List.of(MessageType.ROOM_STATE), connection.types());
+            assertEquals("WAITING", connection.last().fields().get(Message.PHASE));
+            assertEquals("태식", connection.last().fields().get(Message.LEADER));
+        }
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(a, Message.start());
 
         for (FakeConnection connection : List.of(a, b)) {
             assertEquals(List.of(MessageType.ROOM_STATE, MessageType.GAME_START), connection.types().subList(0, 2));
@@ -291,6 +302,8 @@ class GameLoopTest {
         loop.handleMessage(a, Message.unready());
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(b, Message.start());
+        loop.handleMessage(a, Message.start());
         loop.handleMessage(b, Message.leave());
         int mapSize = chiikawa.common.protocol.RunEntries.MapNode.decodeList(a.sent.stream()
                 .filter(message -> message.type() == MessageType.RUN_MAP).findFirst().orElseThrow()
@@ -306,6 +319,8 @@ class GameLoopTest {
                 "[준비 취소] 태식",
                 "[준비] 태식",
                 "[준비] 지용",
+                "[거절] 지용 START NOT_LEADER",
+                "[방장 시작] 태식",
                 "[시작] P1 태식-우사기, P2 지용-치이카와",
                 "[판 시작] 지도 " + mapSize + "칸",
                 "[퇴장] 지용 (1/3)"), logs);
@@ -331,5 +346,99 @@ class GameLoopTest {
         } finally {
             loop.stop();
         }
+    }
+
+    // ---- 012 방장 시작 ----
+
+    private FakeConnection ready(String nickname, Character character) {
+        FakeConnection connection = joined(nickname);
+        loop.handleMessage(connection, Message.select(character));
+        loop.handleMessage(connection, Message.ready());
+        return connection;
+    }
+
+    @Test
+    void 방장이_아닌_START는_NOT_LEADER로_요청자에게만_거절한다() {
+        FakeConnection a = ready("태식", Character.USAGI);
+        FakeConnection b = ready("지용", Character.CHIIKAWA);
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(b, Message.start());
+
+        assertReject(b, MessageType.START, RejectCode.NOT_LEADER);
+        assertEquals(1, b.sent.size());
+        assertTrue(a.sent.isEmpty());
+    }
+
+    @Test
+    void 준비_안_된_사람이_있으면_NOT_ALL_READY_후_시작하지_않는다() {
+        FakeConnection a = ready("태식", Character.USAGI);
+        FakeConnection b = joined("지용");
+        loop.handleMessage(b, Message.select(Character.CHIIKAWA));
+        a.clear();
+        b.clear();
+
+        loop.handleMessage(a, Message.start());
+
+        assertReject(a, MessageType.START, RejectCode.NOT_ALL_READY);
+        assertTrue(b.sent.isEmpty());
+        loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
+        assertTrue(a.types().contains(MessageType.GAME_START));
+    }
+
+    @Test
+    void 중복_START는_GAME_IN_PROGRESS로_거절하고_판을_다시_만들지_않는다() {
+        FakeConnection a = ready("태식", Character.USAGI);
+        loop.handleMessage(a, Message.start());
+        a.clear();
+
+        loop.handleMessage(a, Message.start());
+
+        assertEquals(List.of(MessageType.REJECT), a.types());
+        assertReject(a, MessageType.START, RejectCode.GAME_IN_PROGRESS);
+    }
+
+    @Test
+    void 한_명_두_명_세_명_모두_방장_START로만_시작한다() {
+        Character[] characters = Character.values();
+        for (int count = 1; count <= 3; count++) {
+            loop = new GameLoop(logs::add);
+            List<FakeConnection> peers = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                peers.add(ready("p" + i, characters[i]));
+            }
+            for (FakeConnection peer : peers) {
+                assertFalse(peer.types().contains(MessageType.GAME_START), count + "명: 준비만으로 시작했다");
+            }
+            for (int i = 1; i < count; i++) {
+                loop.handleMessage(peers.get(i), Message.start());
+                assertReject(peers.get(i), MessageType.START, RejectCode.NOT_LEADER);
+            }
+            loop.handleMessage(peers.getFirst(), Message.start());
+            for (FakeConnection peer : peers) {
+                assertTrue(peer.types().contains(MessageType.GAME_START), count + "명: 시작하지 않았다");
+                assertTrue(peer.types().contains(MessageType.RUN_MAP), count + "명: 판이 열리지 않았다");
+            }
+        }
+    }
+
+    @Test
+    void 방장이_나가면_다음_사람이_방장이_되어_시작한다() {
+        FakeConnection a = ready("하나", Character.USAGI);
+        FakeConnection b = ready("둘", Character.CHIIKAWA);
+        FakeConnection c = ready("셋", Character.HACHIWARE);
+        logs.clear();
+
+        loop.handleMessage(a, Message.leave());
+
+        assertEquals("둘", b.last().fields().get(Message.LEADER));
+        assertEquals("둘", c.last().fields().get(Message.LEADER));
+        assertEquals(List.of("[퇴장] 하나 (2/3)", "[방장 변경] 둘"), logs);
+        loop.handleMessage(c, Message.start());
+        assertReject(c, MessageType.START, RejectCode.NOT_LEADER);
+        loop.handleMessage(b, Message.start());
+        assertTrue(c.types().contains(MessageType.GAME_START));
     }
 }

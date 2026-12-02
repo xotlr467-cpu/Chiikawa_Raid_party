@@ -116,6 +116,11 @@ try {
     [Con]::Type($client.Id, 'select usagi')
     Start-Sleep -Seconds 2
     [Con]::Type($client.Id, 'ready')
+    Start-Sleep -Seconds 2
+    # 012: ready no longer starts; the solo leader confirms with start + y.
+    [Con]::Type($client.Id, 'start')
+    Start-Sleep -Seconds 1
+    [Con]::Type($client.Id, 'y')
     Start-Sleep -Seconds 3
     [Con]::Type($client.Id, 'hand')
     Start-Sleep -Seconds 2

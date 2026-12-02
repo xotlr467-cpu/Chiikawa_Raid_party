@@ -41,9 +41,9 @@ class ConsoleClientTest {
 
     @Test void validatesNicknameLocallyDisplaysRosterAndLeavesWithoutDisconnectWarning() throws Exception {
         String output = run("\na|b\n  지용  \nhelp\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=4|nickname=지용", reader.readLine());
+            assertEquals("HELLO version=5|nickname=지용", reader.readLine());
             writer.println("WELCOME nickname=지용");
-            writer.println("ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT");
+            writer.println("ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT|leader=태식");
             assertEquals("LEAVE", reader.readLine());
         });
         assertTrue(output.contains("닉네임은 1~12자"));
@@ -51,7 +51,7 @@ class ConsoleClientTest {
         assertTrue(output.contains("run-client.bat <주소> <포트>"));
         assertTrue(output.contains("이 컴퓨터의 서버는 localhost"));
         assertTrue(output.contains("입장 완료: 지용"));
-        assertTrue(output.contains("P1 태식 [우사기] 준비완료"));
+        assertTrue(output.contains("P1 태식 (방장) [우사기] 준비완료"));
         assertTrue(output.contains("P2 지용 [미선택] 준비안됨"));
         assertTrue(output.contains("help"));
         assertFalse(output.contains("서버와 연결이 끊겼습니다"));
@@ -59,11 +59,11 @@ class ConsoleClientTest {
 
     @Test void rejectedNicknamePromptsAgainOnSameConnection() throws Exception {
         String output = run("ts\njy\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=4|nickname=ts", reader.readLine());
+            assertEquals("HELLO version=5|nickname=ts", reader.readLine());
             writer.println("REJECT request=HELLO|code=NICKNAME_TAKEN|message=다른 닉네임을 골라주세요");
-            assertEquals("HELLO version=4|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=5|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
-            writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT");
+            writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT|leader=jy");
             assertEquals("LEAVE", reader.readLine());
         });
         assertTrue(output.contains("다른 닉네임을 골라주세요"));
@@ -72,7 +72,7 @@ class ConsoleClientTest {
 
     @Test void fullRoomShowsServerReasonAndExitsWithoutSendingMoreInput() throws Exception {
         String output = run("jy\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=4|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=5|nickname=jy", reader.readLine());
             writer.println("REJECT request=HELLO|code=ROOM_FULL|message=방이 가득 찼습니다");
             assertNull(reader.readLine());
         });
@@ -92,7 +92,7 @@ class ConsoleClientTest {
             try (Socket socket = server.accept()) {
                 keyboard.write("jy\n"); keyboard.flush();
                 socket.setSoTimeout(2000);
-                assertEquals("HELLO version=4|nickname=jy", new BufferedReader(
+                assertEquals("HELLO version=5|nickname=jy", new BufferedReader(
                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)).readLine());
             }
             client.get(2, TimeUnit.SECONDS);
@@ -141,9 +141,9 @@ class ConsoleClientTest {
                 BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 PrintWriter writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
                 keyboard.write("jy\n"); keyboard.flush();
-                assertEquals("HELLO version=4|nickname=jy", reader.readLine());
+                assertEquals("HELLO version=5|nickname=jy", reader.readLine());
                 writer.println("WELCOME nickname=jy");
-                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:-:WAIT");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:-:WAIT|leader=ts");
                 awaitLine(screen, "치이카와 (방어 · 회복) - ts 선택");
                 awaitLine(screen, "우사기 (공격 · 연타) - 선택 가능");
                 awaitLine(screen, "명령 안내:");
@@ -160,7 +160,7 @@ class ConsoleClientTest {
                 awaitLine(screen, "select <chiikawa|hachiware|usagi>");
                 // 요청을 보냈다는 이유만으로 선택 상태를 미리 그리지 않는다.
                 assertNull(screen.poll());
-                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:USAGI:WAIT");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:USAGI:WAIT|leader=ts");
                 awaitLine(screen, "P2 jy [우사기] 준비안됨");
                 awaitLine(screen, "우사기 (공격 · 연타) - jy 선택");
                 keyboard.write("select chiikawa\n"); keyboard.flush();
@@ -169,20 +169,20 @@ class ConsoleClientTest {
                 awaitLine(screen, "태식이 먼저 선택했습니다");
                 keyboard.write("select hachiware\n"); keyboard.flush();
                 assertEquals("SELECT character=HACHIWARE", reader.readLine());
-                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT|leader=ts");
                 awaitLine(screen, "하치와레 (균형 · 강화) - jy 선택");
                 awaitLine(screen, "우사기 (공격 · 연타) - 선택 가능");
                 awaitLine(screen, "명령 안내:");
                 keyboard.write("ready\n"); keyboard.flush();
                 assertEquals("READY", reader.readLine());
                 assertNull(screen.poll());
-                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:READY");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:READY|leader=ts");
                 awaitLine(screen, "P2 jy [하치와레] 준비완료");
                 awaitLine(screen, "명령 안내:");
                 keyboard.write("unready\n"); keyboard.flush();
                 assertEquals("UNREADY", reader.readLine());
                 assertNull(screen.poll());
-                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT");
+                writer.println("ROOM_STATE phase=WAITING|players=ts:CHIIKAWA:WAIT,jy:HACHIWARE:WAIT|leader=ts");
                 awaitLine(screen, "P2 jy [하치와레] 준비안됨");
                 keyboard.write("leave\n"); keyboard.flush();
                 assertEquals("LEAVE", reader.readLine());
@@ -193,9 +193,9 @@ class ConsoleClientTest {
 
     @Test void readyAndUnreadyAreRequestsAndRejectionsUseServerMessage() throws Exception {
         String output = run("jy\nready\nunready\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=4|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=5|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
-            writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT");
+            writer.println("ROOM_STATE phase=WAITING|players=jy:-:WAIT|leader=jy");
             assertEquals("READY", reader.readLine());
             writer.println("REJECT request=READY|code=NO_CHARACTER|message=캐릭터를 먼저 선택하세요");
             assertEquals("UNREADY", reader.readLine());
@@ -209,7 +209,7 @@ class ConsoleClientTest {
     @Test void serverStartDisplaysOrderedCharactersAndReplacesLobbyHelp() throws Exception {
         // GAME_START가 처음부터 도착한 경우에도 서버가 보낸 참가자 목록으로 그린다.
         String output = run("jy\nhelp\nselect usagi\nready\nunready\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=4|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=5|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
             writer.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
             assertEquals("LEAVE", reader.readLine());
@@ -223,12 +223,12 @@ class ConsoleClientTest {
 
     @Test void inGameSnapshotDoesNotOfferCharacterSelection() throws Exception {
         String output = run("jy\nhelp\nleave\n", (reader, writer) -> {
-            assertEquals("HELLO version=4|nickname=jy", reader.readLine());
+            assertEquals("HELLO version=5|nickname=jy", reader.readLine());
             writer.println("WELCOME nickname=jy");
-            writer.println("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY");
+            writer.println("ROOM_STATE phase=IN_GAME|players=jy:CHIIKAWA:READY|leader=jy");
             assertEquals("LEAVE", reader.readLine());
         });
-        assertTrue(output.contains("P1 jy [치이카와] 준비완료"));
+        assertTrue(output.contains("P1 jy (방장) [치이카와] 준비완료"));
         assertTrue(output.contains("지도를 기다리고 있습니다"));
         assertFalse(output.contains("선택 가능"));
         assertFalse(output.contains("명령 안내: select"));

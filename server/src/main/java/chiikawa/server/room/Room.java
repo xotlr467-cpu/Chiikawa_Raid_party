@@ -6,12 +6,14 @@ import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
 import chiikawa.common.protocol.RejectCode;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * 하나뿐인 방의 규칙. 소켓과 스레드를 모르는 순수 로직이며, 게임 스레드(GameLoop)에서만 호출한다.
  * 요청별 검사 순서와 거절 코드는 specs/001-ts-room-lobby/data-model.md를 그대로 따른다.
+ * 012부터 준비만으로는 시작하지 않고, 방장(들어온 순서의 첫 사람)의 START로만 시작한다.
  *
  * <p>요청자 닉네임이 null이면 아직 입장하지 않은 연결이라는 뜻이다.
  */
@@ -24,7 +26,7 @@ public final class Room {
         return phase;
     }
 
-    /** Completed-run reset; deliberately does not call changed(), which could auto-start. */
+    /** 끝난 판에서 로비로 돌아간다. 준비는 모두 풀고, 방장은 들어온 순서 그대로 첫 사람이다. */
     public void returnToLobby() {
         phase = RoomPhase.WAITING;
         players.forEach(player -> player.setReady(false));
@@ -42,9 +44,14 @@ public final class Room {
                 .orElseThrow(() -> new IllegalArgumentException("방에 없는 플레이어: " + nickname));
     }
 
+    /** 방장 닉네임. 들어온 순서의 첫 사람이며, 방장이 나가면 다음 사람이 물려받는다. 빈 방이면 빈 값. */
+    public Optional<String> leader() {
+        return players.isEmpty() ? Optional.empty() : Optional.of(players.get(0).nickname());
+    }
+
     /** 현재 방 상태를 담은 ROOM_STATE 메시지. */
     public Message snapshot() {
-        return Message.roomState(phase.name(), players());
+        return Message.roomState(phase.name(), players(), leader().orElse(""));
     }
 
     /**
@@ -118,6 +125,42 @@ public final class Room {
         return setReady(nickname, false);
     }
 
+    /**
+     * 게임 시작 (START). 대기 중에 방장이 보냈고, 지금 방에 있는 1~3명 모두가 서로 다른 캐릭터를 고르고
+     * 준비했을 때만 시작한다. 이미 시작한 뒤의 START(중복 포함)는 GAME_IN_PROGRESS로 거절한다.
+     */
+    public RoomResult start(String nickname) {
+        Optional<Player> requester = find(nickname);
+        if (requester.isEmpty()) {
+            return RoomResult.reject(RejectCode.NOT_JOINED);
+        }
+        if (phase != RoomPhase.WAITING) {
+            return RoomResult.reject(RejectCode.GAME_IN_PROGRESS);
+        }
+        if (requester.get() != players.get(0)) {
+            return RoomResult.reject(RejectCode.NOT_LEADER);
+        }
+        if (!canStart()) {
+            return RoomResult.reject(RejectCode.NOT_ALL_READY);
+        }
+        phase = RoomPhase.IN_GAME;
+        return new RoomResult.Accepted(List.of(), List.of(snapshot(), Message.gameStart(players())));
+    }
+
+    /** 지금 방의 1~3명 모두가 캐릭터를 고르고 준비했고 캐릭터가 겹치지 않는지. */
+    private boolean canStart() {
+        if (players.isEmpty() || players.size() > Protocol.MAX_PLAYERS) {
+            return false;
+        }
+        EnumSet<Character> picked = EnumSet.noneOf(Character.class);
+        for (Player player : players) {
+            if (!player.ready() || player.character() == null || !picked.add(player.character())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** 나가기 (LEAVE 또는 연결 끊김). 방에 없는 닉네임이면 아무 일도 하지 않는다. */
     public RoomResult leave(String nickname) {
         Optional<Player> leaving = find(nickname);
@@ -155,29 +198,9 @@ public final class Room {
         return changed(List.of());
     }
 
-    /** 상태가 바뀐 뒤 시작 조건을 검사하고, 모두에게 보낼 메시지를 만든다. */
+    /** 상태가 바뀐 뒤 모두에게 보낼 방 상태를 만든다. 준비만으로는 시작하지 않는다 (012). */
     private RoomResult.Accepted changed(List<Message> toRequester) {
-        boolean started = startIfAllReady();
-        List<Message> toAll = new ArrayList<>();
-        toAll.add(snapshot());
-        if (started) {
-            toAll.add(Message.gameStart(players()));
-        }
-        return new RoomResult.Accepted(toRequester, toAll);
-    }
-
-    /** 대기 중이고 1명 이상이 모두 준비 완료했으면 게임을 시작한다. */
-    private boolean startIfAllReady() {
-        if (phase != RoomPhase.WAITING || players.isEmpty()) {
-            return false;
-        }
-        for (Player player : players) {
-            if (!player.ready()) {
-                return false;
-            }
-        }
-        phase = RoomPhase.IN_GAME;
-        return true;
+        return new RoomResult.Accepted(toRequester, List.of(snapshot()));
     }
 
     private boolean isTakenByOther(Character character, Player self) {

@@ -49,9 +49,9 @@ class ConsoleBattleTest {
             received = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             sent = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
             await("닉네임을 입력");
-            type("jy"); assertEquals("HELLO version=4|nickname=jy", received.readLine());
+            type("jy"); assertEquals("HELLO version=5|nickname=jy", received.readLine());
             sent.println("WELCOME nickname=jy");
-            sent.println("ROOM_STATE phase=WAITING|players=ts:USAGI:WAIT,jy:CHIIKAWA:WAIT");
+            sent.println("ROOM_STATE phase=WAITING|players=ts:USAGI:WAIT,jy:CHIIKAWA:WAIT|leader=ts");
             await("명령 안내:");
         }
         void type(String command) throws Exception { keyboard.write(command + "\n"); keyboard.flush(); }
@@ -64,7 +64,7 @@ class ConsoleBattleTest {
             fail("화면에 표시되지 않았습니다: " + text); return "";
         }
         void startBattle() throws Exception {
-            sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY");
+            sent.println("ROOM_STATE phase=IN_GAME|players=ts:USAGI:READY,jy:CHIIKAWA:READY|leader=ts");
             sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
             sent.println(STATE);
             await("라운드 1 | 차례: ts");

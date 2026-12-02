@@ -19,6 +19,7 @@ class GameLoopRematchTest {
             loop.handleMessage(peer,Message.select(Character.values()[i]));
         }
         peers.forEach(peer->loop.handleMessage(peer,Message.ready()));
+        loop.handleMessage(peers.getFirst(),Message.start());
     }
     Message last(FakeConnection peer,MessageType type) {
         return peer.sent.reversed().stream().filter(message->message.type()==type).findFirst().orElseThrow();
@@ -61,6 +62,14 @@ class GameLoopRematchTest {
             }
             for(var peer:test.peers) test.assertLobby(peer,count);
             test.peers.forEach(peer->test.loop.handleMessage(peer,Message.ready()));
+            // 012: 준비만으로는 다시 시작하지 않고, 같은 방장의 START로 시작한다.
+            assertEquals("WAITING",test.last(test.peers.getFirst(),MessageType.ROOM_STATE).field(Message.PHASE).orElseThrow());
+            assertEquals("p0",test.last(test.peers.getFirst(),MessageType.ROOM_STATE).field(Message.LEADER).orElseThrow());
+            if(count>1) {
+                test.loop.handleMessage(test.peers.getLast(),Message.start());
+                assertEquals("NOT_LEADER",test.peers.getLast().last().field(Message.CODE).orElseThrow());
+            }
+            test.loop.handleMessage(test.peers.getFirst(),Message.start());
             assertEquals("VOTE",test.phase());
             assertEquals("START",test.last(test.peers.getFirst(),MessageType.RUN_STATE).field(Message.NODE).orElseThrow());
         }
@@ -80,10 +89,23 @@ class GameLoopRematchTest {
         loop.handleMessage(peers.getFirst(),Message.rematch());
         loop.handleDisconnect(peers.get(1)); assertLobby(peers.getFirst(),1);
     }
+    @Test void leaderLeavingResultPassesLeaderToNextEarliestForRematch() {
+        start(3); finish();
+        loop.handleMessage(peers.getFirst(),Message.leave());
+        loop.handleMessage(peers.get(1),Message.rematch()); loop.handleMessage(peers.get(2),Message.rematch());
+        assertLobby(peers.get(1),2);
+        assertEquals("p1",last(peers.get(2),MessageType.ROOM_STATE).field(Message.LEADER).orElseThrow());
+        loop.handleMessage(peers.get(1),Message.ready()); loop.handleMessage(peers.get(2),Message.ready());
+        loop.handleMessage(peers.get(2),Message.start());
+        assertEquals("NOT_LEADER",peers.get(2).last().field(Message.CODE).orElseThrow());
+        loop.handleMessage(peers.get(1),Message.start());
+        assertEquals("p1:HACHIWARE:READY,p2:USAGI:READY",last(peers.get(2),MessageType.GAME_START).field(Message.PLAYERS).orElseThrow());
+    }
     @Test void oldTimerTokenCannotExpireNewRun() {
         start(1); long old=timer.scheduledTurnSeq(); finish();
         loop.handleMessage(peers.getFirst(),Message.rematch());
         loop.handleMessage(peers.getFirst(),Message.ready());
+        loop.handleMessage(peers.getFirst(),Message.start());
         long current=timer.scheduledTurnSeq(); assertNotEquals(old,current);
         int before=peers.getFirst().sent.size();
         loop.handleTimeout(old);

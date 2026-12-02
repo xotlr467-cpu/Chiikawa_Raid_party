@@ -44,6 +44,8 @@ public final class ConsoleClient {
     private ServerConnection connection;
     private Stage stage;
     private boolean gameStarted;
+    /** 012: 방장이 start를 입력해 확인 답(y/n)을 기다린다. 그사이 조건이 깨지면 취소한다. */
+    private boolean confirmingStart;
     /** 첫 투표 때 한 번만 지도를 저절로 보인다. 그 뒤로는 map 명령으로 본다. */
     private boolean mapShown;
     private volatile boolean running;
@@ -153,6 +155,8 @@ public final class ConsoleClient {
                 stage = Stage.WAITING;
                 connection.send(Message.hello(nickname.get()));
             }
+        } else if (confirmingStart) {
+            answerStart(line);
         } else {
             // 결과 화면과 다른 사람 차례에서도 채팅은 허용한다.
             String[] chatCommand = line.strip().split("\\s+", 2);
@@ -264,16 +268,45 @@ public final class ConsoleClient {
             switch (line.trim().toLowerCase(java.util.Locale.ROOT)) {
                 case "ready" -> connection.send(Message.ready());
                 case "unready" -> connection.send(Message.unready());
+                case "start" -> askStart();
                 case "leave" -> {
                     connection.send(Message.leave());
                     running = false;
                     output.println("방에서 나갔습니다");
                 }
                 case "help" -> output.println("명령: select <chiikawa|hachiware|usagi> (캐릭터 선택), "
-                        + "ready (준비 완료), unready (준비 취소), ping (응답 속도), say <내용> (채팅), help (도움말), leave (나가기)");
+                        + "ready (준비 완료), unready (준비 취소), start (방장만: 모두 준비하면 게임 시작), "
+                        + "ping (응답 속도), say <내용> (채팅), help (도움말), leave (나가기)");
                 default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
             }
         }
+    }
+
+    /** 012: 방장이고 모두 준비했을 때만 확인을 묻는다. 실제 시작 여부는 서버가 다시 검사한다. */
+    private void askStart() {
+        if (!view.isLeader()) {
+            output.println("방장만 게임을 시작할 수 있습니다 (방장: " + view.leader() + ")");
+        } else if (!view.canStart()) {
+            output.println("모든 참가자가 캐릭터를 고르고 준비해야 시작할 수 있습니다");
+        } else {
+            confirmingStart = true;
+            output.println("게임을 시작하시겠습니까? 예: y / 아니요: n (그냥 Enter는 아니요)");
+        }
+        output.flush();
+    }
+
+    /** y·yes·예만 시작이다. 그 밖의 답(빈 줄 포함)은 아무것도 보내지 않는다. */
+    private void answerStart(String line) throws IOException {
+        confirmingStart = false;
+        String answer = line.strip().toLowerCase(java.util.Locale.ROOT);
+        if (!answer.equals("y") && !answer.equals("yes") && !answer.equals("예")) {
+            output.println("시작을 취소했습니다");
+        } else if (!view.canStart()) {
+            output.println("시작 조건이 바뀌어 시작하지 않았습니다");
+        } else {
+            connection.send(Message.start());
+        }
+        output.flush();
     }
 
     private void printStats() {
@@ -306,8 +339,13 @@ public final class ConsoleClient {
                 int order = 1;
                 for (PlayerEntry player : view.players()) {
                     String character = player.character() == null ? "미선택" : player.character().displayName();
-                    output.println("P" + order++ + " " + player.nickname() + " [" + character + "] "
+                    output.println("P" + order++ + " " + player.nickname()
+                            + (player.nickname().equals(view.leader()) ? " (방장)" : "") + " [" + character + "] "
                             + (player.ready() ? "준비완료" : "준비안됨"));
+                }
+                if (confirmingStart && !view.canStart()) {
+                    confirmingStart = false;
+                    output.println("시작 조건이 바뀌어 시작 확인을 취소했습니다");
                 }
                 if (!gameStarted && !view.phase().equals("IN_GAME")) {
                     for (Character character : Character.values()) {
@@ -323,7 +361,14 @@ public final class ConsoleClient {
                         output.println("지도를 기다리고 있습니다. leave로 나갈 수 있습니다");
                     }
                 } else {
-                    output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready / say <내용> / help / leave");
+                    boolean allReady = view.players().stream().allMatch(PlayerEntry::ready);
+                    if (view.canStart()) {
+                        output.println("모두 준비했습니다. start로 게임을 시작하세요");
+                    } else if (allReady) {
+                        output.println("방장(" + view.leader() + ")이 시작하기를 기다리고 있습니다");
+                    }
+                    output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready"
+                            + (view.isLeader() ? " / start" : "") + " / say <내용> / help / leave");
                 }
             }
             case GAME_START -> {

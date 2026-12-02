@@ -40,10 +40,11 @@ class GameLoopBattleTest {
         return connection;
     }
 
-    /** 혼자 준비하면 판이 시작되고, 1층 첫 칸(1-1, 일반 전투)에 투표하면 1인 전투가 시작된다. */
+    /** 혼자 준비하고 방장으로 시작하면 판이 열리고, 1층 첫 칸(1-1, 일반 전투)에 투표하면 1인 전투가 시작된다. */
     private FakeConnection ready(String nickname, Character character) {
         FakeConnection connection = selected(nickname, character);
         loop.handleMessage(connection, Message.ready());
+        loop.handleMessage(connection, Message.start());
         loop.handleMessage(connection, Message.vote("1-1"));
         return connection;
     }
@@ -86,10 +87,11 @@ class GameLoopBattleTest {
         FakeConnection a = selected("태식", Character.USAGI);
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
+        loop.handleMessage(b, Message.ready());
         a.clear();
         b.clear();
 
-        loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
 
         List<MessageType> expected = List.of(MessageType.ROOM_STATE, MessageType.GAME_START, MessageType.RUN_MAP,
                 MessageType.RUN_STATE);
@@ -106,6 +108,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         a.clear();
         b.clear();
 
@@ -133,6 +136,7 @@ class GameLoopBattleTest {
     void voteTimeoutMovesToFirstNode() throws InterruptedException {
         FakeConnection a = selected("태식", Character.USAGI);
         loop.handleMessage(a, Message.ready());
+        loop.handleMessage(a, Message.start());
         a.clear();
 
         timer.fire();
@@ -148,6 +152,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         a.clear();
         b.clear();
 
@@ -183,6 +188,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         a.clear();
         b.clear();
@@ -215,6 +221,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         long seq = timer.scheduledTurnSeq();
 
@@ -229,6 +236,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         a.clear();
         b.clear();
@@ -249,10 +257,12 @@ class GameLoopBattleTest {
     void previousRunTimeoutIsIgnoredDuringNewVote() {
         FakeConnection first = selected("first", Character.USAGI);
         loop.handleMessage(first, Message.ready());
+        loop.handleMessage(first, Message.start());
         long oldSeq = timer.scheduledTurnSeq();
         loop.handleDisconnect(first);
         FakeConnection next = selected("next", Character.CHIIKAWA);
         loop.handleMessage(next, Message.ready());
+        loop.handleMessage(next, Message.start());
         next.clear();
         loop.handleTimeout(oldSeq);
         assertTrue(next.sent.isEmpty());
@@ -355,6 +365,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         HandCard card = lastHand(a).stream()
                 .filter(c -> c.kind().target() == chiikawa.common.model.TargetKind.MONSTER
@@ -391,6 +402,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         a.clear();
         b.clear();
@@ -407,6 +419,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         a.clear();
         b.clear();
@@ -466,6 +479,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         a.clear();
         b.clear();
@@ -484,6 +498,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         long seq = timer.scheduledTurnSeq();
         b.clear();
@@ -501,6 +516,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         a.clear();
 
@@ -516,6 +532,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         loop.handleDisconnect(b);
         a.clear();
@@ -538,6 +555,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
 
         assertLogged("[이동] 1-1 일반 전투");
@@ -573,6 +591,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
 
         loop.handleTimeout(timer.scheduledTurnSeq());
@@ -599,6 +618,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
 
         loop.handleDisconnect(b);
@@ -612,6 +632,7 @@ class GameLoopBattleTest {
         FakeConnection b = selected("지용", Character.CHIIKAWA);
         loop.handleMessage(a, Message.ready());
         loop.handleMessage(b, Message.ready());
+        loop.handleMessage(a, Message.start());
         voteFirst(a, b);
         logs.clear();
 

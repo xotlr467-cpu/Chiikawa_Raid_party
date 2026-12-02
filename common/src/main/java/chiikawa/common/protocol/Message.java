@@ -53,6 +53,8 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String VALUE = "value";
     public static final String TEXT = "text";
     public static final String TOKEN = "token";
+    // 012 (contracts/leader-start-protocol.md)
+    public static final String LEADER = "leader";
 
     public static Message ping(String token) { return of(MessageType.PING, TOKEN, token); }
     public static Message pong(String token) { return of(MessageType.PONG, TOKEN, token); }
@@ -105,6 +107,11 @@ public record Message(MessageType type, Map<String, String> fields) {
 
     public static Message unready() {
         return new Message(MessageType.UNREADY);
+    }
+
+    /** 012: 방장이 확인 창에서 예를 고른 뒤에만 보낸다. */
+    public static Message start() {
+        return new Message(MessageType.START);
     }
 
     public static Message leave() {
@@ -164,9 +171,18 @@ public record Message(MessageType type, Map<String, String> fields) {
         return of(MessageType.WELCOME, NICKNAME, nickname);
     }
 
-    /** @param phase {@code WAITING} 또는 {@code IN_GAME} */
+    /**
+     * 방장이 들어온 순서의 첫 사람인 방 상태 (012의 서버 규칙과 같다).
+     *
+     * @param phase {@code WAITING} 또는 {@code IN_GAME}
+     */
     public static Message roomState(String phase, List<PlayerEntry> players) {
-        return of(MessageType.ROOM_STATE, PHASE, phase, PLAYERS, PlayerEntry.encodeList(players));
+        return roomState(phase, players, players.isEmpty() ? "" : players.get(0).nickname());
+    }
+
+    /** @param leader 방장 닉네임. 방이 비었으면 빈 문자열 */
+    public static Message roomState(String phase, List<PlayerEntry> players, String leader) {
+        return of(MessageType.ROOM_STATE, PHASE, phase, PLAYERS, PlayerEntry.encodeList(players), LEADER, leader);
     }
 
     public static Message gameStart(List<PlayerEntry> players) {
