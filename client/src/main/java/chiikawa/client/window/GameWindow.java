@@ -272,11 +272,13 @@ public final class GameWindow extends Application {
         void refresh() {
             ScreenState current = session.screen();
             Screen screen = screens.get(current);
-            if (current != shown) {
+            // 마지막 한 방의 다가가기가 끝날 때까지만 전투 화면을 그대로 둔다. 상태·소리·알림은 그대로 처리한다.
+            boolean finishingBlow = current != shown && holdsFinishingBlow(current);
+            if (current != shown && !finishingBlow) {
                 screenArea.getChildren().setAll(screen.node());
                 shown = current;
             }
-            screen.refresh();
+            if (!finishingBlow) screen.refresh();
             chat.refresh();
             // 꺼져 있어도 꺼내 버려, 다시 켰을 때 지난 소리가 몰려 나오지 않게 한다.
             for (SoundCue cue : session.takeSounds()) {
@@ -287,6 +289,17 @@ public final class GameWindow extends Application {
                 // 결과는 취소 버튼으로 정해진다. hidden 처리에서 화면이 바뀐 것을 보고 나가지 않는다.
                 leaveDialog.close();
             }
+        }
+
+        /**
+         * 전투에서 보상·지도·결과로 넘어갈 때 공격자가 아직 돌아오는 중이면 true. 돌아오면 다시 그린다.
+         * 나가기·끊김(접속·대기 화면)은 기다리지 않고 바로 넘어가며, 그때 움직임은 멈춘다.
+         */
+        private boolean holdsFinishingBlow(ScreenState next) {
+            return shown == ScreenState.BATTLE
+                    && (next == ScreenState.CHOICE || next == ScreenState.MAP || next == ScreenState.RESULT)
+                    && screens.get(ScreenState.BATTLE) instanceof BattlePane battle
+                    && battle.runAfterApproaches(this::refresh);
         }
 
         private void showNotice(Notice notice) {
