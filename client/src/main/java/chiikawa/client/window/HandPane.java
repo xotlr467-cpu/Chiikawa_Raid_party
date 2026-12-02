@@ -90,9 +90,12 @@ public final class HandPane extends VBox {
         if (cards.getChildren().isEmpty()) cards.getChildren().add(new Label("손패가 없습니다"));
         targets.getChildren().clear();
         session.targetSelection().ifPresent(selection -> {
-            targets.getChildren().add(new Label("대상 선택:"));
+            var prompt = new Label("대상 선택:");
+            prompt.getStyleClass().add("target-prompt");
+            targets.getChildren().add(prompt);
             for (String nickname : selection.candidates()) {
                 var button = new Button(nickname);
+                button.getStyleClass().add("target-button");
                 button.setOnAction(event -> session.chooseTarget(nickname));
                 targets.getChildren().add(button);
             }

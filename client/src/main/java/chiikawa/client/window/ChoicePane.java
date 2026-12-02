@@ -29,13 +29,17 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         setPadding(new Insets(24));
         title.getStyleClass().add("screen-title");
         status.setWrapText(true);
+        status.getStyleClass().add("status-line");
         setTop(new HBox(20, new VBox(8, title, status, clock), portraits));
+        cards.setPadding(new Insets(8, 4, 8, 4));
         var scroll = new ScrollPane(cards);
+        scroll.getStyleClass().add("choice-scroll");
         scroll.setFitToWidth(true);
         setCenter(scroll);
         BorderPane.setMargin(scroll, new Insets(20, 0, 20, 0));
         skip.setOnAction(event -> session.skip());
         var leave = new Button("나가기");
+        leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
         setBottom(new HBox(16, skip, leave));
     }
@@ -59,8 +63,11 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             description.setMaxWidth(210);
             var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost());
             name.setWrapText(true);
+            name.getStyleClass().add("choice-card-title");
+            description.getStyleClass().add("choice-card-text");
             var content = new VBox(10, images.card(card.kind(), 190, 110), name, description);
             var button = new Button();
+            button.getStyleClass().add("choice-card");
             button.setGraphic(content);
             button.setPrefSize(240, 270);
             button.setMinSize(240, 270);

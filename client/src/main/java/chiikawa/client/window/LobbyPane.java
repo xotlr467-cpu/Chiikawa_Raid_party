@@ -62,6 +62,7 @@ final class LobbyPane implements GameWindow.Screen {
         ready.setOnAction(event -> session.ready());
         unready.setOnAction(event -> session.unready());
         Button leave = new Button("나가기");
+        leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);

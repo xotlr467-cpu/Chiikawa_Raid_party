@@ -34,14 +34,27 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var title = new Label("다음 길을 골라주세요");
         title.getStyleClass().add("screen-title");
         var leave = new Button("나가기");
+        leave.getStyleClass().add("leave-button");
+        position.getStyleClass().add("status-line");
         leave.setOnAction(event -> requestLeave.run());
-        setTop(new VBox(6, title, new HBox(24, position, clock, leave),
-                new Label("칸을 눌러 투표 · 마감 전 변경 가능 · 노란 테두리: 현재 / 초록 테두리: 선택 가능 / 파랑: 지나온 길")));
+        var legend = new Label("칸을 눌러 투표 · 마감 전 변경 가능 · 노란 테두리: 현재 / 초록 테두리: 선택 가능 / 파랑: 지나온 길");
+        legend.getStyleClass().add("subtitle");
+        var status = new HBox(24, position, clock, leave);
+        status.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        setTop(new VBox(6, title, status, legend));
         setCenter(canvas);
         logs.setPrefWidth(300);
         logs.setMinWidth(250);
-        setRight(new VBox(8, new Label("투표 현황"), voters, new Label("판 기록 · 최근 10줄"), logs));
-        setBottom(new Label("시작 → 1층 → 2층 → 3층 중간보스 → 4층 → 5층 최종보스"));
+        var votesTitle = new Label("투표 현황");
+        var logsTitle = new Label("판 기록 · 최근 10줄");
+        votesTitle.getStyleClass().add("side-title");
+        logsTitle.getStyleClass().add("side-title");
+        var side = new VBox(8, votesTitle, voters, logsTitle, logs);
+        side.getStyleClass().add("side-panel");
+        setRight(side);
+        var route = new Label("시작 → 1층 → 2층 → 3층 중간보스 → 4층 → 5층 최종보스");
+        route.getStyleClass().add("map-route");
+        setBottom(route);
     }
 
     @Override public Node node() { return this; }

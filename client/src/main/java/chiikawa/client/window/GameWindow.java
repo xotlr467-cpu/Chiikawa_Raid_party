@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.prefs.Preferences;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -17,7 +18,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Scale;
@@ -40,18 +47,25 @@ public final class GameWindow extends Application {
         void refresh();
     }
 
+    /** 효과음 켜고 끄기 단축키. 채팅 입력 중에도 글자를 넣지 않는다. */
+    static final KeyCombination SOUND_SHORTCUT = new KeyCodeCombination(KeyCode.M, KeyCombination.SHORTCUT_DOWN);
+    private static final String SOUND_PREFERENCE = "soundEffects";
+
     private ConnectionOutbox outbox;
     private GameSession session;
+    private GameAudio audio;
 
     @Override
     public void start(Stage stage) {
         outbox = new ConnectionOutbox(message -> session.accept(message), () -> session.disconnected(),
                 (host, port) -> session.connectFailed(host, port), value -> session.latencyMeasured(value));
         session = new GameSession(outbox);
-        View view = new View(session, new ImageCatalog());
+        audio = new GameAudio();
+        View view = new View(session, new ImageCatalog(), audio, readSoundPreference());
 
         Scene scene = new Scene(view.root(), WIDTH, HEIGHT);
         View.addStyles(scene.getStylesheets());
+        scene.getAccelerators().put(SOUND_SHORTCUT, view::toggleSound);
         stage.setTitle("먼작귀 토벌대");
         stage.setScene(scene);
         // 로비부터 결과까지는 창 닫기(X)도 나가기 확인을 거친다 (007 FR-005).
@@ -73,6 +87,26 @@ public final class GameWindow extends Application {
         if (outbox != null) {
             outbox.shutdown();
         }
+        if (audio != null) {
+            audio.close();
+        }
+    }
+
+    /** 지난번 효과음 설정. 읽을 수 없으면 켠다. */
+    private static boolean readSoundPreference() {
+        try {
+            return Preferences.userNodeForPackage(GameWindow.class).getBoolean(SOUND_PREFERENCE, true);
+        } catch (RuntimeException exception) {
+            return true;
+        }
+    }
+
+    private static void saveSoundPreference(boolean on) {
+        try {
+            Preferences.userNodeForPackage(GameWindow.class).putBoolean(SOUND_PREFERENCE, on);
+        } catch (RuntimeException ignored) {
+            // 저장하지 못해도 이번 실행에서는 그대로 쓴다.
+        }
     }
 
     /**
@@ -93,9 +127,14 @@ public final class GameWindow extends Application {
         private Notice shownNotice;
         private Alert leaveDialog;
         private ScreenState leaveScreen;
+        private final GameAudio audio;
+        private final Button soundToggle = new Button();
+        private boolean soundOn;
 
-        View(GameSession session, ImageCatalog images) {
+        View(GameSession session, ImageCatalog images, GameAudio audio, boolean soundOn) {
             this.session = session;
+            this.audio = audio;
+            this.soundOn = soundOn;
             Runnable leave = () -> requestLeave(() -> { });
             screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
             screens.put(ScreenState.LOBBY, new LobbyPane(session, images, leave));
@@ -115,7 +154,21 @@ public final class GameWindow extends Application {
             chat = new ChatPane(session);
             screenArea.setMinSize(0, 0);
             BorderPane frame = new BorderPane(screenArea);
-            frame.setBottom(chat.bar());
+            // 효과음 단추는 채팅 줄 오른쪽 끝에 둔다. 어느 화면에서나 같은 자리에 있다.
+            soundToggle.getStyleClass().add("sound-toggle");
+            soundToggle.setTooltip(new Tooltip("효과음 켜기·끄기 (Ctrl+M)"));
+            soundToggle.setOnAction(event -> toggleSound());
+            showSound();
+            HBox.setHgrow(chat.bar(), Priority.ALWAYS);
+            HBox bottom = new HBox(chat.bar(), soundToggle);
+            // 접속 화면에서는 채팅 줄이 빠져도 단추는 오른쪽 끝에 남는다. 높이도 채팅 줄과 같게 둔다.
+            bottom.setAlignment(Pos.CENTER_RIGHT);
+            bottom.setMinHeight(ChatPane.BAR_HEIGHT);
+            bottom.setPrefHeight(ChatPane.BAR_HEIGHT);
+            bottom.setMaxHeight(ChatPane.BAR_HEIGHT);
+            bottom.setPadding(new Insets(0, 12, 0, 0));
+            bottom.getStyleClass().add("chat-bar");
+            frame.setBottom(bottom);
             StackPane overlay = new StackPane(noticeBar, chat.panel());
             overlay.setPickOnBounds(false);
             StackPane.setAlignment(noticeBar, Pos.TOP_CENTER);
@@ -137,7 +190,22 @@ public final class GameWindow extends Application {
             root.heightProperty().addListener(observable -> fit());
 
             session.onChange(this::refresh);
+            if (soundOn) audio.prepare();
             refresh();
+        }
+
+        /** 효과음을 켜거나 끈다. 켤 때는 켜졌음을 짧게 들려준다. */
+        void toggleSound() {
+            soundOn = !soundOn;
+            saveSoundPreference(soundOn);
+            showSound();
+            if (soundOn) audio.play(SoundCue.TAP);
+            else audio.stopAll();
+        }
+
+        private void showSound() {
+            soundToggle.setText(soundOn ? "효과음 켬" : "효과음 끔");
+            soundToggle.setAccessibleText(soundOn ? "효과음 켜짐. 누르면 끕니다" : "효과음 꺼짐. 누르면 켭니다");
         }
 
         Parent root() {
@@ -210,6 +278,10 @@ public final class GameWindow extends Application {
             }
             screen.refresh();
             chat.refresh();
+            // 꺼져 있어도 꺼내 버려, 다시 켰을 때 지난 소리가 몰려 나오지 않게 한다.
+            for (SoundCue cue : session.takeSounds()) {
+                if (soundOn) audio.play(cue);
+            }
             showNotice(session.notice().orElse(null));
             if (leaveDialog != null && current != leaveScreen) {
                 // 결과는 취소 버튼으로 정해진다. hidden 처리에서 화면이 바뀐 것을 보고 나가지 않는다.
