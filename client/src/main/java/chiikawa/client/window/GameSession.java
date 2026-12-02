@@ -4,8 +4,12 @@ import chiikawa.client.BattleView;
 import chiikawa.client.BattleLogText;
 import chiikawa.client.RoomView;
 import chiikawa.client.RunView;
+import chiikawa.common.model.CardRef;
 import chiikawa.common.model.Character;
+import chiikawa.common.model.MonsterKind;
+import chiikawa.common.model.NodeKind;
 import chiikawa.common.model.RunPhase;
+import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
@@ -49,10 +53,24 @@ public final class GameSession {
     private List<StateChange> changes = List.of();
     private final List<MotionEvent> motions = new ArrayList<>();
 
+    /** 아직 내지 않은 효과음. 같은 소리는 한 번만 담는다. */
+    private final List<SoundCue> sounds = new ArrayList<>();
+
     List<MotionEvent> takeMotions() {
         var pending = List.copyOf(motions);
         motions.clear();
         return pending;
+    }
+
+    /** 효과음은 한 번만 꺼낸다. 다른 일로 화면을 다시 그려도 되풀이되지 않는다. */
+    List<SoundCue> takeSounds() {
+        var pending = List.copyOf(sounds);
+        sounds.clear();
+        return pending;
+    }
+
+    private void sound(SoundCue cue) {
+        if (!sounds.contains(cue)) sounds.add(cue);
     }
     private TargetSelection targetSelection;
     private boolean choicePending;
@@ -120,6 +138,7 @@ public final class GameSession {
     public void rematch() {
         if (!canRematch()) return;
         rematchPending = true;
+        sound(SoundCue.TAP);
         request(Message.rematch());
     }
 
@@ -143,6 +162,7 @@ public final class GameSession {
 
     public void vote(String node) {
         if (screen != ScreenState.MAP || !run.options().contains(node)) return;
+        sound(SoundCue.TAP);
         request(Message.vote(node));
     }
 
@@ -150,6 +170,7 @@ public final class GameSession {
         if (!canChoose() || (!Message.SKIP.equals(option)
                 && run.choices().stream().noneMatch(choice -> choice.id().equals(option)))) return;
         choicePending = true;
+        sound(SoundCue.TAP);
         request(Message.choose(option));
     }
 
@@ -175,6 +196,7 @@ public final class GameSession {
             return;
         }
         targetSelection = null;
+        sound(SoundCue.TAP);
         request(Message.endTurn());
     }
 
@@ -189,8 +211,10 @@ public final class GameSession {
         var choice = CardChoice.from(card.get(), battle);
         if (choice.needsTarget()) {
             targetSelection = TargetSelection.start(cardId, battle).orElse(null);
+            if (targetSelection != null) sound(SoundCue.TAP);
             changed();
         } else {
+            // 카드 소리는 서버가 사용을 알릴 때(BATTLE_LOG) 한 번만 낸다.
             request(Message.play(cardId));
         }
     }
@@ -214,6 +238,7 @@ public final class GameSession {
     }
 
     private void unavailable() {
+        sound(SoundCue.ERROR);
         notice = new Notice("지금은 카드와 턴 종료를 사용할 수 없습니다", Notice.Kind.INFO);
         changed();
     }
@@ -240,6 +265,7 @@ public final class GameSession {
             port = -1;
         }
         if (port < 1 || port > 65535) {
+            sound(SoundCue.ERROR);
             notice = new Notice(BAD_PORT_TEXT, Notice.Kind.INFO);
             changed();
             return;
@@ -248,11 +274,13 @@ public final class GameSession {
         try {
             new chiikawa.common.protocol.MessageCodec().encode(hello);
         } catch (chiikawa.common.protocol.MessageFormatException exception) {
+            sound(SoundCue.ERROR);
             notice = new Notice("닉네임에 구분자나 줄바꿈을 사용할 수 없습니다", Notice.Kind.INFO);
             changed();
             return;
         }
         connecting = true;
+        sound(SoundCue.TAP);
         if (connectionOpen && host.trim().equals(connectedHost) && port == connectedPort) {
             outbox.send(hello);
         } else {
@@ -267,6 +295,7 @@ public final class GameSession {
 
     public void select(Character character) {
         clearExpiringNotice();
+        sound(SoundCue.TAP);
         outbox.send(Message.select(character));
         if (me().map(PlayerEntry::ready).orElse(false)) {
             // 서버가 거절하지만, 무엇을 하면 되는지 먼저 알려 준다(FR-005).
@@ -276,10 +305,12 @@ public final class GameSession {
     }
 
     public void ready() {
+        sound(SoundCue.TAP);
         request(Message.ready());
     }
 
     public void unready() {
+        sound(SoundCue.TAP);
         request(Message.unready());
     }
 
@@ -300,6 +331,7 @@ public final class GameSession {
     /** 서버에서 받은 메시지 하나를 적용한다. */
     public void accept(Message message) {
         var previousPhase = run.phase();
+        var previousScreen = screen;
         // MOVE precedes HAND and BATTLE_STATE. Reset here so the new hand is retained.
         if (message.type() == MessageType.RUN_LOG && message.field(Message.EVENT).orElse("").equals("MOVE")
                 && Set.of("BATTLE", "MID_BOSS", "FINAL_BOSS").contains(message.field(Message.VALUE).orElse(""))) {
@@ -330,7 +362,10 @@ public final class GameSession {
         }
         switch (message.type()) {
             case BATTLE_LOG -> {
-                if (screen == ScreenState.BATTLE) motions.addAll(MotionEvent.from(message));
+                if (screen == ScreenState.BATTLE) {
+                    motions.addAll(MotionEvent.from(message));
+                    if (isCard(message.field(Message.ACTION).orElse(""))) sound(SoundCue.CARD);
+                }
             }
             case CHAT_MESSAGE -> {
                 if (canChat()) {
@@ -360,10 +395,12 @@ public final class GameSession {
                     rematchPending = false;
                     notice = null;
                     screen = ScreenState.LOBBY;
+                    sound(SoundCue.JOIN);
                 }
             }
             case WELCOME -> {
                 connecting = false;
+                if (screen != ScreenState.LOBBY) sound(SoundCue.JOIN);
                 screen = ScreenState.LOBBY;
             }
             // A new battle may start from map, reward, upgrade or directly after another battle.
@@ -372,6 +409,13 @@ public final class GameSession {
                 if (screen == ScreenState.LOBBY || screen == ScreenState.MAP || screen == ScreenState.CHOICE) {
                     screen = ScreenState.BATTLE;
                 }
+                if (screen == ScreenState.BATTLE) battleSounds(previous);
+            }
+            case BATTLE_END -> {
+                // 마지막 전투의 승리는 판 승리 가락(RUN_STATE)이 대신한다. 패배도 판 패배 가락 하나만 낸다.
+                if (screen == ScreenState.BATTLE && "VICTORY".equals(battle.result()) && !finalBoss()) {
+                    sound(SoundCue.BATTLE_WIN);
+                }
             }
             // 004: BATTLE_END는 전투 하나의 끝이다. 결과 화면은 판이 끝났을 때(RUN_STATE)만 연다.
             case RUN_STATE -> {
@@ -379,6 +423,9 @@ public final class GameSession {
                 if (!previousPhase.equals(run.phase()) || !run.waiting().contains(room.nickname()) || screen != ScreenState.CHOICE
                         || (phase != RunPhase.REWARD && phase != RunPhase.UPGRADE)) choicePending = false;
                 if (phase.isOver()) {
+                    if (previousScreen != ScreenState.RESULT && !previousPhase.equals(run.phase())) {
+                        sound(phase == RunPhase.VICTORY ? SoundCue.RUN_VICTORY : SoundCue.RUN_DEFEAT);
+                    }
                     screen = ScreenState.RESULT;
                 } else if (phase == RunPhase.VOTE) {
                     screen = ScreenState.MAP;
@@ -390,6 +437,7 @@ public final class GameSession {
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.REMATCH.name())) rematchPending = false;
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.CHOOSE.name())) choicePending = false;
                 notice = new Notice(rejectText(message), Notice.Kind.REJECT);
+                sound(SoundCue.ERROR);
                 if (message.field(Message.REQUEST).orElse("").equals(MessageType.HELLO.name())) {
                     helloRejected(message.field(Message.CODE).orElse(""));
                 }
@@ -412,6 +460,7 @@ public final class GameSession {
             return;
         }
         returnToConnect(new Notice(DISCONNECTED_TEXT, Notice.Kind.DISCONNECTED));
+        sound(SoundCue.ERROR);
         changed();
     }
 
@@ -420,6 +469,7 @@ public final class GameSession {
         connecting = false;
         connectionOpen = false;
         notice = new Notice("서버에 연결할 수 없습니다 (" + host + ":" + port + ")", Notice.Kind.REJECT);
+        sound(SoundCue.ERROR);
         changed();
     }
 
@@ -428,6 +478,39 @@ public final class GameSession {
         if (notice != null && notice == expired) {
             notice = null;
             changed();
+        }
+    }
+
+    /** 서버가 확정한 전투 상태 변화로만 소리를 고른다. 새 전투의 첫 상태는 시작 소리 하나만 낸다. */
+    private void battleSounds(StateChange.Snapshot previous) {
+        if (previous == null) {
+            if ("ONGOING".equals(battle.result())) sound(SoundCue.BATTLE_START);
+            return;
+        }
+        for (var change : changes) {
+            switch (change.kind()) {
+                case HP_DOWN -> sound(BattleEntries.MONSTER_TARGET.equals(change.target()) ? SoundCue.HIT : SoundCue.HURT);
+                case HP_UP -> sound(SoundCue.HEAL);
+                case SHIELD_UP -> sound(SoundCue.SHIELD);
+                case MY_TURN -> sound(SoundCue.TURN);
+            }
+        }
+    }
+
+    /** 판의 마지막 전투인지. 이 전투의 승리 소리는 판 승리 가락으로 대신한다. */
+    private boolean finalBoss() {
+        MonsterKind kind = battle.monsterKind();
+        if (kind != null) return kind.tier() == MonsterKind.Tier.FINAL_BOSS;
+        String node = run.node();
+        return node != null && run.mapNode(node).map(entry -> entry.kind() == NodeKind.FINAL_BOSS).orElse(false);
+    }
+
+    private static boolean isCard(String action) {
+        try {
+            CardRef.parse(action);
+            return true;
+        } catch (IllegalArgumentException notCard) {
+            return false;
         }
     }
 
@@ -455,6 +538,7 @@ public final class GameSession {
         run = new RunView();
         changes = List.of();
         motions.clear();
+        sounds.clear();
         targetSelection = null;
         choicePending = false;
         rematchReady = List.of();

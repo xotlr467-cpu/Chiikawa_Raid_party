@@ -68,6 +68,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         heading.getStyleClass().add("battle-heading");
         heading.setWrapText(true);
         var leave = new Button("나가기");
+        leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
         endTurn.getStyleClass().add("primary-button");
         endTurn.setOnAction(event -> session.endTurn());
@@ -116,7 +117,9 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
         logs.setPrefWidth(300);
         VBox.setVgrow(logs, Priority.ALWAYS);
-        history = new VBox(6, new Label("전투 기록 · 최근 10줄"), logs);
+        var historyTitle = new Label("전투 기록 · 최근 10줄");
+        historyTitle.getStyleClass().add("side-title");
+        history = new VBox(6, historyTitle, logs);
         history.setPadding(new Insets(0, 0, 0, 10));
         setBottom(hand);
         countdown = new Timeline(new KeyFrame(Duration.millis(250), event -> refreshClock()));

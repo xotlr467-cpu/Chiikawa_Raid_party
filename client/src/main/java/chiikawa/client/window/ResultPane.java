@@ -49,7 +49,8 @@ final class ResultPane implements GameWindow.Screen {
         VBox body = new VBox(14, statsPanel, details);
 
         Button leave = new Button("나가기");
-        leave.getStyleClass().add("primary-button");
+        leave.getStyleClass().add("leave-button");
+        rematch.getStyleClass().add("primary-button");
         leave.setOnAction(event -> requestLeave.run());
         rematch.setOnAction(event -> session.rematch());
         rematch.setAccessibleText("다시 하기 · 모두 동의하면 로비로 돌아갑니다");
