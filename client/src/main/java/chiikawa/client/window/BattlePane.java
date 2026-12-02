@@ -1,12 +1,17 @@
 package chiikawa.client.window;
 
 import chiikawa.common.protocol.BattleEntries;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -54,6 +59,10 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     private final Map<String, StackPane> targets = new HashMap<>();
     private final Map<String, Double> displayedHp = new HashMap<>();
     private final Map<String, CharacterSprite> sprites = new HashMap<>();
+    /** 이름별 그림(움직이는 그림 또는 그림이 없을 때의 대신 그림). 다가가기 연출의 기준 자리다. */
+    private final Map<String, Node> pictures = new HashMap<>();
+    /** 지금 상대에게 다가갔다 돌아오는 그림과 그 공격자 이름. */
+    private final Map<Node, Lunge> lunges = new IdentityHashMap<>();
     private CharacterSprite monsterSprite;
     private chiikawa.common.model.MonsterKind spriteKind;
     private final Timeline countdown;
@@ -130,6 +139,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                 effects.clear();
                 if (hpAnimation != null) hpAnimation.stop();
                 displayedHp.clear();
+                stopApproaches();
                 sprites.values().forEach(CharacterSprite::idle);
                 if (monsterSprite != null) monsterSprite.idle();
             } else countdown.play();
@@ -163,6 +173,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         if (hpAnimation != null) hpAnimation.stop();
         hpAnimation = new Timeline();
         targets.clear();
+        pictures.clear();
         party.getChildren().clear();
         foe.getChildren().clear();
 
@@ -185,6 +196,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                     existing != null && existing.character() == player.character() ? existing
                             : images.sprite(player.character(), PLAYER_IMAGE));
             sprite.setActive("ALIVE".equals(player.state()));
+            pictures.put(player.nickname(), sprite);
             var body = new VBox(3, standing(sprite, acting, 110),
                     name, gauge(player.nickname(), player.hp(), player.maxHp(), player.shield(), PLAYER_GAUGE), line,
                     small("손패 " + player.handSize() + " · 덱 " + player.deckSize() + " · 버림 " + player.discardSize()));
@@ -203,6 +215,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             if (monsterSprite != null) monsterSprite.setActive(monster.hp() > 0);
             var picture = battle.monsterKind() == null ? images.monster(monster.name(), MONSTER_IMAGE)
                     : monsterSprite;
+            pictures.put(BattleEntries.MONSTER_TARGET, picture);
             var intent = new Label("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description());
             intent.getStyleClass().add("monster-intent");
             intent.setWrapText(true);
@@ -224,12 +237,153 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             shownLogs = lines;
         }
         hand.refresh();
-        for (var event : session.takeMotions()) {
-            var sprite = BattleEntries.MONSTER_TARGET.equals(event.target()) ? monsterSprite : sprites.get(event.target());
-            if (sprite != null) sprite.play(event.motion());
-        }
         sprites.keySet().retainAll(battle.players().stream().map(player -> player.nickname()).toList());
+        dropDetachedApproaches();
+        var started = approach(session.takeApproaches());
+        var byTarget = new HashMap<String, Lunge>();
+        started.forEach(lunge -> lunge.targets().forEach(target -> byTarget.put(target, lunge)));
+        for (var event : session.takeMotions()) {
+            // 다가가는 동안에는 때리지도 맞지도 않는다. 공격자가 앞에 닿을 때 공격·맞음 동작을 함께 낸다.
+            Lunge lunge = null;
+            if (event.motion() == CharacterMotion.ATTACK) {
+                lunge = started.stream().filter(each -> each.attacker().equals(event.target())).reduce((a, b) -> b).orElse(null);
+            } else if (event.motion() == CharacterMotion.HIT) {
+                lunge = byTarget.get(event.target());
+            }
+            if (lunge != null) lunge.arrivals().add(() -> play(event.target(), event.motion()));
+            else play(event.target(), event.motion());
+        }
+        raiseApproaches();
         effects.show(session.takeChanges(), targets, endTurn);
+    }
+
+    private void play(String target, CharacterMotion motion) {
+        var sprite = BattleEntries.MONSTER_TARGET.equals(target) ? monsterSprite : sprites.get(target);
+        if (sprite != null) sprite.play(motion);
+    }
+
+    /** 한 번의 다가가기. 도착 때 낼 동작들은 timeline 안에 있어서, 멈추거나 새 공격으로 바뀌면 함께 취소된다. */
+    private record Lunge(String attacker, List<String> targets, Timeline timeline, List<Runnable> arrivals) {}
+
+    /** 시험용: 지금 상대에게 다가가는 중인 공격자 수와 이름별 그림. */
+    int approachingCount() { return lunges.size(); }
+    Node picture(String name) { return pictures.get(name); }
+
+    /**
+     * 확정된 공격마다 공격자 그림만 가로로 옮겨 상대 앞에 섰다가 제자리로 돌아온다. 이름표·막대·그림자는 그대로다.
+     * 화면 밖이거나 자리를 잴 수 없으면 움직이지 않고 제자리에서 바로 동작을 낸다. 시작한 다가가기들을 돌려준다.
+     */
+    private List<Lunge> approach(List<AttackApproach> approaches) {
+        var started = new ArrayList<Lunge>();
+        if (approaches.isEmpty() || getScene() == null) return started;
+        applyCss();
+        layout();
+        for (var each : approaches) {
+            var mover = pictures.get(each.attacker());
+            if (mover == null || mover.getParent() == null || !mover.isVisible()) continue;
+            if (mover instanceof CharacterSprite sprite && !sprite.isActive()) continue;
+            Bounds home = home(mover, mover.getParent());
+            Bounds foes = null;
+            double front = Double.MAX_VALUE;
+            for (String target : each.targets()) {
+                var picture = pictures.get(target);
+                if (picture == null || picture == mover || picture.getParent() == null) continue;
+                var spot = home(picture, mover.getParent());
+                if (spot == null) continue;
+                foes = union(foes, spot);
+                front = Math.min(front, spot.getWidth());
+            }
+            if (home == null || foes == null) continue;
+            double distance = AttackApproach.travel(home.getMinX(), home.getMaxX(), foes.getMinX(), foes.getMaxX(), front);
+            if (Math.abs(distance) < 1) continue;
+            var previous = lunges.remove(mover);
+            if (previous != null) previous.timeline().stop(); // 이어지는 공격은 지금 자리에서 다시 출발한다.
+            // 공격 GIF 끝자락에 돌아오기 시작해, GIF가 끝나 대기로 바뀔 때 제자리에 닿는다.
+            double hold = AttackApproach.hold(mover instanceof CharacterSprite sprite
+                    ? sprite.clipMillis(CharacterMotion.ATTACK) : 0);
+            var x = mover.translateXProperty();
+            var arrivals = new ArrayList<Runnable>();
+            var timeline = new Timeline(
+                    new KeyFrame(Duration.ZERO, new KeyValue(x, mover.getTranslateX())),
+                    new KeyFrame(Duration.millis(AttackApproach.OUT_MS),
+                            event -> List.copyOf(arrivals).forEach(Runnable::run),
+                            new KeyValue(x, distance, Interpolator.EASE_OUT)),
+                    new KeyFrame(Duration.millis(AttackApproach.OUT_MS + hold), new KeyValue(x, distance)),
+                    new KeyFrame(Duration.millis(AttackApproach.OUT_MS + hold + AttackApproach.BACK_MS),
+                            new KeyValue(x, 0, Interpolator.EASE_BOTH)));
+            var lunge = new Lunge(each.attacker(), each.targets(), timeline, arrivals);
+            timeline.setOnFinished(event -> {
+                settle(mover);
+                if (lunges.get(mover) == lunge) lunges.remove(mover);
+                raiseApproaches();
+            });
+            lunges.put(mover, lunge);
+            // 상대 위를 지나는 동안 바로 다음 대상 고르기 누름을 가로채지 않는다.
+            mover.setMouseTransparent(true);
+            timeline.play();
+            started.add(lunge);
+        }
+        return started;
+    }
+
+    /**
+     * 그림 칸(GIF가 칸 밖으로 삐져나온 부분은 빼고)의 원래 자리를 to 좌표로 옮긴다. 움직이는 중인 값은 뺀다.
+     * 화면 배율이 달라도 같은 계산이 된다.
+     */
+    static Bounds home(Node node, Node to) {
+        if (node.getParent() == null || node.getLayoutBounds().isEmpty()) return null;
+        var bounds = node.localToParent(node.getLayoutBounds());
+        var standing = new BoundingBox(bounds.getMinX() - node.getTranslateX(), bounds.getMinY(),
+                bounds.getWidth(), bounds.getHeight());
+        return to.sceneToLocal(node.getParent().localToScene(standing));
+    }
+
+    private static void settle(Node mover) {
+        mover.setTranslateX(0);
+        mover.setMouseTransparent(false);
+    }
+
+    private static Bounds union(Bounds a, Bounds b) {
+        if (b == null) return a;
+        if (a == null) return b;
+        double minX = Math.min(a.getMinX(), b.getMinX()), minY = Math.min(a.getMinY(), b.getMinY());
+        return new BoundingBox(minX, minY, Math.max(a.getMaxX(), b.getMaxX()) - minX,
+                Math.max(a.getMaxY(), b.getMaxY()) - minY);
+    }
+
+    /** 다가가는 쪽을 맨 앞에 그린다. 다시 그린 칸에도 적용하고, 다 돌아오면 원래대로 둔다. */
+    private void raiseApproaches() {
+        party.setViewOrder(0);
+        foe.setViewOrder(0);
+        targets.values().forEach(box -> box.setViewOrder(0));
+        for (var lunge : lunges.values()) {
+            var box = targets.get(lunge.attacker());
+            if (box != null) box.setViewOrder(-1);
+            if (BattleEntries.MONSTER_TARGET.equals(lunge.attacker())) foe.setViewOrder(-1);
+            else party.setViewOrder(-1);
+        }
+    }
+
+    /** 바뀌거나 사라진 그림(새 몬스터, 나간 사람)은 움직임을 멈추고 제자리에 둔다. */
+    private void dropDetachedApproaches() {
+        var iterator = lunges.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            if (pictures.get(entry.getValue().attacker()) == entry.getKey()) continue;
+            entry.getValue().timeline().stop();
+            settle(entry.getKey());
+            iterator.remove();
+        }
+    }
+
+    /** 화면을 떠나면 모든 다가가기와 도착 때 낼 동작을 멈추고 제자리로 돌린다. */
+    private void stopApproaches() {
+        lunges.forEach((node, lunge) -> {
+            lunge.timeline().stop();
+            settle(node);
+        });
+        lunges.clear();
+        raiseApproaches();
     }
 
     private void refreshClock() {

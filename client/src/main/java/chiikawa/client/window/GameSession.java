@@ -52,6 +52,7 @@ public final class GameSession {
     private boolean connecting;
     private List<StateChange> changes = List.of();
     private final List<MotionEvent> motions = new ArrayList<>();
+    private final List<AttackApproach> approaches = new ArrayList<>();
 
     /** 아직 내지 않은 효과음. 같은 소리는 한 번만 담는다. */
     private final List<SoundCue> sounds = new ArrayList<>();
@@ -59,6 +60,13 @@ public final class GameSession {
     List<MotionEvent> takeMotions() {
         var pending = List.copyOf(motions);
         motions.clear();
+        return pending;
+    }
+
+    /** 확정된 공격의 다가가기 연출. 동작(takeMotions)과 같은 때 한 번만 꺼낸다. */
+    List<AttackApproach> takeApproaches() {
+        var pending = List.copyOf(approaches);
+        approaches.clear();
         return pending;
     }
 
@@ -339,6 +347,7 @@ public final class GameSession {
             if (room.nickname() != null) battle.accept(Message.welcome(room.nickname()));
             changes = List.of();
             motions.clear();
+            approaches.clear();
             targetSelection = null;
         }
         var previous = message.type() == MessageType.BATTLE_STATE ? StateChange.Snapshot.capture(battle) : null;
@@ -364,6 +373,7 @@ public final class GameSession {
             case BATTLE_LOG -> {
                 if (screen == ScreenState.BATTLE) {
                     motions.addAll(MotionEvent.from(message));
+                    AttackApproach.from(message).ifPresent(approaches::add);
                     if (isCard(message.field(Message.ACTION).orElse(""))) sound(SoundCue.CARD);
                 }
             }
@@ -388,6 +398,7 @@ public final class GameSession {
                     run = new RunView();
                     changes = List.of();
                     motions.clear();
+                    approaches.clear();
                     targetSelection = null;
                     choicePending = false;
                     rematchReady = List.of();
@@ -538,6 +549,7 @@ public final class GameSession {
         run = new RunView();
         changes = List.of();
         motions.clear();
+        approaches.clear();
         sounds.clear();
         targetSelection = null;
         choicePending = false;

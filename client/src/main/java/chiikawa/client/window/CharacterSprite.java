@@ -57,6 +57,13 @@ final class CharacterSprite extends StackPane {
 
     Character character() { return character; }
     CharacterMotion motion() { return motion; }
+    boolean isActive() { return active; }
+
+    /** 그 동작 GIF 한 번의 길이(ms). 그림이 없으면 0이다. */
+    double clipMillis(CharacterMotion requested) {
+        var clip = monsterPath == null ? images.clip(requested.path(character)) : images.clip(monsterClip(requested));
+        return clip.map(each -> each.frames().stream().mapToDouble(ImageCatalog.MotionFrame::delayMs).sum()).orElse(0.0);
+    }
 
     void setActive(boolean active) {
         if (this.active == active) return;
