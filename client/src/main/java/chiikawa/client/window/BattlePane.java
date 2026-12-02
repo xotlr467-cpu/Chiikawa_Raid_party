@@ -88,7 +88,31 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         stage.setAlignment(Pos.BOTTOM_CENTER);
         stage.setPadding(new Insets(6, 40, 14, 40));
         stage.getStyleClass().add("battle-stage");
-        setCenter(stage);
+        var backdrop = images.image("backgrounds/meadow-v1.png");
+        if (backdrop.isPresent()) {
+            var landscape = new javafx.scene.image.ImageView(backdrop.get());
+            landscape.setManaged(false);
+            landscape.setPreserveRatio(true);
+            var arena = new StackPane(landscape, stage);
+            var bounds = new javafx.scene.shape.Rectangle();
+            bounds.widthProperty().bind(arena.widthProperty());
+            bounds.heightProperty().bind(arena.heightProperty());
+            bounds.setArcWidth(28); bounds.setArcHeight(28);
+            arena.setClip(bounds);
+            Runnable fitBackground = () -> {
+                double factor = Math.max(arena.getWidth() / backdrop.get().getWidth(),
+                        arena.getHeight() / backdrop.get().getHeight());
+                landscape.setFitWidth(backdrop.get().getWidth() * factor);
+                landscape.setLayoutX((arena.getWidth() - backdrop.get().getWidth() * factor) / 2);
+                // Crop from the sky side, keeping ground beneath the fighters.
+                landscape.setLayoutY(arena.getHeight() - backdrop.get().getHeight() * factor);
+            };
+            arena.widthProperty().addListener(observable -> fitBackground.run());
+            arena.heightProperty().addListener(observable -> fitBackground.run());
+            setCenter(arena);
+        } else {
+            setCenter(stage);
+        }
 
         logs.setPrefWidth(300);
         VBox.setVgrow(logs, Priority.ALWAYS);
@@ -211,12 +235,12 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     /** 그림 아래에 그림자를 깔아 바닥에 서 있는 것처럼 보이게 한다. 차례인 쪽은 그림자가 노랗게 빛난다. */
     private static Node standing(Node picture, boolean acting, double shadowWidth) {
-        var shadow = new Ellipse(shadowWidth / 2, 9);
+        var shadow = new Ellipse(shadowWidth / 2, 6);
         shadow.getStyleClass().add(acting ? "ground-shadow-acting" : "ground-shadow");
         var spot = new StackPane(shadow, picture);
         StackPane.setAlignment(shadow, Pos.BOTTOM_CENTER);
         StackPane.setAlignment(picture, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(picture, new Insets(0, 0, 6, 0));
+        StackPane.setMargin(picture, Insets.EMPTY);
         return spot;
     }
 
