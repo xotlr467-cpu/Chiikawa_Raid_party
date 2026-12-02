@@ -34,6 +34,8 @@ final class LobbyPane implements GameWindow.Screen {
     private final VBox playerRows = new VBox(8);
     private final Button ready = new Button("준비");
     private final Button unready = new Button("준비 취소");
+    private final Button start = new Button("시작");
+    private Runnable requestStart = () -> { };
     private final BorderPane root = new BorderPane();
 
     LobbyPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
@@ -41,7 +43,7 @@ final class LobbyPane implements GameWindow.Screen {
 
         Label title = new Label("로비");
         title.getStyleClass().add("screen-title");
-        Label hint = new Label("캐릭터를 고르고 준비를 누르세요. 모두 준비하면 전투가 시작됩니다.");
+        Label hint = new Label("캐릭터를 고르고 준비를 누르세요. 모두 준비하면 방장이 시작을 눌러 출발합니다.");
         hint.getStyleClass().add("subtitle");
         VBox header = new VBox(4, title, hint);
 
@@ -61,12 +63,15 @@ final class LobbyPane implements GameWindow.Screen {
         ready.getStyleClass().add("primary-button");
         ready.setOnAction(event -> session.ready());
         unready.setOnAction(event -> session.unready());
+        // 012: 방장에게만 보이고, 누르면 확인 창을 거친다. 모두 준비하기 전에는 누를 수 없다.
+        start.getStyleClass().add("primary-button");
+        start.setOnAction(event -> requestStart.run());
         Button leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
-        HBox buttons = new HBox(12, leave, gap, unready, ready);
+        HBox buttons = new HBox(12, leave, gap, unready, ready, start);
         buttons.setAlignment(Pos.CENTER_RIGHT);
 
         root.setTop(header);
@@ -82,6 +87,11 @@ final class LobbyPane implements GameWindow.Screen {
                 sprites.values().forEach(CharacterSprite::idle);
             }
         });
+    }
+
+    /** 012: 시작 단추를 누르면 부를 확인 창 열기. 창(View)이 연결한다. */
+    void onStart(Runnable requestStart) {
+        this.requestStart = java.util.Objects.requireNonNull(requestStart);
     }
 
     private Button characterCard(Character character, ImageCatalog images) {
@@ -163,10 +173,15 @@ final class LobbyPane implements GameWindow.Screen {
         ready.setManaged(!isReady);
         unready.setVisible(isReady);
         unready.setManaged(isReady);
+        boolean leader = session.showsStart();
+        start.setVisible(leader);
+        start.setManaged(leader);
+        start.setDisable(!session.canStart());
     }
 
-    private static Node playerRow(int order, PlayerEntry player, boolean mine) {
-        Label name = new Label(order + ". " + player.nickname() + (mine ? " (나)" : ""));
+    private Node playerRow(int order, PlayerEntry player, boolean mine) {
+        boolean leader = player.nickname().equals(session.room().leader());
+        Label name = new Label(order + ". " + player.nickname() + (leader ? " (방장)" : "") + (mine ? " (나)" : ""));
         name.getStyleClass().add("player-name");
         name.setMinWidth(Region.USE_PREF_SIZE);
         Label character = new Label(player.character() == null ? "고르는 중" : player.character().displayName());

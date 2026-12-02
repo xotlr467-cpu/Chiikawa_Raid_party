@@ -68,6 +68,7 @@ public class BattleBalanceSmoke extends BattleResultSmoke {
         for(int i=0;i<3;i++) {
             clients.get(i).send("ready"); if(i<2) { for(App app:clients) { app.lobby(); } }
         }
+        leaderStart(clients.getFirst()); // 012: 모두 준비한 뒤 방장이 확인하고 시작한다.
         Map<String,Frame> states=new LinkedHashMap<>();
         for(App app:clients) { states.put(app.name,frame(app,app.name)); }
         Frame current=states.get("p1");

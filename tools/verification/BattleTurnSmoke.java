@@ -38,6 +38,7 @@ public class BattleTurnSmoke extends LobbySmoke {
                     clients.get(i).send("ready");
                     if (i<count-1) { for (App app:clients) { app.lobby(); } }
                 }
+                leaderStart(clients.getFirst()); // 012: 모두 준비한 뒤 방장이 확인하고 시작한다.
                 state(clients,1,"p1");
                 if (count>1) {
                     clients.get(1).send("end");

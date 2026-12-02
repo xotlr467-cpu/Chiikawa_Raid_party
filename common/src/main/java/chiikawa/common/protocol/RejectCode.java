@@ -16,6 +16,9 @@ public enum RejectCode {
     CHARACTER_TAKEN("이미 선택된 캐릭터입니다"),
     ALREADY_READY("준비를 취소한 뒤 캐릭터를 바꿀 수 있습니다"),
     NO_CHARACTER("캐릭터를 먼저 선택하세요"),
+    // 012 방장 시작 (contracts/leader-start-protocol.md)
+    NOT_LEADER("방장만 게임을 시작할 수 있습니다"),
+    NOT_ALL_READY("모든 참가자가 캐릭터를 고르고 준비해야 시작할 수 있습니다"),
     NOT_IN_BATTLE("아직 전투 중이 아닙니다"),
     BATTLE_OVER("전투가 끝났습니다"),
     NOT_YOUR_TURN("지금은 내 차례가 아닙니다"),

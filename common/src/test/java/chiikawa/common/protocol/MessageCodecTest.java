@@ -13,14 +13,28 @@ class MessageCodecTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "HELLO version=4|nickname=태식", "SELECT character=USAGI", "READY", "UNREADY", "LEAVE",
-        "WELCOME nickname=태식", "ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT",
+        "HELLO version=5|nickname=태식", "SELECT character=USAGI", "READY", "UNREADY", "START", "LEAVE",
+        "WELCOME nickname=태식", "ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT|leader=태식",
         "GAME_START players=태식:USAGI:READY,지용:CHIIKAWA:READY",
         "REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입니다",
-        "ROOM_STATE phase=WAITING|players="
+        "ROOM_STATE phase=WAITING|players=|leader="
     })
     void examplesRoundTrip(String line) {
         assertEquals(line, codec.encode(codec.decode(line)));
+    }
+
+    @Test void leaderStartProtocolV5() {
+        assertEquals(5, Protocol.VERSION);
+        assertEquals("START", codec.encode(Message.start()));
+        assertEquals(Message.start(), codec.decode("START future=x"));
+        assertTrue(MessageType.START.isFromClient());
+        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT,지용:-:WAIT|leader=태식",
+                codec.encode(Message.roomState("WAITING", List.of(new PlayerEntry("태식", null, false),
+                        new PlayerEntry("지용", null, false)))));
+        assertEquals("REJECT request=START|code=NOT_LEADER|message=방장만 게임을 시작할 수 있습니다",
+                codec.encode(Message.reject(MessageType.START, RejectCode.NOT_LEADER)));
+        assertEquals("REJECT request=START|code=NOT_ALL_READY|message=모든 참가자가 캐릭터를 고르고 준비해야 시작할 수 있습니다",
+                codec.encode(Message.reject(MessageType.START, RejectCode.NOT_ALL_READY)));
     }
 
     @Test void acceptsLineEndings() {
@@ -30,10 +44,10 @@ class MessageCodecTest {
     }
 
     @Test void ignoresUnknownKeysAndPreservesEqualsInValues() {
-        assertEquals(Message.hello("태식"), codec.decode("HELLO version=4|future=x|nickname=태식"));
+        assertEquals(Message.hello("태식"), codec.decode("HELLO version=5|future=x|nickname=태식"));
         assertEquals("a=b", codec.decode("REJECT request=SELECT|code=BAD_FORMAT|message=a=b")
                 .field(Message.MESSAGE).orElseThrow());
-        assertEquals(List.of(), PlayerEntry.decodeList(codec.decode("ROOM_STATE phase=WAITING|players=")
+        assertEquals(List.of(), PlayerEntry.decodeList(codec.decode("ROOM_STATE phase=WAITING|players=|leader=")
                 .field(Message.PLAYERS).orElseThrow()));
     }
 

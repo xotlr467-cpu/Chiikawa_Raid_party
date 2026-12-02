@@ -41,6 +41,23 @@ public class LobbySmoke {
             }
             throw new AssertionError(name + " missing " + text + " : " + transcript);
         }
+        String awaitAny(String... texts) throws Exception {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (System.nanoTime() < deadline) {
+                String line = lines.poll(Math.max(1, deadline-System.nanoTime()), TimeUnit.NANOSECONDS);
+                if (line != null) for (String text : texts) if (line.contains(text)) return line;
+            }
+            throw new AssertionError(name + " missing " + Arrays.toString(texts) + " : " + transcript);
+        }
+        /** 이미 지나간 줄도 포함해 화면 기록에 나올 때까지 기다린다. 받은 줄 대기열은 건드리지 않는다. */
+        void seen(String text) throws Exception {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (System.nanoTime() < deadline) {
+                synchronized (transcript) { if (transcript.stream().anyMatch(line -> line.contains(text))) return; }
+                Thread.sleep(20);
+            }
+            throw new AssertionError(name + " never showed " + text + " : " + transcript);
+        }
         void lobby() throws Exception { await("명령 안내:"); }
         void exits() throws Exception {
             if (!process.waitFor(2, TimeUnit.SECONDS)) throw new AssertionError(name + " did not exit");
@@ -54,7 +71,18 @@ public class LobbySmoke {
     }
     static void allLobby(App... peers) throws Exception { for (App p : peers) p.lobby(); }
     static void started(App... peers) throws Exception {
-        for (App p : peers) { p.await("게임 시작!"); p.await("라운드 1 | 차례:"); p.await("명령 안내:"); }
+        for (App p : peers) { p.await("게임 시작!"); p.await("지도를 받았습니다"); }
+    }
+    /** 012: 방장 콘솔에서 start → 확인 y. 마지막 준비가 아직 안 보였으면 잠시 뒤 다시 묻는다. */
+    static void leaderStart(App leader) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (System.nanoTime() < deadline) {
+            leader.send("start");
+            String answer = leader.awaitAny("게임을 시작하시겠습니까?", "모든 참가자가 캐릭터를", "방장만 게임을");
+            if (answer.contains("게임을 시작하시겠습니까?")) { leader.send("y"); return; }
+            Thread.sleep(100);
+        }
+        throw new AssertionError(leader.name + " could not open start confirmation: " + leader.transcript);
     }
     static void pass(String result) { results.add(result); System.out.println("PASS " + result); }
     public static void main(String[] ignored) throws Exception {
@@ -85,12 +113,22 @@ public class LobbySmoke {
             b.send("ready"); allLobby(a,b,c);
             for (App p:List.of(a,b,c)) if (p.transcript.stream().anyMatch(s->s.contains("게임 시작!")))
                 throw new AssertionError("premature start");
-            c.send("ready"); started(a,b,c);
+            c.send("ready"); allLobby(a,b,c);
+            // 012: 모두 준비해도 자동으로 시작하지 않는다. 방장 아닌 사람은 시작할 수 없고, 아니요는 아무것도 보내지 않는다.
+            a.seen("start로 게임을 시작하세요"); b.seen("방장(ts)이 시작하기를 기다리고 있습니다");
+            b.send("start"); b.await("방장만 게임을 시작할 수 있습니다 (방장: ts)");
+            a.send("start"); a.await("게임을 시작하시겠습니까?"); a.send("n"); a.await("시작을 취소했습니다");
+            Thread.sleep(300);
+            for (App p:List.of(a,b,c)) if (p.transcript.stream().anyMatch(s->s.contains("게임 시작!")))
+                throw new AssertionError("start without leader confirmation");
+            for (App p:List.of(a,b,c)) if (p.transcript.stream().noneMatch(s->s.contains("P1 ts (방장)")))
+                throw new AssertionError("leader marker missing");
+            leaderStart(a); started(a,b,c);
             for (App p:List.of(a,b,c)) {
                 for (String expected:List.of("P1 ts - 우사기", "P2 jy - 치이카와", "P3 guest - 하치와레"))
                     if (p.transcript.stream().noneMatch(s->s.contains(expected))) throw new AssertionError(expected);
             }
-            pass("A: three console clients, selection sync " + elapsed + "ms, unanimous ready and identical start roster");
+            pass("A: three console clients, selection sync " + elapsed + "ms, unanimous ready waits, non-leader refused, No cancels, leader Yes starts identical roster");
             App late=client("late",port); late.await("게임이 진행 중입니다"); late.exits();
             pass("B: duplicate character, no character ready, ready selection, full room, nickname retry, late join");
             c.send("leave"); c.exits(); b.send("leave"); b.exits(); a.send("leave"); a.exits();
@@ -102,18 +140,37 @@ public class LobbySmoke {
             survivor.send("select usagi"); survivor.await("우사기 (공격 · 연타) - survivor 선택"); survivor.lobby();
             App unready=client("unready",port); allLobby(survivor,unready);
             survivor.send("ready"); allLobby(survivor,unready);
-            unready.send("leave"); unready.exits(); started(survivor);
+            unready.send("leave"); unready.exits(); survivor.seen("start로 게임을 시작하세요");
+            Thread.sleep(300);
+            if (survivor.transcript.stream().anyMatch(s->s.contains("게임 시작!"))) throw new AssertionError("auto start after leave");
+            leaderStart(survivor); started(survivor);
             server.stop(); survivor.await("서버와 연결이 끊겼습니다"); survivor.exits();
             App offline=new App("offline", "chiikawa.client.ClientMain", "localhost", ""+port);
             offline.await("서버에 연결할 수 없습니다"); offline.send("n"); offline.exits();
-            pass("C: forced client exit releases character, unready leave starts survivor, server exit and offline connection");
+            pass("C: forced client exit releases character, unready leave lets survivor leader start, server exit and offline connection");
             App soloServer=new App("solo-server", "chiikawa.server.ServerMain", "0");
             String soloStart=soloServer.await("서버 시작: 포트 ");
             int soloPort=Integer.parseInt(soloStart.substring(soloStart.lastIndexOf(' ')+1));
             App solo=client("solo",soloPort); solo.lobby();
-            solo.send("select chiikawa"); solo.lobby(); solo.send("ready"); started(solo);
-            solo.send("leave"); solo.exits(); soloServer.stop();
-            pass("D: solo chiikawa selection and immediate start");
+            solo.send("select chiikawa"); solo.lobby(); solo.send("ready"); solo.seen("start로 게임을 시작하세요");
+            leaderStart(solo); started(solo);
+            solo.send("leave"); solo.exits();
+            pass("D: solo chiikawa selection and leader confirmation start");
+            // E: 방장이 대기실에서 나가면 다음으로 먼저 들어온 사람이 방장이 되어 시작한다.
+            App p1=client("p1",soloPort); p1.lobby();
+            App p2=client("p2",soloPort); allLobby(p1,p2);
+            App p3=client("p3",soloPort); allLobby(p1,p2,p3);
+            String[] picks={"usagi","chiikawa","hachiware"}; List<App> trio=List.of(p1,p2,p3);
+            for (int i=0;i<3;i++) { trio.get(i).send("select "+picks[i]); allLobby(p1,p2,p3); }
+            for (int i=0;i<3;i++) { trio.get(i).send("ready"); allLobby(p1,p2,p3); }
+            p1.send("leave"); p1.exits();
+            p2.seen("P1 p2 (방장)"); p3.seen("P1 p2 (방장)");
+            p3.send("start"); p3.await("방장만 게임을 시작할 수 있습니다 (방장: p2)");
+            leaderStart(p2); started(p2,p3);
+            for (App p:List.of(p2,p3)) if (p.transcript.stream().noneMatch(s->s.contains("P1 p2 - 하치와레")) )
+                if (p.transcript.stream().noneMatch(s->s.contains("P1 p2 - 치이카와"))) throw new AssertionError("inherited roster");
+            p2.send("leave"); p2.exits(); p3.send("leave"); p3.exits(); soloServer.stop();
+            pass("E: leader leaves waiting room, next earliest player inherits and starts two-player game");
         } finally {
             for (App app:apps) app.close();
             StringBuilder log=new StringBuilder();

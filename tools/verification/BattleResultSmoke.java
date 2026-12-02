@@ -42,7 +42,7 @@ public class BattleResultSmoke extends BattleCardSmoke {
         String name=attack?"winner":"defender";
         App server=server(name+"-server");
         App app=client(name,port(server)); app.lobby();
-        app.send("select usagi"); app.lobby(); app.send("ready");
+        app.send("select usagi"); app.lobby(); app.send("ready"); leaderStart(app);
         Frame current=frame(app,name);
         for(int step=0;step<150 && !current.ended();step++) {
             Optional<Card> playable=Optional.empty();
@@ -83,6 +83,7 @@ public class BattleResultSmoke extends BattleCardSmoke {
         for(int i=0;i<3;i++) {
             clients.get(i).send("ready"); if(i<2) { for(App app:clients) { app.lobby(); } }
         }
+        leaderStart(clients.getFirst()); // 012: 모두 준비한 뒤 방장이 확인하고 시작한다.
         for(App app:clients) { frame(app,app.name); }
         clients.getFirst().send("end");
         for(App app:clients) {

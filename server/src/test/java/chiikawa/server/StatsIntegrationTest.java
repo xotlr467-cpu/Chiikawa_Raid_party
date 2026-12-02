@@ -57,6 +57,8 @@ class StatsIntegrationTest {
             peers.get(i).send(Message.ready());
             for (var p : peers) p.expect(MessageType.ROOM_STATE);
         }
+        peers.getFirst().send(Message.start());
+        for (var p : peers) p.expect(MessageType.ROOM_STATE);
         for (var p : peers) { p.expect(MessageType.GAME_START); p.expect(MessageType.RUN_MAP); p.expect(MessageType.RUN_STATE); }
         for (int i = 0; i < peers.size(); i++) {
             peers.get(i).send(Message.vote("1-1"));

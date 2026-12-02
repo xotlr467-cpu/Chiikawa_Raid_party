@@ -71,10 +71,10 @@ public final class MessageCodec {
             case PING, PONG -> Set.of(Message.TOKEN);
             case HELLO -> Set.of(Message.VERSION, Message.NICKNAME);
             case SELECT -> Set.of(Message.CHARACTER);
-            case READY, UNREADY, LEAVE, REMATCH -> Set.of();
+            case READY, UNREADY, START, LEAVE, REMATCH -> Set.of();
             case REMATCH_STATE -> Set.of(Message.READY, Message.WAITING);
             case WELCOME -> Set.of(Message.NICKNAME);
-            case ROOM_STATE -> Set.of(Message.PHASE, Message.PLAYERS);
+            case ROOM_STATE -> Set.of(Message.PHASE, Message.PLAYERS, Message.LEADER);
             case GAME_START -> Set.of(Message.PLAYERS);
             case REJECT -> Set.of(Message.REQUEST, Message.CODE, Message.MESSAGE);
             case PLAY -> Set.of(Message.CARD, Message.TARGET);

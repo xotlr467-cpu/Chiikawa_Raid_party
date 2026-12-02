@@ -10,7 +10,7 @@ public class ShieldInteractionSmoke extends BattleResultSmoke {
         App second=client("p2",port); first.lobby(); second.lobby();
         first.send("select usagi"); first.lobby(); second.lobby();
         second.send("select chiikawa"); first.lobby(); second.lobby();
-        first.send("ready"); first.lobby(); second.lobby(); second.send("ready");
+        first.send("ready"); first.lobby(); second.lobby(); second.send("ready"); leaderStart(first);
         frame(first,"p1"); frame(second,"p2");
         second.send("play c999"); second.await("지금은 내 차례가 아닙니다");
         first.send("status"); second.send("status");

@@ -14,7 +14,7 @@ class ConsoleStatsTest {
             console.type("stats"); console.await("이번 판 통계"); console.await("jy | 8 | 9 | 4 | 3 | 6 | 0");
             console.type("help"); console.await("stats (통계 다시 보기)");
             console.type("again"); assertEquals("REMATCH", console.received.readLine());
-            console.sent.println("ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT"); console.await("로비로 돌아왔습니다");
+            console.sent.println("ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT|leader=jy"); console.await("로비로 돌아왔습니다");
             console.type("stats"); console.await("판이 끝난 뒤 통계를 볼 수 있습니다");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }

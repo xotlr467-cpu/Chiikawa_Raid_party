@@ -81,13 +81,13 @@ class GameServerTest {
         RawClient client = connect();
         client.send("A".repeat(1000));
         assertTrue(client.read().startsWith("REJECT "));
-        client.send("HELLO version=4|nickname=ts");
+        client.send("HELLO version=5|nickname=ts");
         assertEquals("WELCOME nickname=ts", client.read());
     }
 
     private RawClient joined(String nickname) throws IOException {
         RawClient client = connect();
-        client.send("HELLO version=4|nickname=" + nickname);
+        client.send("HELLO version=5|nickname=" + nickname);
         assertEquals("WELCOME nickname=" + nickname, client.read());
         assertTrue(client.read().startsWith("ROOM_STATE "));
         return client;
@@ -101,21 +101,21 @@ class GameServerTest {
     @Test
     void 입장하면_WELCOME과_ROOM_STATE를_받는다() throws IOException {
         RawClient a = connect();
-        a.send("HELLO version=4|nickname=태식");
+        a.send("HELLO version=5|nickname=태식");
 
         assertEquals("WELCOME nickname=태식", a.read());
-        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT", a.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT|leader=태식", a.read());
     }
 
     @Test
     void 다른_사람의_입장과_선택이_모두에게_보인다() throws IOException {
         RawClient a = joined("태식");
         RawClient b = joined("지용");
-        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT,지용:-:WAIT", a.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT,지용:-:WAIT|leader=태식", a.read());
 
         b.send("SELECT character=usagi");
 
-        String expected = "ROOM_STATE phase=WAITING|players=태식:-:WAIT,지용:USAGI:WAIT";
+        String expected = "ROOM_STATE phase=WAITING|players=태식:-:WAIT,지용:USAGI:WAIT|leader=태식";
         assertEquals(expected, a.read());
         assertEquals(expected, b.read());
     }
@@ -126,7 +126,7 @@ class GameServerTest {
         a.send("hello version=1");
         assertEquals("REJECT request=UNKNOWN|code=BAD_FORMAT|message=메시지 형식이 올바르지 않습니다", a.read());
 
-        a.send("HELLO version=4|nickname=태식");
+        a.send("HELLO version=5|nickname=태식");
         assertEquals("WELCOME nickname=태식", a.read());
     }
 
@@ -147,10 +147,10 @@ class GameServerTest {
     @Test
     void 너무_긴_줄은_버리고_BAD_FORMAT_후_다음_줄을_처리한다() throws IOException {
         RawClient a = connect();
-        a.send("HELLO version=4|nickname=" + "가".repeat(2000));
+        a.send("HELLO version=5|nickname=" + "가".repeat(2000));
         assertEquals("REJECT request=UNKNOWN|code=BAD_FORMAT|message=메시지 형식이 올바르지 않습니다", a.read());
 
-        a.send("HELLO version=4|nickname=태식");
+        a.send("HELLO version=5|nickname=태식");
         assertEquals("WELCOME nickname=태식", a.read());
     }
 
@@ -161,7 +161,7 @@ class GameServerTest {
         joined("셋");
 
         RawClient fourth = connect();
-        fourth.send("HELLO version=4|nickname=넷");
+        fourth.send("HELLO version=5|nickname=넷");
 
         assertEquals("REJECT request=HELLO|code=ROOM_FULL|message=방이 가득 찼습니다", fourth.read());
         assertNull(fourth.read());
@@ -176,7 +176,7 @@ class GameServerTest {
         b.send("LEAVE");
 
         assertNull(b.read());
-        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT", a.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT|leader=태식", a.read());
     }
 
     @Test
@@ -187,7 +187,7 @@ class GameServerTest {
 
         b.close();
 
-        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT", a.read());
+        assertEquals("ROOM_STATE phase=WAITING|players=태식:-:WAIT|leader=태식", a.read());
     }
 
     @Test

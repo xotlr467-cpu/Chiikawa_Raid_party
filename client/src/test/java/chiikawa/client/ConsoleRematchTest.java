@@ -13,7 +13,7 @@ class ConsoleRematchTest {
             console.type("again"); assertEquals("REMATCH",console.received.readLine());
             console.sent.println("REMATCH_STATE ready=jy|waiting=ts");
             console.await("다시 하기 대기: ts");
-            console.sent.println("ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT,ts:USAGI:WAIT");
+            console.sent.println("ROOM_STATE phase=WAITING|players=jy:CHIIKAWA:WAIT,ts:USAGI:WAIT|leader=jy");
             console.await("로비로 돌아왔습니다");
             console.type("ready"); assertEquals("READY",console.received.readLine());
             console.type("leave"); assertEquals("LEAVE",console.received.readLine());

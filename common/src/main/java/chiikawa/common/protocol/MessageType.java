@@ -8,6 +8,8 @@ public enum MessageType {
     SELECT(true),
     READY(true),
     UNREADY(true),
+    // 012: 방장이 확인한 뒤 보내는 게임 시작 요청
+    START(true),
     LEAVE(true),
     PLAY(true),
     END_TURN(true),
