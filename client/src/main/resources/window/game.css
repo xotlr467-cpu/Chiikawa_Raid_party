@@ -343,6 +343,16 @@
 .map-node .label:disabled { -fx-opacity: 1; }
 .map-voters { -fx-font-size: 11px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
 .node-symbol { -fx-fill: #5a4a3a; }
+.map-rest-hint { -fx-font-size: 10px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
+.map-node:disabled .label.map-rest-hint { -fx-text-fill: #4d6b40; }
+/* 013: 지도 옆 동료 HP */
+.map-party-row { -fx-padding: 1 0 1 0; }
+.map-party-name { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: ink; }
+.map-party-hp { -fx-font-size: 11px; -fx-text-fill: ink-soft; }
+.map-party-down .map-party-hp { -fx-text-fill: #b0413e; -fx-font-weight: bold; }
+.map-party-left { -fx-opacity: 0.55; }
+.label.map-party-initial { -fx-padding: 0; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink; }
+.map-party-unknown { -fx-font-size: 11px; -fx-text-fill: ink-soft; }
 /* 칸 종류 색 (공통 버튼 상태보다 뒤, 두 클래스로) */
 .button.map-node {
     -fx-background-insets: 0;

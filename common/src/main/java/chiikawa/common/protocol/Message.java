@@ -55,6 +55,8 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String TOKEN = "token";
     // 012 (contracts/leader-start-protocol.md)
     public static final String LEADER = "leader";
+    // 013 (contracts/map-party-protocol.md): RUN_STATE의 선택 항목. 없으면 동료 HP를 모르는 것이다.
+    public static final String PARTY = "party";
 
     public static Message ping(String token) { return of(MessageType.PING, TOKEN, token); }
     public static Message pong(String token) { return of(MessageType.PONG, TOKEN, token); }
@@ -159,6 +161,15 @@ public record Message(MessageType type, Map<String, String> fields) {
                 PATH, RunEntries.encodeIds(path), OPTIONS, RunEntries.encodeIds(options),
                 VOTES, RunEntries.Vote.encodeList(votes), WAITING, RunEntries.encodeIds(waiting),
                 TIME_LEFT_MS, String.valueOf(timeLeftMs), TOTAL_ROUNDS, String.valueOf(totalRounds));
+    }
+    /** 013: 끝에 동료 HP 목록(들어온 순서)을 붙인다. 위 형식은 그대로라 예전 클라이언트는 이 항목을 무시한다. */
+    public static Message runState(RunPhase phase, int floor, String node, List<String> path, List<String> options,
+            List<RunEntries.Vote> votes, List<String> waiting, long timeLeftMs, int totalRounds,
+            List<RunEntries.PartyMember> party) {
+        Map<String, String> fields = new LinkedHashMap<>(
+                runState(phase, floor, node, path, options, votes, waiting, timeLeftMs, totalRounds).fields());
+        fields.put(PARTY, RunEntries.PartyMember.encodeList(party));
+        return new Message(MessageType.RUN_STATE, fields);
     }
     public static Message choices(RunEntries.ChoiceKind kind, List<RunEntries.ChoiceOption> options) {
         return of(MessageType.CHOICES, KIND, kind.name(), OPTIONS, RunEntries.ChoiceOption.encodeList(options));

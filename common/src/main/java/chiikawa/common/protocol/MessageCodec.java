@@ -90,7 +90,7 @@ public final class MessageCodec {
             case CHAT_MESSAGE -> Set.of(Message.NICKNAME, Message.TEXT);
             case RUN_MAP -> Set.of(Message.NODES, Message.EDGES);
             case RUN_STATE -> Set.of(Message.PHASE, Message.FLOOR, Message.NODE, Message.PATH, Message.OPTIONS,
-                    Message.VOTES, Message.WAITING, Message.TIME_LEFT_MS, Message.TOTAL_ROUNDS);
+                    Message.VOTES, Message.WAITING, Message.TIME_LEFT_MS, Message.TOTAL_ROUNDS, Message.PARTY);
             case CHOICES -> Set.of(Message.KIND, Message.OPTIONS);
             case RUN_LOG -> Set.of(Message.EVENT, Message.TARGET, Message.VALUE);
             case RUN_STATS -> Set.of(Message.PLAYERS, ResultStats.DAMAGE_LEADER,

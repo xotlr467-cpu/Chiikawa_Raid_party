@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.BattleEntries.BattlePlayerEntry;
 import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.RunEntries.MemberState;
+import chiikawa.common.protocol.RunEntries.PartyMember;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.RejectCode;
 import chiikawa.common.protocol.RunEntries.MapNode;
@@ -45,7 +47,9 @@ class RunFlowTest {
         assertEquals(List.of(MessageType.RUN_MAP, MessageType.RUN_STATE), types(out));
         assertEquals(RunFixtures.MAP.toMessage(), out.get(0).message());
         assertEquals(Message.runState(RunPhase.VOTE, 0, "START", List.of(), List.of("1-1", "1-2"), List.of(),
-                List.of(), Run.VOTE_LIMIT_MS, 0), out.get(1).message());
+                List.of(), Run.VOTE_LIMIT_MS, 0, List.of(
+                        new PartyMember("가", 30, 30, MemberState.ACTIVE),
+                        new PartyMember("나", 30, 30, MemberState.ACTIVE))), out.get(1).message());
         assertTrue(out.stream().allMatch(Outgoing::toAll));
         assertThrows(IllegalStateException.class, run::start);
     }
