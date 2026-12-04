@@ -43,11 +43,16 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     /** 보호막 1당 막대 길이와 가장 짧은 길이. */
     static final double SHIELD_PER_POINT = 5;
     static final double SHIELD_MIN = 34;
+    /** 모두 공격 예고 표시를 칸 위 끝에서 올리는 거리와, 대상 표 위로 더 올릴 수 있는 가장 큰 거리. */
+    static final double WARNING_RAISE = 8;
+    static final double WARNING_LIFT_MAX = 48;
 
     private final GameSession session;
     private final ImageCatalog images;
     private final Label heading = new Label();
     private final Label clock = new Label();
+    /** 머리줄 아래의 차례 순서(살아 있는 사람 → 몬스터). */
+    private final HBox turnOrder = new HBox(4);
     private final HBox party = new HBox(6);
     private final StackPane foe = new StackPane();
     private final Button endTurn = new Button("턴 종료");
@@ -92,8 +97,12 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         var toolbar = new HBox(14, heading, spacer, clock, logToggle, endTurn, leave);
         toolbar.setAlignment(Pos.CENTER_LEFT);
-        toolbar.setPadding(new Insets(0, 0, 8, 0));
-        setTop(toolbar);
+        toolbar.setPadding(new Insets(0, 0, 1, 0));
+        turnOrder.getStyleClass().add("turn-order");
+        turnOrder.setAlignment(Pos.CENTER_LEFT);
+        turnOrder.setPadding(new Insets(0, 0, 3, 0));
+        turnOrder.setFocusTraversable(false);
+        setTop(new VBox(toolbar, turnOrder));
 
         party.setAlignment(Pos.BOTTOM_LEFT);
         foe.setAlignment(Pos.BOTTOM_CENTER);
@@ -167,9 +176,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                     case FINAL_BOSS -> "최종보스";
                     default -> "일반";
                 } + " · " + (battle.monster() == null ? "" : battle.monster().name()) + " · ").orElse("");
-        heading.setText(location + "라운드 " + battle.round() + " · 차례: "
-                + (BattleEntries.MONSTER_TARGET.equals(battle.turn()) ? "몬스터" : battle.turn())
-                + (session.canAct() ? " · 내 차례!" : ""));
+        // 누구 차례인지는 아래 차례 순서 줄이 보여 준다.
+        heading.setText(location + "라운드 " + battle.round() + (session.canAct() ? " · 내 차례!" : ""));
         heading.getStyleClass().remove("my-turn-text");
         if (session.canAct()) heading.getStyleClass().add("my-turn-text");
         refreshClock();
@@ -224,10 +232,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             }
             var picture = battle.monsterKind() == null ? legacyMonster : monsterSprite;
             pictures.put(BattleEntries.MONSTER_TARGET, picture);
-            var intent = new Label("다음 행동: " + monster.intent().displayName() + " · " + monster.intent().description());
-            intent.getStyleClass().add("monster-intent");
-            intent.setWrapText(true);
-            intent.setMaxWidth(280);
+            var intent = intentLabel(BattleReadout.intent(battle).orElse(null));
             var name = new Label(monster.name());
             name.getStyleClass().add("fighter-name");
             var body = new VBox(3, intent,
@@ -237,6 +242,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             body.setAlignment(Pos.BOTTOM_CENTER);
             foe.getChildren().add(fighter(BattleEntries.MONSTER_TARGET, body));
         }
+        showTurnOrder(BattleReadout.turnOrder(battle));
+        BattleReadout.intent(battle).ifPresent(this::warnAllies);
         hpAnimation.play();
         var lines = session.battleLogLines();
         if (!shownLogs.equals(lines)) {
@@ -411,6 +418,149 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     private void refreshClock() {
         clock.setText("남은 시간 " + ((session.battle().timeLeftMs() + 999) / 1000) + "초");
+    }
+
+    /** 차례 순서 줄을 다시 채운다. 지금 차례는 글자("지금")와 테두리로, 나는 "(나)"로 구별한다. */
+    private void showTurnOrder(List<BattleReadout.TurnSlot> slots) {
+        turnOrder.getChildren().clear();
+        var title = new Label("차례 순서");
+        title.getStyleClass().add("turn-order-title");
+        turnOrder.getChildren().add(title);
+        boolean first = true;
+        for (var slot : slots) {
+            if (!first) {
+                var arrow = new Label("›");
+                arrow.getStyleClass().add("turn-order-arrow");
+                turnOrder.getChildren().add(arrow);
+            }
+            first = false;
+            turnOrder.getChildren().add(turnSlot(slot));
+        }
+        boolean ended = !"ONGOING".equals(session.battle().result());
+        if (ended) {
+            var over = new Label("전투 끝");
+            over.getStyleClass().add("turn-order-over");
+            turnOrder.getChildren().add(over);
+        }
+        turnOrder.setVisible(!slots.isEmpty());
+        turnOrder.setManaged(!slots.isEmpty());
+    }
+
+    private Node turnSlot(BattleReadout.TurnSlot slot) {
+        var name = new Label((slot.current() ? "지금 " : "") + slot.name() + (slot.self() ? " (나)" : ""));
+        name.getStyleClass().add("turn-slot-name");
+        var chip = new HBox(4, portrait(slot), name);
+        chip.setAlignment(Pos.CENTER_LEFT);
+        chip.getStyleClass().add("turn-slot");
+        if (slot.current()) chip.getStyleClass().add("turn-slot-current");
+        if (slot.self()) chip.getStyleClass().add("turn-slot-self");
+        if (slot.monster()) chip.getStyleClass().add("turn-slot-monster");
+        chip.setAccessibleText((slot.current() ? "지금 차례: " : "차례: ") + slot.name() + (slot.self() ? ", 나" : ""));
+        chip.setMouseTransparent(true);
+        return chip;
+    }
+
+    /** 차례 순서의 작은 얼굴. 그림이 없으면 같은 색의 대신 그림에 이름 첫 글자를 쓴다. */
+    private Node portrait(BattleReadout.TurnSlot slot) {
+        final double size = 20;
+        var kind = session.battle().monsterKind();
+        String path = slot.monster()
+                ? (kind == null ? ImagePaths.monster() : ImagePaths.monster(kind))
+                : ImagePaths.character(slot.character());
+        var image = images.image(path);
+        if (image.isPresent()) {
+            return slot.monster()
+                    ? (kind == null ? images.monster(slot.name(), size) : images.monster(kind, slot.name(), size))
+                    : images.character(slot.character(), size);
+        }
+        var letter = new Label(slot.name().isEmpty() ? "?" : slot.name().substring(0, 1));
+        letter.getStyleClass().add("turn-slot-initial");
+        var box = new StackPane(letter);
+        box.setMinSize(size, size);
+        box.setPrefSize(size, size);
+        box.setMaxSize(size, size);
+        box.getStyleClass().addAll("image-fallback", "turn-slot-portrait", slot.monster() ? "image-fallback-monster"
+                : "image-fallback-" + slot.character().name().toLowerCase());
+        return box;
+    }
+
+    /** 몬스터 머리 위 예고. 닿는 범위(모두·무작위 한 명·공격 안 함)마다 다른 모양을 쓴다. */
+    private static Label intentLabel(BattleReadout.Intent intent) {
+        var label = new Label(intent == null ? "" : intent.text());
+        label.getStyleClass().add("monster-intent");
+        if (intent != null) label.getStyleClass().add(switch (intent.reach()) {
+            case ALL -> "monster-intent-all";
+            case RANDOM_ONE -> "monster-intent-one";
+            case NONE -> "monster-intent-utility";
+        });
+        label.setVisible(intent != null);
+        label.setManaged(intent != null);
+        label.setWrapText(true);
+        label.setMaxWidth(320);
+        label.setMinHeight(Region.USE_PREF_SIZE); // 가장 짧은 글도 넘치면 줄임표 대신 줄을 바꾼다.
+        if (intent != null) {
+            label.setAccessibleText(intent.text());
+            // 몬스터 칸 너비가 정해지면 한 줄에 드는 가장 긴 글로 바꾼다(기록을 열거나 이름이 길면 칸이 좁아진다).
+            label.parentProperty().addListener((observable, old, parent) -> {
+                if (parent instanceof Region region) {
+                    region.widthProperty().addListener(width -> fitIntent(label, intent, region));
+                }
+            });
+        }
+        return label;
+    }
+
+    private static void fitIntent(Label label, BattleReadout.Intent intent, Region parent) {
+        double room = Math.min(label.getMaxWidth(), parent.getWidth() - parent.getInsets().getLeft()
+                - parent.getInsets().getRight()) - label.getInsets().getLeft() - label.getInsets().getRight() - 1;
+        var probe = new javafx.scene.text.Text();
+        probe.setFont(label.getFont());
+        var texts = intent.texts();
+        String chosen = texts.get(texts.size() - 1);
+        for (String text : texts) {
+            probe.setText(text);
+            if (probe.getLayoutBounds().getWidth() <= room) {
+                chosen = text;
+                break;
+            }
+        }
+        if (!chosen.equals(label.getText())) label.setText(chosen);
+    }
+
+    /**
+     * 모두 공격 예고면 맞을 우리 편마다 머리 위에 표시를 단다. 칸을 다시 만들지 않고 이미 만든 칸 위에 얹으며,
+     * 누름·초점을 가로채지 않는다. 한 명 공격은 대상이 무작위라 표시하지 않는다.
+     */
+    private void warnAllies(BattleReadout.Intent intent) {
+        for (String nickname : intent.warned()) {
+            var box = targets.get(nickname);
+            if (box == null) continue;
+            var marker = new Label(intent.warning());
+            marker.getStyleClass().add("intent-warning");
+            marker.setAccessibleText(nickname + " 다음 몬스터 공격에 맞음, 피해 " + intent.effective());
+            marker.setMouseTransparent(true);
+            marker.setFocusTraversable(false);
+            marker.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            StackPane.setAlignment(marker, Pos.TOP_CENTER);
+            liftAboveTargetTag(box, marker);
+            box.getChildren().add(marker);
+        }
+    }
+
+    /**
+     * 대상 고르기 중에는 같은 칸 위쪽에 대상 표(target-tag, target-tag-off)가 붙는다. 둘 다 보이도록 예고 표시를
+     * 대상 표 높이만큼 위로 올리되, 무대 위로 잘리지 않게 WARNING_LIFT_MAX까지만 올린다.
+     */
+    private void liftAboveTargetTag(StackPane box, Label marker) {
+        marker.setTranslateY(-WARNING_RAISE);
+        if (session.targetSelection().isEmpty()) return;
+        for (var child : box.getChildren()) {
+            if (!child.getStyleClass().contains("target-tag") && !child.getStyleClass().contains("target-tag-off")) continue;
+            marker.translateYProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() ->
+                    -WARNING_RAISE - Math.min(WARNING_LIFT_MAX, child.getLayoutBounds().getHeight() + 2),
+                    child.layoutBoundsProperty()));
+            return;
+        }
     }
 
     /** 그림 아래에 그림자를 깔아 바닥에 서 있는 것처럼 보이게 한다. 차례인 쪽은 그림자가 노랗게 빛난다. */

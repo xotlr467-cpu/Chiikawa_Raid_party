@@ -304,6 +304,34 @@
 .battle-heading { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: ink; }
 .my-turn { -fx-border-color: sun; -fx-border-width: 3; -fx-border-radius: 10; }
 .turn-flash { -fx-effect: dropshadow(gaussian, #efc347, 14, 0.6, 0, 0); }
+/* 머리줄 아래 차례 순서: 살아 있는 사람 → 몬스터. 지금 차례는 "지금" 글자와 굵은 노란 테두리로 짚는다 */
+.turn-order-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink-soft; -fx-padding: 0 4 0 0; }
+.turn-order-arrow { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: ink-faint; }
+.turn-order-over { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink-soft; -fx-padding: 0 0 0 6; }
+.turn-slot {
+    -fx-background-color: line, paper; -fx-background-insets: 0, 1;
+    -fx-background-radius: 12; -fx-padding: 1 8 1 3;
+}
+.turn-slot-self { -fx-background-color: sky, paper; }
+.turn-slot-monster { -fx-background-color: #b9a3d1, #f6f1fb; }
+.turn-slot-current {
+    -fx-background-color: sun-dark, sun-wash; -fx-background-insets: 0, 2;
+    -fx-effect: dropshadow(gaussian, rgba(233, 169, 59, 0.7), 6, 0.4, 0, 0);
+}
+.turn-slot-name { -fx-font-size: 14px; -fx-text-fill: ink; }
+.turn-slot-current .turn-slot-name { -fx-font-weight: bold; -fx-text-fill: sun-dark; }
+.turn-slot-portrait { -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 0; }
+.turn-slot-initial { -fx-font-size: 11px; -fx-font-weight: bold; }
+/* 몬스터 다음 행동 예고의 모양: 모두 공격은 빨강, 무작위 한 명은 주황 점선, 공격 안 함은 파랑. 좁은 무대에서 두 줄이 되어도 화면에 들게 위아래 여백을 줄인다 */
+.monster-intent.monster-intent-all, .monster-intent.monster-intent-one, .monster-intent.monster-intent-utility { -fx-padding: 1 8; }
+.monster-intent.monster-intent-all { -fx-background-color: #fde3df; -fx-border-color: #c0392b; -fx-border-width: 2; -fx-text-fill: #8e1f14; -fx-font-weight: bold; }
+.monster-intent.monster-intent-one { -fx-border-color: #d9822b; -fx-border-style: segments(5, 3); -fx-border-width: 2; }
+.monster-intent.monster-intent-utility { -fx-background-color: rgba(228, 238, 252, 0.95); -fx-border-color: #6d97cf; -fx-text-fill: #1f4f8f; }
+.intent-warning {
+    -fx-background-color: #8e1f14, #e5533f; -fx-background-insets: 0, 1.5;
+    -fx-background-radius: 9; -fx-padding: 1 8;
+    -fx-text-fill: #ffffff; -fx-font-size: 12px; -fx-font-weight: bold;
+}
 .battle-effect { -fx-font-size: 30px; -fx-font-weight: bold; }
 .effect-hp_down { -fx-text-fill: #cc253a; }
 .effect-hp_up { -fx-text-fill: #168a39; }
