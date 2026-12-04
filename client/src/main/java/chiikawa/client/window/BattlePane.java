@@ -14,11 +14,17 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -73,6 +79,10 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     private final Timeline countdown;
     private Timeline hpAnimation;
     private List<String> shownLogs = List.of();
+    /** 지난번에 그린 대상 고르기. 새로 열렸는지·닫혔는지 보고 초점을 옮긴다. */
+    private TargetSelection shownSelection;
+    /** 아군 칸의 userData 앞머리. 다시 그린 뒤 같은 칸에 초점을 돌려 줄 때 쓴다. */
+    static final String TARGET_KEY = "target:";
 
     public BattlePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
@@ -136,6 +146,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         history = new VBox(6, historyTitle, logs);
         history.setPadding(new Insets(0, 0, 0, 10));
         setBottom(hand);
+        // 대상을 고르는 동안: Esc는 취소, 숫자키는 P 번호의 아군을 고른다. 고를 수 없는 번호는 무시한다.
+        addEventHandler(KeyEvent.KEY_PRESSED, this::targetKey);
         countdown = new Timeline(new KeyFrame(Duration.millis(250), event -> refreshClock()));
         countdown.setCycleCount(Timeline.INDEFINITE);
         sceneProperty().addListener((observable, oldScene, newScene) -> {
@@ -161,6 +173,14 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         var battle = session.battle();
+        String focused = focusKey();
+        var owner = getScene() == null ? null : getScene().getFocusOwner();
+        boolean keyboard = owner != null && owner.isFocusVisible();
+        var selection = session.targetSelection().orElse(null);
+        String effect = selection == null ? "" : battle.hand().stream()
+                .filter(card -> card.id().equals(selection.cardId())).findFirst()
+                .map(card -> CardChoice.from(card, battle).description())
+                .orElse("");
         String location = session.run().mapNode(session.run().node()).map(node -> session.run().floor() + "층 · "
                 + switch (node.kind()) {
                     case MID_BOSS -> "중간보스";
@@ -208,6 +228,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             body.setAlignment(Pos.BOTTOM_CENTER);
             var spot = fighter(player.nickname(), body);
             if (!"ALIVE".equals(player.state())) spot.setOpacity(0.4);
+            markTarget(spot, player, order, selection, effect);
             party.getChildren().add(spot);
         }
 
@@ -245,6 +266,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             shownLogs = lines;
         }
         hand.refresh();
+        restoreFocus(focused, keyboard, selection);
+        shownSelection = selection;
         sprites.keySet().retainAll(battle.players().stream().map(player -> player.nickname()).toList());
         dropDetachedApproaches();
         var started = approach(session.takeApproaches());
@@ -263,6 +286,127 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         }
         raiseApproaches();
         effects.show(session.takeChanges(), targets, endTurn);
+    }
+
+    /**
+     * 대상 고르기 중이면 아군 칸을 고를 수 있는 칸(밝은 테두리, HP와 카드 효과 표)과 고를 수 없는 칸으로 나눈다.
+     * 결과는 미리 셈하지 않고 카드 설명만 보여 준다. 대상 고르기가 아니면 칸은 눌러도 아무 일도 없다.
+     */
+    private void markTarget(StackPane spot, BattleEntries.BattlePlayerEntry player, int order,
+                            TargetSelection selection, String effect) {
+        spot.setUserData(TARGET_KEY + player.nickname());
+        if (selection == null) return;
+        boolean eligible = selection.candidates().contains(player.nickname());
+        var tag = new Label(eligible ? "P" + order + " · HP " + player.hp() + "/" + player.maxHp()
+                + (effect.isEmpty() ? "" : " · " + effect) : "선택 불가");
+        tag.getStyleClass().add(eligible ? "target-tag" : "target-tag-off");
+        tag.setMouseTransparent(true);
+        tag.setWrapText(true);
+        tag.setMaxWidth(PLAYER_GAUGE + 30);
+        StackPane.setAlignment(tag, Pos.TOP_CENTER);
+        spot.getChildren().add(tag);
+        if (!eligible) {
+            spot.getStyleClass().add("fighter-target-off");
+            return;
+        }
+        spot.getStyleClass().add("fighter-target");
+        spot.setFocusTraversable(true);
+        spot.setCursor(Cursor.HAND);
+        spot.setAccessibleRole(AccessibleRole.BUTTON);
+        spot.setAccessibleText("P" + order + " " + player.nickname() + " 대상으로 고르기, HP " + player.hp() + "/"
+                + player.maxHp() + (effect.isEmpty() ? "" : ", " + effect));
+        String nickname = player.nickname();
+        spot.setOnMouseClicked(event -> {
+            if (event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) pick(spot, selection, nickname);
+            event.consume();
+        });
+        spot.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
+                pick(spot, selection, nickname);
+                event.consume();
+            }
+        });
+    }
+
+    /**
+     * 화면에 붙어 있는 지금의 칸이고, 그 칸을 만든 대상 고르기가 아직 그대로일 때만 GameSession에 넘긴다.
+     * GameSession이 가장 새 전투 상태로 다시 확인한 뒤 요청을 보낸다.
+     */
+    private void pick(Node node, TargetSelection shown, String nickname) {
+        if (node.getScene() == null || targets.get(nickname) != node) return;
+        if (!session.targetSelection().map(shown::equals).orElse(false)) return;
+        session.chooseTarget(nickname);
+    }
+
+    private void targetKey(KeyEvent event) {
+        var selection = session.targetSelection().orElse(null);
+        if (selection == null || session.screen() != ScreenState.BATTLE) return;
+        if (event.getCode() == KeyCode.ESCAPE) {
+            session.cancelTarget();
+            event.consume();
+            return;
+        }
+        int number = event.getCode().isDigitKey() ? digit(event.getCode()) : -1;
+        var players = session.battle().players();
+        if (number < 1 || number > players.size()) return;
+        String nickname = players.get(number - 1).nickname();
+        if (selection.candidates().contains(nickname)) session.chooseTarget(nickname);
+        event.consume();
+    }
+
+    private static int digit(KeyCode code) {
+        String name = code.getName();
+        char last = name.charAt(name.length() - 1);
+        return Character.isDigit(last) ? last - '0' : -1;
+    }
+
+    /** 이 판 안에서 초점을 가진 칸·버튼의 이름표(userData). 판 안이지만 이름표가 없으면 "", 판 밖이면 null. */
+    private String focusKey() {
+        var owner = getScene() == null ? null : getScene().getFocusOwner();
+        for (var node = owner; node != null; node = node.getParent()) {
+            if (node == this) return owner.getUserData() instanceof String key ? key : "";
+        }
+        return null;
+    }
+
+    /**
+     * 다시 그리면 칸과 버튼이 새로 만들어지므로, 초점이 있던 것과 같은 이름표의 새 칸에 초점을 돌려준다.
+     * 대상 고르기가 막 열리면 키보드로 연 경우 첫 아군에, 아니면 판에 초점을 두어 Esc·숫자키가 먹게 한다.
+     * 고르기가 닫히면 고르던 카드로 돌아간다.
+     */
+    private void restoreFocus(String focused, boolean keyboard, TargetSelection selection) {
+        if (getScene() == null) return;
+        boolean opened = selection != null && (shownSelection == null
+                || !shownSelection.cardId().equals(selection.cardId()));
+        boolean closed = selection == null && shownSelection != null;
+        if (opened) {
+            var first = selection.candidates().isEmpty() ? null : find(this, TARGET_KEY + selection.candidates().get(0));
+            if (keyboard && focused != null && focused.startsWith(HandPane.CARD_KEY) && first != null) first.requestFocus();
+            else requestFocus();
+            return;
+        }
+        if (closed && focused != null && !focused.startsWith(HandPane.CARD_KEY)) {
+            focused = HandPane.CARD_KEY + shownSelection.cardId();
+        }
+        var node = find(this, focused);
+        if (focusable(node)) node.requestFocus();
+        else if (selection != null && focused != null) requestFocus();
+    }
+
+    private static boolean focusable(Node node) {
+        return node != null && node.isFocusTraversable() && !node.isDisabled() && node.isVisible();
+    }
+
+    private static Node find(Node from, String key) {
+        if (key == null) return null;
+        if (key.equals(from.getUserData()) && from.isFocusTraversable()) return from;
+        if (from instanceof Parent parent) {
+            for (var child : parent.getChildrenUnmodifiable()) {
+                var found = find(child, key);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void play(String target, CharacterMotion motion) {
