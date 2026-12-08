@@ -61,7 +61,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         refreshDeck();
         boolean upgrade = session.run().choiceKind().orElse(null) == ChoiceKind.UPGRADE;
         portraits.refresh(session, session.run().phase().orElse(null) == chiikawa.common.model.RunPhase.REWARD);
-        title.setText(upgrade ? "카드 한 장을 강화하세요" : "전투 보상 · 카드 한 장을 고르세요");
+        title.setText(upgrade ? "카드 한 장을 강화하세요 (최대 v3)" : "전투 보상 · 카드 한 장을 고르세요");
         status.setText(session.waitingForOthers() ? "다른 사람을 기다리는 중 · 남은 사람: " + String.join(", ", session.run().waiting())
                 : session.choicePending() ? "선택 요청을 확인하는 중입니다"
                 : session.run().choiceKind().isEmpty() ? "선택지를 받는 중입니다"
@@ -70,7 +70,8 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         cards.getChildren().clear();
         for (var option : session.run().choices()) {
             var card = option.card();
-            var description = new Label(upgrade ? card.description() + " → " + card.upgrade().description() : card.description());
+            var description = new Label(upgrade ? "v" + card.level() + " " + card.description()
+                    + "\n→ v" + (card.level() + 1) + " " + card.upgrade().description() : card.description());
             description.setWrapText(true);
             description.setMaxWidth(210);
             var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost());

@@ -363,18 +363,40 @@
 
 /* ---------- 지도 ---------- */
 .side-panel { -fx-padding: 0 0 0 8; }
-.map-route { -fx-text-fill: ink-soft; -fx-padding: 4 0 0 0; }
-.map-edge { -fx-stroke: #b9a582; -fx-stroke-width: 3; -fx-stroke-dash-array: 8 6; -fx-stroke-line-cap: round; }
-.map-node { -fx-font-size: 12px; -fx-padding: 4; }
+.trail-screen { -fx-background-color: #f5f8ea; }
+.trail-map { -fx-background-color: #e6efc9; -fx-background-radius: 16; }
+.trail-map-tint {
+    -fx-background-color: linear-gradient(to bottom, rgba(243, 249, 255, 0.72), rgba(247, 246, 214, 0.40));
+}
+.trail-sidebar {
+    -fx-padding: 12;
+    -fx-background-color: #fcfff6;
+    -fx-background-radius: 14;
+    -fx-border-color: #cfddbb;
+    -fx-border-radius: 14;
+}
+.trail-floor {
+    -fx-text-fill: #4c6441;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-color: #f8fced;
+    -fx-background-radius: 10;
+    -fx-padding: 3 8;
+}
+.trail-key { -fx-background-radius: 10; -fx-padding: 3 9; -fx-font-size: 12px; -fx-text-fill: ink; }
+.trail-key-visited { -fx-background-color: #d7ecf2; }
+.trail-key-current { -fx-background-color: #ffdf94; }
+.trail-key-next { -fx-background-color: #dcf2cf; }
+.map-edge { -fx-fill: transparent; -fx-stroke-line-cap: round; }
+.map-edge.trail-later { -fx-stroke: #9aaa87; -fx-stroke-width: 2; -fx-stroke-dash-array: 3 6; }
+.map-edge.trail-next { -fx-stroke: #4f873e; -fx-stroke-width: 4; -fx-stroke-dash-array: 4 5; }
+.map-edge.trail-visited { -fx-stroke: #51849c; -fx-stroke-width: 4; }
+.map-node { -fx-font-size: 12px; -fx-padding: 3 6; }
 .map-node:disabled { -fx-opacity: 1; }
-.map-node:disabled .label { -fx-text-fill: #625d55; }
 .map-node .label:disabled { -fx-opacity: 1; }
 .map-voters { -fx-font-size: 11px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
-.button.map-node.node-event { -fx-background-color: line, #fff0c9; }
 .button.choice-card.event-picked { -fx-border-color: leaf-edge; -fx-background-color: leaf-edge, leaf-wash; }
-.node-symbol { -fx-fill: #5a4a3a; }
 .map-rest-hint { -fx-font-size: 10px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
-.map-node:disabled .label.map-rest-hint { -fx-text-fill: #4d6b40; }
 /* 013: 지도 옆 동료 HP */
 .map-party-row { -fx-padding: 1 0 1 0; }
 .map-party-name { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: ink; }
@@ -383,40 +405,49 @@
 .map-party-left { -fx-opacity: 0.55; }
 .label.map-party-initial { -fx-padding: 0; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink; }
 .map-party-unknown { -fx-font-size: 11px; -fx-text-fill: ink-soft; }
-/* 칸 종류 색 (공통 버튼 상태보다 뒤, 두 클래스로) */
+/* 아이콘은 칸의 종류를, 배지와 길은 진행 상태를 보여 준다. */
 .button.map-node {
-    -fx-background-insets: 0;
-    -fx-background-radius: 10;
-    -fx-border-radius: 10;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 3 6;
+    -fx-alignment: top-center;
+}
+.trail-badge {
+    -fx-background-color: rgba(250, 253, 243, 0.91);
+    -fx-background-radius: 22;
+    -fx-border-color: #a4b890;
+    -fx-border-radius: 22;
+    -fx-border-width: 1;
+    -fx-padding: 3 9 3 3;
+}
+.trail-name { -fx-text-fill: ink; -fx-font-size: 12px; -fx-font-weight: bold; }
+.trail-glyph {
+    -fx-background-color: #c9654a;
+    -fx-background-radius: 17;
+    -fx-text-fill: white;
+    -fx-font-family: "Segoe UI Symbol";
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.node-rest .trail-glyph { -fx-background-color: #397749; }
+.node-upgrade .trail-glyph { -fx-background-color: #7457a4; }
+.node-event .trail-glyph { -fx-background-color: #9a621f; }
+.node-mid_boss .trail-glyph { -fx-background-color: #946026; }
+.node-final_boss .trail-glyph { -fx-background-color: #854158; }
+.map-visited .trail-badge { -fx-border-color: #51849c; -fx-background-color: #e2f1f6; }
+.map-current .trail-badge { -fx-border-color: #95601c; -fx-border-width: 2; -fx-background-color: #ffdf94; }
+.map-available .trail-badge {
+    -fx-border-color: #538b3c;
     -fx-border-width: 2;
-    -fx-border-color: #c8bfb2;
+    -fx-background-color: #f0ffda;
+    -fx-effect: dropshadow(gaussian, rgba(55, 105, 58, 0.35), 7, 0.2, 0, 2);
 }
-.button.node-battle { -fx-background-color: #f8e3da; }
-.button.node-rest { -fx-background-color: #e2f1d6; -fx-background-radius: 30; -fx-border-radius: 30; }
-.button.node-upgrade { -fx-background-color: #ebe2f6; }
-.button.node-mid_boss { -fx-background-color: #fde2b0; }
-.button.node-final_boss { -fx-background-color: #f1c0bf; }
-.button.map-locked { -fx-border-color: #cfc7bb; }
-.button.map-visited { -fx-border-color: sky; }
-.button.map-current { -fx-border-color: sun; -fx-border-width: 4; }
-.button.map-available {
-    -fx-border-color: leaf;
-    -fx-border-width: 3;
-    -fx-effect: dropshadow(gaussian, rgba(79, 139, 59, 0.45), 8, 0.3, 0, 2);
-}
-.button.map-available:hover {
-    -fx-border-color: leaf-edge;
-    -fx-translate-y: -3;
-    -fx-effect: dropshadow(gaussian, rgba(79, 139, 59, 0.6), 12, 0.35, 0, 4);
-}
-.button.map-available:armed {
-    -fx-translate-y: 0;
-    -fx-effect: dropshadow(gaussian, rgba(79, 139, 59, 0.45), 4, 0.3, 0, 1);
-}
-.button.map-node:focus-visible {
+.button.map-available:hover .trail-badge { -fx-background-color: #d9f6b4; }
+.button.map-available:armed .trail-badge { -fx-background-color: #c6e9a1; }
+.button.map-node:focus-visible .trail-badge {
     -fx-effect: dropshadow(gaussian, focus-ring, 6, 0.9, 0, 0);
 }
-.map-locked .label { -fx-text-fill: #7a7266; }
+.map-locked .trail-badge { -fx-opacity: 0.82; }
 
 /* ---------- 보상/강화 고르기 ---------- */
 .choice-scroll, .choice-scroll > .viewport {
@@ -514,6 +545,13 @@
 .energy-orb-label { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fff3c4; }
 .my-turn-text { -fx-text-fill: sun-dark; }
 .target-prompt { -fx-font-weight: bold; -fx-text-fill: ink; }
+.hand-card-level {
+    -fx-background-color: #7457a4;
+    -fx-background-radius: 9;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 1 7;
+}
 .button.target-button {
     -fx-background-color: leaf-edge, linear-gradient(to bottom, #66a64f, leaf);
     -fx-text-fill: #ffffff;

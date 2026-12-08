@@ -142,7 +142,7 @@ class RunRestUpgradeTest {
     }
 
     @Test
-    void 이미_강화된_카드와_남의_카드는_고를_수_없다() {
+    void 남의_카드와_없는_카드는_고를_수_없다() {
         Run run = run("가", "나");
         List<Outgoing> out = toUpgrade(run, "가", "나");
         String othersCard = upgradeChoices(out, "나").getFirst().id();
@@ -159,13 +159,34 @@ class RunRestUpgradeTest {
         win(run);
         RunPlayer me = run.player("가");
         for (Card card : me.deck()) {
-            me.replaceCard(new Card(card.id(), card.card().upgrade()));
+            me.replaceCard(new Card(card.id(), card.card().upgrade().upgrade()));
         }
         List<Outgoing> out = accepted(run.vote("가", "4-2"));
         assertTrue(upgradeChoices(out, "가").isEmpty());
         assertEquals(RejectCode.OPTION_INVALID, rejected(run.choose("가", "c1")));
         accepted(run.choose("가", Message.SKIP));
         assertEquals(RunPhase.BATTLE, run.phase());
+    }
+
+    @Test
+    void v2는_후보에_남고_v3는_제외되며_덱에_두_번째_강화가_반영된다() {
+        Run run = run("가");
+        toRest(run, "가");
+        win(run);
+        RunPlayer me = run.player("가");
+        Card prior = me.deck().getFirst();
+        Card capped = me.deck().get(1);
+        me.replaceCard(new Card(prior.id(), prior.card().upgrade()));
+        me.replaceCard(new Card(capped.id(), capped.card().upgrade().upgrade()));
+
+        var choices = upgradeChoices(accepted(run.vote("가", "4-2")), "가");
+        assertTrue(choices.stream().anyMatch(option -> option.id().equals(prior.id()) && option.card().level() == 2));
+        assertTrue(choices.stream().noneMatch(option -> option.id().equals(capped.id())));
+        assertEquals(RejectCode.OPTION_INVALID, rejected(run.choose("가", capped.id())));
+        var out = accepted(run.choose("가", prior.id()));
+        var deck = HandCard.decodeList(field(last(out, MessageType.DECK), Message.CARDS));
+        assertTrue(deck.stream().anyMatch(card -> card.id().equals(prior.id()) && card.card().level() == 3));
+        assertEquals(prior.card().key() + "++", field(logs(out, "UPGRADE").getFirst(), Message.VALUE));
     }
 
     @Test

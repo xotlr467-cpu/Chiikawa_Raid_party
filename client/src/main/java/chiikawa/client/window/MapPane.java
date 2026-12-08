@@ -2,19 +2,20 @@ package chiikawa.client.window;
 
 import chiikawa.client.RunLogText;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
-import javafx.scene.shape.Line;
-import javafx.scene.shape.Polygon;
+import javafx.scene.image.ImageView;
+import javafx.scene.shape.CubicCurve;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.Shape;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,28 +36,32 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     static final String REST_HINT = "최대 HP의 30% 회복";
     private static final double PORTRAIT_SIZE = 28;
     private final MapCanvas canvas = new MapCanvas();
-    /** 칸 안 캐릭터 표시 크기. 세 명이 한 칸에 몰려도 200×88 칸 안에 들어간다. */
-    private static final double MARKER_SIZE = 42;
+    private static final double MARKER_SIZE = 34;
+    private static final double TILE_WIDTH = 180;
+    private static final double TILE_HEIGHT = 84;
 
     MapPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
         this.images = images;
+        canvas.showTerrain(images);
         clock = new RunClock(session);
-        setPadding(new Insets(18));
+        getStyleClass().add("trail-screen");
+        setPadding(new Insets(16, 20, 12, 20));
         var title = new Label("다음 길을 골라주세요");
         title.getStyleClass().add("screen-title");
         var leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
         position.getStyleClass().add("status-line");
         leave.setOnAction(event -> requestLeave.run());
-        var legend = new Label("칸을 눌러 투표 · 마감 전 변경 가능 · 노란 테두리: 현재 / 초록 테두리: 선택 가능 / 파랑: 지나온 길");
+        var legend = new Label("다음 갈림길을 눌러 투표하세요. 마감 전에는 표를 바꿀 수 있습니다.");
         legend.getStyleClass().add("subtitle");
         var status = new HBox(24, position, clock, leave);
         status.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         setTop(new VBox(6, title, status, legend));
         setCenter(canvas);
-        logs.setPrefWidth(300);
-        logs.setMinWidth(250);
+        BorderPane.setMargin(canvas, new Insets(10, 12, 4, 0));
+        logs.setPrefWidth(262);
+        logs.setMinWidth(235);
         var partyTitle = new Label("동료 HP");
         partyTitle.getStyleClass().add("side-title");
         party.getStyleClass().add("map-party");
@@ -65,11 +70,13 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         votesTitle.getStyleClass().add("side-title");
         logsTitle.getStyleClass().add("side-title");
         var side = new VBox(8, partyTitle, party, votesTitle, voters, logsTitle, logs);
-        side.getStyleClass().add("side-panel");
+        side.getStyleClass().addAll("side-panel", "trail-sidebar");
+        BorderPane.setMargin(side, new Insets(10, 0, 4, 0));
         setRight(side);
-        var route = new Label("시작 → 1층 → 2층 → 3층 중간보스 → 4층 → 5층 최종보스");
-        route.getStyleClass().add("map-route");
-        setBottom(route);
+        var key = new HBox(12, legendChip("지나온 길", "trail-key-visited"),
+                legendChip("현재 위치", "trail-key-current"), legendChip("투표 가능", "trail-key-next"));
+        key.setAlignment(Pos.CENTER_LEFT);
+        setBottom(key);
         // 지도를 떠나면 칸 안의 대기 모션을 멈추고 버린다. 다시 오면 새로 만든다.
         sceneProperty().addListener((observable, oldScene, scene) -> {
             if (scene == null) canvas.release();
@@ -77,6 +84,12 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     }
 
     @Override public Node node() { return this; }
+
+    private static Label legendChip(String text, String style) {
+        var label = new Label(text);
+        label.getStyleClass().addAll("trail-key", style);
+        return label;
+    }
 
     @Override public void refresh() {
         var run = session.run();
@@ -98,7 +111,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         }
         showParty(run.party(), characters, session.room().nickname());
         canvas.setLayout(MapLayout.calculate(run.nodes(), run.edges(), run.node(), run.path(), run.options(), run.votes()),
-                characters);
+                characters, run.path());
         logs.getItems().setAll(run.logs().stream().map(RunLogText::format).toList());
     }
 
@@ -165,20 +178,52 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     private final class MapCanvas extends Pane {
         private MapLayout layout = new MapLayout(List.of(), List.of());
         private final List<Button> buttons = new ArrayList<>();
-        private final List<Line> lines = new ArrayList<>();
+        private final List<CubicCurve> lines = new ArrayList<>();
+        private final List<Label> floors = new ArrayList<>();
+        private final Pane board = new Pane();
+        private final Region tint = new Region();
 
-        MapCanvas() { setMinSize(0, 0); setPrefSize(850, 500); }
+        MapCanvas() {
+            setMinSize(0, 0);
+            setPrefSize(850, 500);
+            getStyleClass().add("trail-map");
+            board.setManaged(false);
+            board.setPickOnBounds(false);
+        }
+
+        void showTerrain(ImageCatalog images) {
+            images.image("backgrounds/meadow-v1.png").ifPresent(terrain -> {
+                var art = new ImageView(terrain);
+                art.fitWidthProperty().bind(widthProperty());
+                art.fitHeightProperty().bind(heightProperty());
+                art.setManaged(false);
+                art.setMouseTransparent(true);
+                art.setOpacity(0.28);
+                getChildren().add(art);
+            });
+            tint.getStyleClass().add("trail-map-tint");
+            tint.setManaged(false);
+            tint.setMouseTransparent(true);
+            getChildren().addAll(tint, board);
+            var clip = new Rectangle();
+            clip.widthProperty().bind(widthProperty());
+            clip.heightProperty().bind(heightProperty());
+            clip.setArcWidth(32);
+            clip.setArcHeight(32);
+            setClip(clip);
+        }
 
         /** 투표한 사람별 칸 표시. 다시 그려도 같은 노드를 옮겨 붙여 GIF가 처음부터 다시 돌지 않는다. */
         private final Map<String, Marker> markers = new HashMap<>();
         private Map<String, chiikawa.common.model.Character> characters = Map.of();
+        private List<String> path = List.of();
         private boolean built;
 
         private record Marker(chiikawa.common.model.Character character, Node node) {}
 
-        void setLayout(MapLayout layout, Map<String, chiikawa.common.model.Character> characters) {
+        void setLayout(MapLayout layout, Map<String, chiikawa.common.model.Character> characters, List<String> path) {
             // 남은 시간·대화처럼 지도와 상관없는 갱신에는 칸을 다시 만들지 않는다(초점·모션 유지).
-            if (built && layout.equals(this.layout) && characters.equals(this.characters)) return;
+            if (built && layout.equals(this.layout) && characters.equals(this.characters) && path.equals(this.path)) return;
             String focused = null;
             var owner = getScene() == null ? null : getScene().getFocusOwner();
             for (int i = 0; i < buttons.size(); i++) {
@@ -186,48 +231,66 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             }
             this.layout = layout;
             this.characters = Map.copyOf(characters);
+            this.path = List.copyOf(path);
             built = true;
-            getChildren().clear(); buttons.clear(); lines.clear();
+            board.getChildren().clear(); buttons.clear(); lines.clear(); floors.clear();
+            for (int floor = 1; floor <= 5; floor++) {
+                var label = new Label(floor + "층");
+                label.getStyleClass().add("trail-floor");
+                label.setManaged(false);
+                label.setMouseTransparent(true);
+                floors.add(label);
+            }
+            board.getChildren().addAll(floors);
             for (var edge : layout.edges()) {
-                var line = new Line();
-                line.getStyleClass().add("map-edge");
-                lines.add(line); getChildren().add(line);
+                var line = new CubicCurve();
+                line.setMouseTransparent(true);
+                line.getStyleClass().addAll("map-edge", routeStyle(edge));
+                lines.add(line);
+                board.getChildren().add(line);
             }
             var voting = new java.util.HashSet<String>();
             Button refocus = null;
             for (var node : layout.nodes()) {
                 var entry = node.node();
-                var name = new Label(entry.id() + " · " + RunLogText.node(entry));
-                name.setWrapText(true);
-                name.setMaxWidth(160);
+                String shortName = entry.monster() == null ? entry.kind().displayName() : entry.monster().displayName();
+                var name = new Label(entry.id() + " · " + shortName);
+                name.getStyleClass().add("trail-name");
                 var votes = new HBox(4);
-                votes.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                votes.setAlignment(Pos.CENTER);
                 votes.setMinHeight(MARKER_SIZE);
-                votes.setMaxWidth(180);
+                votes.setMaxWidth(TILE_WIDTH - 14);
                 for (var voter : node.voters()) {
                     voting.add(voter);
                     votes.getChildren().add(marker(voter));
                 }
-                Shape symbol = switch (entry.kind()) {
-                    case REST -> new Circle(7);
-                    case UPGRADE -> new Polygon(0, -8, 8, 0, 0, 8, -8, 0);
-                    case EVENT -> new Polygon(0, -7, 7, 0, 0, 7, -7, 0);
-                    case MID_BOSS -> new Rectangle(18, 12);
-                    case FINAL_BOSS -> new Polygon(0, -9, 9, -3, 6, 9, -6, 9, -9, -3);
-                    default -> new Rectangle(12, 12);
-                };
-                symbol.getStyleClass().add("node-symbol");
-                var content = new VBox(2, new HBox(6, symbol, name), votes);
+                var symbol = new Label(switch (entry.kind()) {
+                    case REST -> "♥";
+                    case UPGRADE -> "✦";
+                    case EVENT -> "?";
+                    case MID_BOSS -> "◆";
+                    case FINAL_BOSS -> "♛";
+                    case BATTLE -> "⚔";
+                });
+                symbol.getStyleClass().add("trail-glyph");
+                symbol.setAlignment(Pos.CENTER);
+                symbol.setMinSize(34, 34);
+                var details = new VBox(1, name);
                 if (entry.kind() == chiikawa.common.model.NodeKind.REST) {
                     var hint = new Label(REST_HINT);
                     hint.getStyleClass().add("map-rest-hint");
-                    content.getChildren().add(1, hint);
-                    // 설명 줄이 늘어난 만큼 줄 사이를 없애 투표 표시와 함께 200×88 칸 안에 둔다.
-                    content.setSpacing(0);
+                    details.getChildren().add(hint);
                 }
-                content.setPrefWidth(180);
+                var badge = new HBox(7, symbol, details);
+                badge.getStyleClass().add("trail-badge");
+                badge.setAlignment(Pos.CENTER_LEFT);
+                badge.setMaxWidth(Region.USE_PREF_SIZE);
+                var content = new VBox(1, badge, votes);
+                content.setAlignment(Pos.TOP_CENTER);
                 var button = new Button();
+                button.setManaged(false);
                 button.setGraphic(content);
+                button.setTooltip(new Tooltip(entry.id() + " · " + RunLogText.node(entry)));
                 button.setAccessibleText(entry.id() + " " + RunLogText.node(entry) + " " + node.state()
                         + " 투표 " + String.join(", ", node.voters()));
                 button.getStyleClass().addAll("map-node", "node-" + entry.kind().name().toLowerCase(),
@@ -235,7 +298,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                 button.setDisable(node.state() != MapLayout.State.AVAILABLE);
                 button.setOnAction(event -> session.vote(entry.id()));
                 if (entry.id().equals(focused)) refocus = button;
-                buttons.add(button); getChildren().add(button);
+                buttons.add(button); board.getChildren().add(button);
             }
             // 투표를 거둔 사람의 모션은 멈추고 버린다.
             markers.entrySet().removeIf(each -> {
@@ -245,6 +308,18 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             });
             if (refocus != null && !refocus.isDisabled()) refocus.requestFocus();
             requestLayout();
+        }
+
+        private String routeStyle(MapLayout.Edge edge) {
+            int from = path.indexOf(edge.edge().from());
+            if (from >= 0 && from + 1 < path.size() && path.get(from + 1).equals(edge.edge().to())) {
+                return "trail-visited";
+            }
+            if (layout.node(edge.edge().from()).state() == MapLayout.State.CURRENT
+                    && layout.node(edge.edge().to()).state() == MapLayout.State.AVAILABLE) {
+                return "trail-next";
+            }
+            return "trail-later";
         }
 
         /** 고른 캐릭터의 대기 GIF. 없으면 정지 그림, 그림도 없으면 이름 글자로 보인다. */
@@ -282,8 +357,9 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         void release() {
             markers.values().forEach(MapCanvas::stop);
             markers.clear();
-            getChildren().clear(); buttons.clear(); lines.clear();
+            board.getChildren().clear(); buttons.clear(); lines.clear(); floors.clear();
             layout = new MapLayout(List.of(), List.of());
+            path = List.of();
             built = false;
         }
 
@@ -291,15 +367,28 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         private double y(MapLayout.Point point) { return 45 + point.y() * Math.max(0, getHeight() - 95); }
 
         @Override protected void layoutChildren() {
+            tint.resize(getWidth(), getHeight());
+            board.resize(getWidth(), getHeight());
+            for (int i = 0; i < floors.size(); i++) {
+                var label = floors.get(i);
+                label.autosize();
+                label.relocate(12, y(new MapLayout.Point(0, (4 - i) / 4.0)) - label.getHeight() / 2);
+            }
             for (int i = 0; i < lines.size(); i++) {
                 var edge = layout.edges().get(i);
                 var line = lines.get(i);
-                line.setStartX(x(edge.from())); line.setStartY(y(edge.from()));
-                line.setEndX(x(edge.to())); line.setEndY(y(edge.to()));
+                double startY = y(edge.from()) - 35;
+                double endY = y(edge.to()) + (layout.node(edge.edge().to()).voters().isEmpty() ? 3 : 29);
+                double midY = (startY + endY) / 2;
+                line.setStartX(x(edge.from())); line.setStartY(startY);
+                line.setEndX(x(edge.to())); line.setEndY(endY);
+                line.setControlX1(line.getStartX()); line.setControlY1(midY);
+                line.setControlX2(line.getEndX()); line.setControlY2(midY);
             }
             for (int i = 0; i < buttons.size(); i++) {
                 var point = layout.nodes().get(i).position();
-                buttons.get(i).resizeRelocate(x(point) - 100, y(point) - 44, 200, 88);
+                buttons.get(i).resizeRelocate(x(point) - TILE_WIDTH / 2, y(point) - TILE_HEIGHT / 2,
+                        TILE_WIDTH, TILE_HEIGHT);
             }
         }
     }
