@@ -176,6 +176,8 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 지도·투표·보상을 더한 [통신 규약 v2](specs/004-ts-map-run/contracts/run-protocol.md)를 참고하세요.
 현재 실행본은 방장 시작을 더한 **규약 v5**입니다([방장 시작 규약](specs/012-ts-leader-start/contracts/leader-start-protocol.md),
 [확인 기록](specs/012-ts-leader-start/verification.md)). 서버와 클라이언트를 함께 갱신해야 합니다.
+지도 화면 옆 동료 HP는 v5를 유지한 선택 항목입니다([지도 동료 HP 규약](specs/013-ts-map-party-status/contracts/map-party-protocol.md),
+[확인 기록](specs/013-ts-map-party-status/verification.md)). 예전 서버에 붙으면 "HP 정보 없음"으로 보입니다.
 [다시 하기 규약](specs/005-jy-rematch/contracts/rematch-protocol.md)과
 [확인 방법](specs/005-jy-rematch/quickstart.md)을 참고하세요.
 지도 진행 확인 절차는 [지도 진행 quickstart](specs/004-ts-map-run/quickstart.md)에 있습니다.

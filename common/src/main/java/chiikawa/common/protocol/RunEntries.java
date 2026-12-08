@@ -89,6 +89,33 @@ public final class RunEntries {
         public static List<ChoiceOption> decodeList(String text) { return decodeEntries(text, ChoiceOption::decode); }
     }
 
+    /** 지도에서 보이는 동료 상태. {@code ACTIVE}(싸울 수 있음), {@code DOWN}(HP 0), {@code LEFT}(연결 끊김). */
+    public enum MemberState { ACTIVE, DOWN, LEFT }
+
+    /**
+     * 013: RUN_STATE의 선택 항목 {@code party}의 한 사람. {@code 닉네임:HP:최대HP:상태}.
+     * HP는 서버가 가진 값 그대로이며 클라이언트는 계산하지 않는다.
+     */
+    public record PartyMember(String nickname, int hp, int maxHp, MemberState state) {
+        public PartyMember {
+            validateField(nickname);
+            Objects.requireNonNull(state, "state");
+            if (maxHp <= 0 || hp < 0 || hp > maxHp) {
+                throw new IllegalArgumentException("HP가 올바르지 않습니다: " + hp + "/" + maxHp);
+            }
+            if ((state == MemberState.DOWN) != (hp == 0) && state != MemberState.LEFT) {
+                throw new IllegalArgumentException("HP와 상태가 맞지 않습니다: " + nickname);
+            }
+        }
+        public String encode() { return join(nickname, hp, maxHp, state); }
+        public static PartyMember decode(String text) {
+            String[] f = fields(text, 4);
+            return new PartyMember(f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]), MemberState.valueOf(f[3]));
+        }
+        public static String encodeList(List<PartyMember> entries) { return encodeEntries(entries, PartyMember::encode); }
+        public static List<PartyMember> decodeList(String text) { return decodeEntries(text, PartyMember::decode); }
+    }
+
     /** 칸 번호나 닉네임의 쉼표 목록. */
     public static String encodeIds(List<String> ids) {
         return encodeEntries(ids, id -> {

@@ -14,6 +14,8 @@ import chiikawa.common.protocol.MessageCodec;
 import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import chiikawa.common.protocol.RunEntries.ChoiceOption;
 import chiikawa.common.protocol.RunEntries.LogEvent;
+import chiikawa.common.protocol.RunEntries.MemberState;
+import chiikawa.common.protocol.RunEntries.PartyMember;
 import chiikawa.common.protocol.RunEntries.Vote;
 import java.util.List;
 import java.util.Optional;
@@ -108,6 +110,22 @@ class RunViewTest {
         }
         assertEquals(10, view.logs().size());
         assertEquals("2", view.logs().getFirst().field(Message.VALUE).orElseThrow());
+    }
+
+    @Test
+    void 동료_HP는_받은_그대로이고_없으면_모른다() {
+        assertTrue(view.party().isEmpty());
+        view.accept(codec.decode(ConsoleRunTest.VOTE + "|party=태식:19:30:ACTIVE,지용:4:28:LEFT"));
+        assertEquals(List.of(new PartyMember("태식", 19, 30, MemberState.ACTIVE),
+                new PartyMember("지용", 4, 28, MemberState.LEFT)), view.party().orElseThrow());
+        // 항목이 없는 상태(예전 서버, 투표 밖 단계)는 이전 값을 남기지 않는다.
+        view.accept(codec.decode(ConsoleRunTest.VOTE));
+        assertTrue(view.party().isEmpty());
+        // 잘못된 동료 값은 상태 전체를 바꾸지 않는다.
+        view.accept(codec.decode(ConsoleRunTest.VOTE + "|party=태식:19:30:ACTIVE"));
+        assertThrows(IllegalArgumentException.class, () -> view.accept(codec.decode(
+                ConsoleRunTest.VOTE + "|party=태식:31:30:ACTIVE")));
+        assertEquals(19, view.party().orElseThrow().getFirst().hp());
     }
 
     @Test

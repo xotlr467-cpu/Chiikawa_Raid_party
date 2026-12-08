@@ -13,6 +13,8 @@ import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import chiikawa.common.protocol.RunEntries.ChoiceOption;
 import chiikawa.common.protocol.RunEntries.LogEvent;
 import chiikawa.common.protocol.RunEntries.MapNode;
+import chiikawa.common.protocol.RunEntries.MemberState;
+import chiikawa.common.protocol.RunEntries.PartyMember;
 import chiikawa.common.protocol.RunEntries.Vote;
 import chiikawa.server.battle.Battle;
 import chiikawa.server.battle.BattleOutcome;
@@ -251,8 +253,25 @@ public final class Run {
                 }
             }
         }
-        return Message.runState(phase, floor(), node, path, voting ? options : List.of(), voteList, waiting,
-                timerLimitMs() > 0 && phase != RunPhase.BATTLE ? timeLeftMs : 0, totalRounds());
+        List<String> shownOptions = voting ? options : List.of();
+        long shownTimeLeftMs = timerLimitMs() > 0 && phase != RunPhase.BATTLE ? timeLeftMs : 0;
+        // 013: 동료 HP는 지도(투표) 단계에서만 붙인다. 다른 단계는 예전과 같은 줄이다.
+        return voting
+                ? Message.runState(phase, floor(), node, path, shownOptions, voteList, waiting, shownTimeLeftMs,
+                        totalRounds(), party())
+                : Message.runState(phase, floor(), node, path, shownOptions, voteList, waiting, shownTimeLeftMs,
+                        totalRounds());
+    }
+
+    /** 013: 들어온 순서의 동료 HP. 투표 단계에서는 전투가 없으므로 판의 값이 지금 값이다. */
+    private List<PartyMember> party() {
+        List<PartyMember> party = new ArrayList<>();
+        for (RunPlayer player : players) {
+            MemberState state = !player.connected() ? MemberState.LEFT
+                    : player.hp() == 0 ? MemberState.DOWN : MemberState.ACTIVE;
+            party.add(new PartyMember(player.nickname(), player.hp(), player.maxHp(), state));
+        }
+        return party;
     }
 
     public RunMap map() {

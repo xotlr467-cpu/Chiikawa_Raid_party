@@ -28,6 +28,12 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     private final Label position = new Label();
     private final ListView<String> logs = new ListView<>();
     private final VBox voters = new VBox(4);
+    /** 013: 동료 초상화와 HP. 서버 RUN_STATE의 party 항목만 보여 준다. */
+    private final VBox party = new VBox(4);
+    private Object shownParty;
+    /** 휴식 칸 설명. 서버 규칙(최대 HP의 30%, 내림)과 같은 말이다. */
+    static final String REST_HINT = "최대 HP의 30% 회복";
+    private static final double PORTRAIT_SIZE = 28;
     private final MapCanvas canvas = new MapCanvas();
     /** 칸 안 캐릭터 표시 크기. 세 명이 한 칸에 몰려도 200×88 칸 안에 들어간다. */
     private static final double MARKER_SIZE = 42;
@@ -51,11 +57,14 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         setCenter(canvas);
         logs.setPrefWidth(300);
         logs.setMinWidth(250);
+        var partyTitle = new Label("동료 HP");
+        partyTitle.getStyleClass().add("side-title");
+        party.getStyleClass().add("map-party");
         var votesTitle = new Label("투표 현황");
         var logsTitle = new Label("판 기록 · 최근 10줄");
         votesTitle.getStyleClass().add("side-title");
         logsTitle.getStyleClass().add("side-title");
-        var side = new VBox(8, votesTitle, voters, logsTitle, logs);
+        var side = new VBox(8, partyTitle, party, votesTitle, voters, logsTitle, logs);
         side.getStyleClass().add("side-panel");
         setRight(side);
         var route = new Label("시작 → 1층 → 2층 → 3층 중간보스 → 4층 → 5층 최종보스");
@@ -87,9 +96,70 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         for (var player : session.room().players()) {
             if (player.character() != null) characters.put(player.nickname(), player.character());
         }
+        showParty(run.party(), characters, session.room().nickname());
         canvas.setLayout(MapLayout.calculate(run.nodes(), run.edges(), run.node(), run.path(), run.options(), run.votes()),
                 characters);
         logs.getItems().setAll(run.logs().stream().map(RunLogText::format).toList());
+    }
+
+    /** 받은 값이 바뀔 때만 다시 만든다. 값이 없으면(예전 서버) 숫자를 지어내지 않고 모른다고 쓴다. */
+    private void showParty(java.util.Optional<List<chiikawa.common.protocol.RunEntries.PartyMember>> members,
+                           Map<String, chiikawa.common.model.Character> characters, String me) {
+        var key = List.of(members, characters, me == null ? "" : me);
+        if (key.equals(shownParty)) return;
+        shownParty = key;
+        party.getChildren().clear();
+        if (members.isEmpty()) {
+            var unknown = new Label("HP 정보 없음 (예전 서버)");
+            unknown.getStyleClass().add("map-party-unknown");
+            party.getChildren().add(unknown);
+            return;
+        }
+        for (var member : members.get()) party.getChildren().add(partyRow(member, characters.get(member.nickname()),
+                member.nickname().equals(me)));
+    }
+
+    private javafx.scene.layout.HBox partyRow(chiikawa.common.protocol.RunEntries.PartyMember member,
+                                              chiikawa.common.model.Character character, boolean mine) {
+        Node portrait;
+        if (character != null && images.image(ImagePaths.character(character)).isPresent()) {
+            portrait = images.character(character, PORTRAIT_SIZE);
+        } else {
+            // 그림이 없으면 28px 칸에 이름이 잘리지 않게 캐릭터(없으면 닉네임) 첫 글자를 쓴다.
+            String name = character != null ? character.displayName() : member.nickname();
+            var blank = new Label(name.substring(0, 1));
+            blank.getStyleClass().addAll("image-fallback", "map-party-initial",
+                    character != null ? "image-fallback-" + character.name().toLowerCase() : "image-fallback-monster");
+            blank.setMinSize(PORTRAIT_SIZE, PORTRAIT_SIZE);
+            blank.setMaxSize(PORTRAIT_SIZE, PORTRAIT_SIZE);
+            blank.setAlignment(javafx.geometry.Pos.CENTER);
+            portrait = blank;
+        }
+        String status = switch (member.state()) {
+            case ACTIVE -> "";
+            case DOWN -> " · 쓰러짐";
+            case LEFT -> " · 연결 끊김";
+        };
+        var name = new Label(member.nickname() + (mine ? " (나)" : ""));
+        name.getStyleClass().add("map-party-name");
+        name.setMinWidth(0);
+        var hp = new Label("HP " + member.hp() + "/" + member.maxHp() + status);
+        hp.getStyleClass().add("map-party-hp");
+        var bar = new javafx.scene.control.ProgressBar((double) member.hp() / member.maxHp());
+        bar.setPrefSize(64, 8);
+        bar.setMinWidth(40);
+        bar.getStyleClass().add("hp-bar");
+        var hpLine = new HBox(6, bar, hp);
+        hpLine.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        var text = new VBox(1, name, hpLine);
+        var row = new HBox(6, portrait, text);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().addAll("map-party-row", "map-party-" + member.state().name().toLowerCase());
+        String spoken = member.nickname() + (character == null ? "" : " (" + character.displayName() + ")")
+                + " HP " + member.hp() + "/" + member.maxHp() + status;
+        row.setAccessibleText(spoken);
+        javafx.scene.control.Tooltip.install(row, new javafx.scene.control.Tooltip(spoken));
+        return row;
     }
 
     private final class MapCanvas extends Pane {
@@ -147,6 +217,13 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                 };
                 symbol.getStyleClass().add("node-symbol");
                 var content = new VBox(2, new HBox(6, symbol, name), votes);
+                if (entry.kind() == chiikawa.common.model.NodeKind.REST) {
+                    var hint = new Label(REST_HINT);
+                    hint.getStyleClass().add("map-rest-hint");
+                    content.getChildren().add(1, hint);
+                    // 설명 줄이 늘어난 만큼 줄 사이를 없애 투표 표시와 함께 200×88 칸 안에 둔다.
+                    content.setSpacing(0);
+                }
                 content.setPrefWidth(180);
                 var button = new Button();
                 button.setGraphic(content);
