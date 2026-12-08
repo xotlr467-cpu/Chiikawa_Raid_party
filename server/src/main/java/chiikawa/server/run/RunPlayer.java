@@ -61,6 +61,12 @@ final class RunPlayer {
         deck.add(card);
     }
 
+    void removeCard(String id) {
+        if (!deck.removeIf(card -> card.id().equals(id))) {
+            throw new IllegalArgumentException("덱에 없는 카드: " + id);
+        }
+    }
+
     /** 같은 번호의 카드를 바꾼다 (강화). */
     void replaceCard(Card card) {
         for (int i = 0; i < deck.size(); i++) {

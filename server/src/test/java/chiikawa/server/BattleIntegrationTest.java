@@ -64,7 +64,7 @@ class BattleIntegrationTest {
     private Peer join(String nickname) throws Exception {
         Peer peer = new Peer();
         peers.add(peer);
-        peer.send("HELLO version=7|nickname=" + nickname);
+        peer.send("HELLO version=8|nickname=" + nickname);
         assertEquals(nickname, peer.read(MessageType.WELCOME).field(Message.NICKNAME).orElseThrow());
         for (Peer joined : peers) { joined.read(MessageType.ROOM_STATE); }
         return peer;

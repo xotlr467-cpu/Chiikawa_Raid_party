@@ -83,7 +83,8 @@ class RunMapTest {
             assertTrue(nodes.stream().noneMatch(node -> node.kind() == NodeKind.MID_BOSS
                     || node.kind() == NodeKind.FINAL_BOSS), at);
         }
-        assertEquals(1, map.nodes().stream().filter(node -> node.kind() == NodeKind.EVENT).count(), at);
+        assertEquals(1, map.nodes().stream().filter(node ->
+                List.of(NodeKind.EVENT, NodeKind.DECK_CAMP, NodeKind.AMBUSH).contains(node.kind())).count(), at);
         assertEquals(new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO), map.floor(3).getFirst(), at);
         assertEquals(new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO), map.floor(5).getFirst(), at);
 

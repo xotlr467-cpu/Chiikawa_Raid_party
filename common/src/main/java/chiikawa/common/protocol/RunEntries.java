@@ -7,7 +7,7 @@ import static chiikawa.common.protocol.BattleEntries.join;
 import static chiikawa.common.protocol.BattleEntries.validateField;
 
 import chiikawa.common.model.CardRef;
-import chiikawa.common.model.ForestOffer;
+import chiikawa.common.model.TeamOffer;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.NodeKind;
 import java.util.List;
@@ -27,10 +27,10 @@ public final class RunEntries {
     }
 
     /** 보상 또는 강화 선택. */
-    public enum ChoiceKind { REWARD, UPGRADE }
+    public enum ChoiceKind { REWARD, UPGRADE, REMOVE }
 
     /** 판 기록의 종류. */
-    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, SKIP, EVENT_RESULT, HP_COST }
+    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, HP_COST }
 
     /** 지도 칸. 몬스터는 싸우는 칸에만 있다. */
     public record MapNode(String id, NodeKind kind, MonsterKind monster) {
@@ -67,7 +67,7 @@ public final class RunEntries {
     public record Vote(String nickname, String node) {
         public Vote {
             validateField(nickname);
-            if (!ForestOffer.HERBS.name().equals(node) && !ForestOffer.UPGRADE.name().equals(node)) {
+            if (!TeamOffer.isKey(node)) {
                 checkNodeId(node);
             }
         }

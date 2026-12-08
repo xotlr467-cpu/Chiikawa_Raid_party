@@ -407,7 +407,7 @@ public final class ConsoleClient {
                         printVote();
                     }
                     case EVENT -> printVote();
-                    case REWARD, UPGRADE -> printWaiting();
+                    case REWARD, UPGRADE, REMOVE -> printWaiting();
                     case VICTORY -> {
                         output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
                         printRunSummary();
@@ -502,7 +502,8 @@ public final class ConsoleClient {
         output.println("라운드 " + battle.round() + (ongoing ? " | 차례: " + battle.turn()
                 + " (남은 시간 " + seconds + "초)" : " | 전투 종료"));
         var monster = battle.monster();
-        output.println(monster.name() + " HP " + monster.hp() + "/" + monster.maxHp()
+        output.println(monster.name() + (battle.bossPhase() == 2 ? " · 2페이즈" : "")
+                + " HP " + monster.hp() + "/" + monster.maxHp()
                 + " 보호막 " + monster.shield() + " | 다음 행동: " + monster.intent().displayName()
                 + " (" + monster.intent().description() + ")");
         int order = 1;
@@ -556,13 +557,13 @@ public final class ConsoleClient {
         long timeLeftMs = run.timeLeftMs();
         long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
         boolean event = run.phase().orElse(null) == RunPhase.EVENT;
-        output.println((event ? "숲속 상인 · 팀 투표" : "갈 칸을 고르세요") + " (남은 시간 " + seconds + "초)");
+        output.println((event ? run.teamVoteKind().title() : "갈 칸을 고르세요") + " (남은 시간 " + seconds + "초)");
         for (String option : run.options()) {
             String voters = String.join(", ", run.votes().stream()
                     .filter(vote -> vote.node().equals(option)).map(vote -> vote.nickname()).toList());
             String name;
             if (event) {
-                var offer = chiikawa.common.model.ForestOffer.valueOf(option);
+                var offer = chiikawa.common.model.TeamOffer.valueOf(option);
                 name = offer.title() + " · " + offer.description();
             } else {
                 name = run.mapNode(option).map(RunLogText::node).orElse("");
@@ -606,17 +607,29 @@ public final class ConsoleClient {
     }
 
     private void printChoices() {
-        boolean reward = run.choiceKind().orElse(ChoiceKind.REWARD) == ChoiceKind.REWARD;
+        var kind = run.choiceKind().orElse(ChoiceKind.REWARD);
         if (run.choices().isEmpty()) {
-            output.println(reward ? "고를 보상이 없습니다. pick skip으로 넘어가세요"
-                    : "강화할 카드가 없습니다. pick skip으로 넘어가세요");
+            output.println(switch (kind) {
+                case REWARD -> "고를 보상이 없습니다. pick skip으로 넘어가세요";
+                case UPGRADE -> "강화할 카드가 없습니다. pick skip으로 넘어가세요";
+                case REMOVE -> "제거할 카드가 없습니다. pick skip으로 넘어가세요";
+            });
             return;
         }
-        output.println(reward ? "보상 카드를 한 장 고르세요 (덱에 더해집니다)" : "강화할 카드를 한 장 고르세요");
+        output.println(switch (kind) {
+            case REWARD -> "보상 카드를 한 장 고르세요 (덱에 더해집니다)";
+            case UPGRADE -> "강화할 카드를 한 장 고르세요";
+            case REMOVE -> "덱에서 제거할 카드를 한 장 고르세요";
+        });
         int order = 1;
         for (ChoiceOption option : run.choices()) {
-            var card = reward ? option.card() : option.card().upgrade();
-            output.println("  " + order++ + ". " + (reward ? "" : option.id() + " " + option.card().displayName() + " → ")
+            var card = kind == ChoiceKind.UPGRADE ? option.card().upgrade() : option.card();
+            String prefix = switch (kind) {
+                case REWARD -> "";
+                case UPGRADE -> option.id() + " " + option.card().displayName() + " → ";
+                case REMOVE -> option.id() + " ";
+            };
+            output.println("  " + order++ + ". " + prefix
                     + card.displayName() + " (기력 " + card.cost() + ") - " + card.description());
         }
         output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave / deck");
@@ -625,7 +638,11 @@ public final class ConsoleClient {
     private void printWaiting() {
         long timeLeftMs = run.timeLeftMs();
         long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
-        String kind = run.phase().orElseThrow() == RunPhase.REWARD ? "보상을" : "강화할 카드를";
+        String kind = switch (run.phase().orElseThrow()) {
+            case REWARD -> "보상을";
+            case REMOVE -> "제거할 카드를";
+            default -> "강화할 카드를";
+        };
         if (run.waiting().isEmpty()) {
             return;
         }

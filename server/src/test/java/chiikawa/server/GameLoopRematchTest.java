@@ -30,7 +30,7 @@ class GameLoopRematchTest {
             if(Set.of("VICTORY","DEFEAT").contains(phase())) return;
             var state=last(peers.getFirst(),MessageType.RUN_STATE);
             switch(phase()) {
-                case "VOTE" -> {
+                case "VOTE", "EVENT" -> {
                     var id=state.field(Message.OPTIONS).orElseThrow().split(",")[0];
                     peers.forEach(peer->loop.handleMessage(peer,Message.vote(id)));
                 }

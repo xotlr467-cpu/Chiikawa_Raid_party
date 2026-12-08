@@ -1,6 +1,7 @@
 package chiikawa.client.window;
 
 import chiikawa.client.RunLogText;
+import chiikawa.common.model.TeamOffer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -31,6 +32,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     private final VBox voters = new VBox(4);
     /** 013: 동료 초상화와 HP. 서버 RUN_STATE의 party 항목만 보여 준다. */
     private final VBox party = new VBox(4);
+    private final Label relic = new Label();
     private Object shownParty;
     /** 휴식 칸 설명. 서버 규칙(최대 HP의 30%, 내림)과 같은 말이다. */
     static final String REST_HINT = "최대 HP의 30% 회복";
@@ -69,7 +71,9 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var logsTitle = new Label("판 기록 · 최근 10줄");
         votesTitle.getStyleClass().add("side-title");
         logsTitle.getStyleClass().add("side-title");
-        var side = new VBox(8, partyTitle, party, votesTitle, voters, logsTitle, logs);
+        relic.getStyleClass().add("trail-relic");
+        relic.setWrapText(true);
+        var side = new VBox(8, partyTitle, party, relic, votesTitle, voters, logsTitle, logs);
         side.getStyleClass().addAll("side-panel", "trail-sidebar");
         BorderPane.setMargin(side, new Insets(10, 0, 4, 0));
         setRight(side);
@@ -110,8 +114,12 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             if (player.character() != null) characters.put(player.nickname(), player.character());
         }
         showParty(run.party(), characters, session.room().nickname());
+        var activeRelic = run.relic();
+        relic.setText(activeRelic.map(item -> item.title() + " · " + item.description()).orElse(""));
+        relic.setVisible(activeRelic.isPresent());
+        relic.setManaged(activeRelic.isPresent());
         canvas.setLayout(MapLayout.calculate(run.nodes(), run.edges(), run.node(), run.path(), run.options(), run.votes()),
-                characters, run.path());
+                characters, run.path(), activeRelic.filter(item -> item == TeamOffer.RELIC_REST).isPresent());
         logs.getItems().setAll(run.logs().stream().map(RunLogText::format).toList());
     }
 
@@ -217,13 +225,16 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         private final Map<String, Marker> markers = new HashMap<>();
         private Map<String, chiikawa.common.model.Character> characters = Map.of();
         private List<String> path = List.of();
+        private boolean extraRest;
         private boolean built;
 
         private record Marker(chiikawa.common.model.Character character, Node node) {}
 
-        void setLayout(MapLayout layout, Map<String, chiikawa.common.model.Character> characters, List<String> path) {
+        void setLayout(MapLayout layout, Map<String, chiikawa.common.model.Character> characters,
+                       List<String> path, boolean extraRest) {
             // 남은 시간·대화처럼 지도와 상관없는 갱신에는 칸을 다시 만들지 않는다(초점·모션 유지).
-            if (built && layout.equals(this.layout) && characters.equals(this.characters) && path.equals(this.path)) return;
+            if (built && layout.equals(this.layout) && characters.equals(this.characters)
+                    && path.equals(this.path) && extraRest == this.extraRest) return;
             String focused = null;
             var owner = getScene() == null ? null : getScene().getFocusOwner();
             for (int i = 0; i < buttons.size(); i++) {
@@ -232,6 +243,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             this.layout = layout;
             this.characters = Map.copyOf(characters);
             this.path = List.copyOf(path);
+            this.extraRest = extraRest;
             built = true;
             board.getChildren().clear(); buttons.clear(); lines.clear(); floors.clear();
             for (int floor = 1; floor <= 5; floor++) {
@@ -268,6 +280,8 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                     case REST -> "♥";
                     case UPGRADE -> "✦";
                     case EVENT -> "?";
+                    case DECK_CAMP -> "✧";
+                    case AMBUSH -> "!";
                     case MID_BOSS -> "◆";
                     case FINAL_BOSS -> "♛";
                     case BATTLE -> "⚔";
@@ -277,7 +291,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                 symbol.setMinSize(34, 34);
                 var details = new VBox(1, name);
                 if (entry.kind() == chiikawa.common.model.NodeKind.REST) {
-                    var hint = new Label(REST_HINT);
+                    var hint = new Label(extraRest ? "최대 HP의 40% 회복" : REST_HINT);
                     hint.getStyleClass().add("map-rest-hint");
                     details.getChildren().add(hint);
                 }

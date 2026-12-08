@@ -7,11 +7,16 @@ public enum RunPhase {
     BATTLE,
     REWARD,
     UPGRADE,
+    REMOVE,
     VICTORY,
     DEFEAT;
 
     public boolean isVoting() {
         return this == VOTE || this == EVENT;
+    }
+
+    public boolean isChoosing() {
+        return this == REWARD || this == UPGRADE || this == REMOVE;
     }
 
     /** 판이 끝났는지. */

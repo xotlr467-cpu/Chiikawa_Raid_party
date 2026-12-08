@@ -6,6 +6,8 @@ public enum NodeKind {
     REST("휴식", false),
     UPGRADE("강화", false),
     EVENT("숲속 상인", false),
+    DECK_CAMP("숲속 쉼터", false),
+    AMBUSH("갈림길 매복", false),
     MID_BOSS("중간보스", true),
     FINAL_BOSS("최종보스", true);
 

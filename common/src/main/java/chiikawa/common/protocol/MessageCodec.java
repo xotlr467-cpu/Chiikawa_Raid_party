@@ -80,7 +80,7 @@ public final class MessageCodec {
             case PLAY -> Set.of(Message.CARD, Message.TARGET);
             case END_TURN -> Set.of();
             case BATTLE_STATE -> Set.of(Message.ROUND, Message.TURN, Message.TIME_LEFT_MS,
-                    Message.RESULT, Message.MONSTER, Message.PLAYERS, Message.MONSTER_KIND);
+                    Message.RESULT, Message.MONSTER, Message.PLAYERS, Message.MONSTER_KIND, Message.BOSS_PHASE);
             case HAND, DECK -> Set.of(Message.CARDS);
             case BATTLE_LOG -> Set.of(Message.ACTOR, Message.ACTION, Message.EFFECTS);
             case BATTLE_END -> Set.of(Message.RESULT);
@@ -90,7 +90,7 @@ public final class MessageCodec {
             case CHAT_MESSAGE -> Set.of(Message.NICKNAME, Message.TEXT);
             case RUN_MAP -> Set.of(Message.NODES, Message.EDGES);
             case RUN_STATE -> Set.of(Message.PHASE, Message.FLOOR, Message.NODE, Message.PATH, Message.OPTIONS,
-                    Message.VOTES, Message.WAITING, Message.TIME_LEFT_MS, Message.TOTAL_ROUNDS, Message.PARTY);
+                    Message.VOTES, Message.WAITING, Message.TIME_LEFT_MS, Message.TOTAL_ROUNDS, Message.PARTY, Message.RELIC);
             case CHOICES -> Set.of(Message.KIND, Message.OPTIONS);
             case RUN_LOG -> Set.of(Message.EVENT, Message.TARGET, Message.VALUE);
             case RUN_STATS -> Set.of(Message.PLAYERS, ResultStats.DAMAGE_LEADER,
