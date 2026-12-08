@@ -28,16 +28,17 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
     }
 
     /**
-     * 1층 일반 전투 2~3칸, 2·4층 2~3칸(일반 전투 1칸 이상, 휴식·강화 1칸 이상), 3층 중간보스, 5층 최종보스.
+     * 1층 일반 전투 2~3칸, 2·4층 2~3칸(일반 전투 1칸 이상), 3층 중간보스, 5층 최종보스.
      * 1→2층과 3→4층 사이 길은 서로 엇갈리지 않게 놓는다(창에서 길이 겹쳐 보이지 않게).
      */
     public static RunMap generate(Random random) {
         List<MapNode> nodes = new ArrayList<>();
         List<MapEdge> edges = new ArrayList<>();
         List<MapNode> floor1 = battleFloor(1, random);
-        List<MapNode> floor2 = mixedFloor(2, random);
+        boolean merchantOnSecond = random.nextBoolean();
+        List<MapNode> floor2 = mixedFloor(2, random, merchantOnSecond);
         MapNode mid = new MapNode(MID_BOSS_FLOOR + "-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO);
-        List<MapNode> floor4 = mixedFloor(4, random);
+        List<MapNode> floor4 = mixedFloor(4, random, !merchantOnSecond);
         MapNode last = new MapNode(FINAL_FLOOR + "-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO);
         nodes.addAll(floor1);
         nodes.addAll(floor2);
@@ -94,12 +95,11 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         return nodes;
     }
 
-    /** 일반 전투 1칸 이상, 휴식·강화 중 1칸 이상을 섞어 놓는다. */
-    private static List<MapNode> mixedFloor(int floor, Random random) {
+    private static List<MapNode> mixedFloor(int floor, Random random, boolean merchant) {
         int count = branches(random);
         List<NodeKind> kinds = new ArrayList<>();
         kinds.add(NodeKind.BATTLE);
-        kinds.add(restOrUpgrade(random));
+        kinds.add(merchant ? NodeKind.EVENT : restOrUpgrade(random));
         List<NodeKind> any = List.of(NodeKind.BATTLE, NodeKind.REST, NodeKind.UPGRADE);
         while (kinds.size() < count) {
             kinds.add(any.get(random.nextInt(any.size())));

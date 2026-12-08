@@ -5,6 +5,7 @@ public enum NodeKind {
     BATTLE("일반 전투", true),
     REST("휴식", false),
     UPGRADE("강화", false),
+    EVENT("숲속 상인", false),
     MID_BOSS("중간보스", true),
     FINAL_BOSS("최종보스", true);
 

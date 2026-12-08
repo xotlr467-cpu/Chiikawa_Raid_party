@@ -26,6 +26,7 @@ public enum MessageType {
     REJECT(false),
     BATTLE_STATE(false),
     HAND(false),
+    DECK(false),
     BATTLE_LOG(false),
     BATTLE_END(false),
     RUN_MAP(false),

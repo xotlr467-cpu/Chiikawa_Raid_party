@@ -10,9 +10,9 @@ Java TCP 소켓으로 만드는 1~3인 협동 턴제 카드 게임 수업 프로
 
 ```
 5층  최종보스(아노코)
-4층  일반 전투 / 휴식 / 강화 중 2~3칸
+4층  일반 전투 / 휴식 / 강화 / 이벤트 중 2~3칸
 3층  중간보스(데카츠요)
-2층  일반 전투 / 휴식 / 강화 중 2~3칸
+2층  일반 전투 / 휴식 / 강화 / 이벤트 중 2~3칸
 1층  일반 전투 2~3칸
 ```
 
@@ -26,6 +26,11 @@ Java TCP 소켓으로 만드는 1~3인 협동 턴제 카드 게임 수업 프로
 4. **휴식 칸**: 모두 최대 HP의 30%만큼 회복하고 바로 다음으로 갑니다.
 5. **강화 칸**: 각자 덱에서 아직 강화하지 않은 카드 한 장을 골라 강화합니다(30초). 강화된 카드는 이름 뒤에 `+`가 붙고 수치가 커집니다.
 6. **끝**: 최종보스를 이기면 최종 승리입니다. 결과에는 지나온 길과 총 라운드가 나옵니다.
+
+**숲속 상인**은 매 판 2층이나 4층 한 곳에 나타납니다. 상인 칸에 도착하면 팀이 20초 동안
+살아 있는 팀원의 최대 HP 15%를 회복하는 약초와, 팀원 전원이 최대 HP 10%를 지불하고 각자 카드 한 장을 강화하는 선택지에 투표합니다.
+HP를 지불하면 쓰러지는 팀원이 있거나 강화할 카드가 없는 팀원이 있으면 약초만 고를 수 있습니다.
+보상 또는 강화 화면의 **내 덱 보기**에서는 내 카드의 종류별 장수·기력·효과를 봅니다. 강화 카드는 별도로 셉니다.
 
 | 몬스터 | 나오는 곳 | 최대 HP (1·2·3인) | 행동 (반복) |
 |---|---|---|---|
@@ -85,7 +90,7 @@ PowerShell에서 저장소 루트를 작업 폴더로 사용합니다. 시험과
 거절된 요청과 연결 끊김은 화면 위쪽 가운데 알림에 보입니다. 알림은 화면을 밀지 않고 위에 겹쳐 뜹니다.
 창과 콘솔 클라이언트를 섞어서 같은 방에 들어갈 수도 있습니다.
 
-- **연결 확인**: 창·콘솔이 5초마다 PING을 보내고 서버가 PONG으로 답합니다. 양쪽 모두 15초 동안 아무 메시지도 받지 못하면 기존 끊김 처리를 합니다. 서버·클라이언트는 함께 최신 버전(현재 5)으로 갱신해야 합니다.
+- **연결 확인**: 창·콘솔이 5초마다 PING을 보내고 서버가 PONG으로 답합니다. 양쪽 모두 15초 동안 아무 메시지도 받지 못하면 기존 끊김 처리를 합니다. 서버·클라이언트는 함께 최신 버전(현재 6)으로 갱신해야 합니다.
 - **응답 속도**: 창의 아래 채팅 줄 오른쪽에 내 왕복 시간을 표시합니다(500ms 이상 주황색). 콘솔은 `ping`으로 마지막 값을 확인합니다. 첫 응답 전에는 "응답 측정 중"이며 게임·채팅 기록에는 남지 않습니다.
 
 - **나가기 확인**: 로비부터 결과까지 나가기 버튼이나 창 닫기(X)를 누르면 확인 창이 뜹니다.
@@ -174,10 +179,11 @@ powershell -ExecutionPolicy Bypass -File tools/verification/ConsoleEncodingCheck
 자세한 확인 절차는 [로비 quickstart](specs/001-ts-room-lobby/quickstart.md),
 통신 형식은 [통신 규약 v1](specs/001-ts-room-lobby/contracts/protocol.md)과
 지도·투표·보상을 더한 [통신 규약 v2](specs/004-ts-map-run/contracts/run-protocol.md)를 참고하세요.
-현재 실행본은 방장 시작을 더한 **규약 v5**입니다([방장 시작 규약](specs/012-ts-leader-start/contracts/leader-start-protocol.md),
-[확인 기록](specs/012-ts-leader-start/verification.md)). 서버와 클라이언트를 함께 갱신해야 합니다.
-지도 화면 옆 동료 HP는 v5를 유지한 선택 항목입니다([지도 동료 HP 규약](specs/013-ts-map-party-status/contracts/map-party-protocol.md),
-[확인 기록](specs/013-ts-map-party-status/verification.md)). 예전 서버에 붙으면 "HP 정보 없음"으로 보입니다.
+현재 실행본은 숲속 상인과 내 덱 보기를 더한 **규약 v6**입니다. 서버와 클라이언트를 함께 갱신해야 합니다.
+콘솔에서는 상인 투표에 `vote HERBS` 또는 `vote UPGRADE`, 내 덱을 확인할 때 `deck`을 입력합니다.
+[상인·덱 규약](specs/014-ts-events-and-deck/contracts/run-events-deck.md)
+[방장 시작 규약](specs/012-ts-leader-start/contracts/leader-start-protocol.md)
+[지도 동료 HP 규약](specs/013-ts-map-party-status/contracts/map-party-protocol.md)
 [다시 하기 규약](specs/005-jy-rematch/contracts/rematch-protocol.md)과
 [확인 방법](specs/005-jy-rematch/quickstart.md)을 참고하세요.
 지도 진행 확인 절차는 [지도 진행 quickstart](specs/004-ts-map-run/quickstart.md)에 있습니다.

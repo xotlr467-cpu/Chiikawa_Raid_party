@@ -54,7 +54,7 @@ class ConsoleHeartbeatTest {
             try (var socket = server.accept()) {
                 socket.setSoTimeout(2000);
                 var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                assertTrue(reader.readLine().startsWith("HELLO version=5"));
+                assertTrue(reader.readLine().startsWith("HELLO version=6"));
                 var writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
                 writer.println("WELCOME nickname=ts"); writer.println("ROOM_STATE phase=WAITING|players=ts:-:WAIT|leader=ts");
                 keyboard.write("ping\nhelp\nleave\n"); keyboard.flush();

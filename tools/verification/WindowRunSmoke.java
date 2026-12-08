@@ -72,6 +72,9 @@ public final class WindowRunSmoke {
                         session.vote(node);
                     }
                 }
+                case EVENT -> {
+                    if (run.voteOf(session.room().nickname()).isEmpty()) session.vote(run.options().getFirst());
+                }
                 case CHOICE -> {
                     if (session.canChoose()) {
                         if (run.choices().isEmpty()) session.skip(); else session.choose(run.choices().getFirst().id());

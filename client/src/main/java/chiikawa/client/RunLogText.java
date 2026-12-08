@@ -1,6 +1,7 @@
 package chiikawa.client;
 
 import chiikawa.common.model.CardRef;
+import chiikawa.common.model.ForestOffer;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.protocol.Message;
@@ -27,6 +28,8 @@ public final class RunLogText {
             case "GAIN" -> target + " 카드 얻음: " + CardRef.parse(value).displayName();
             case "UPGRADE" -> target + " 카드 강화: " + CardRef.parse(value).displayName();
             case "SKIP" -> target + " 건너뜀";
+            case "EVENT_RESULT" -> "숲속 상인 · " + ForestOffer.valueOf(value).title() + " 선택";
+            case "HP_COST" -> target + " HP " + value + " 지불";
             default -> target + " " + value;
         };
     }

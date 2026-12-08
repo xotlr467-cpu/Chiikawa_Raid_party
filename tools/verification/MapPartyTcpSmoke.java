@@ -1,4 +1,5 @@
 import chiikawa.client.window.ScreenState;
+import chiikawa.common.model.ForestOffer;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
@@ -28,7 +29,7 @@ public final class MapPartyTcpSmoke {
         final Set<String> left = new HashSet<>();
         final List<String> order = new ArrayList<>();
         int maxBytes, voteStates, rests, restAfterCombat, revives, battles;
-        boolean afterBattle;
+        boolean afterBattle, forest;
     }
 
     public static void main(String[] args) throws Exception {
@@ -106,7 +107,7 @@ public final class MapPartyTcpSmoke {
             }
             if (drop && count >= 2 && !sawDroppedLeft) throw new AssertionError("끊긴 사람이 LEFT로 안 보임: " + dropped);
             System.out.println("PASS[" + count + "p" + (drop ? ",drop=" + dropped : "") + "]: party on every vote RUN_STATE, "
-                    + "same on all windows, matches BATTLE_STATE/REVIVE/HEAL, rest=floor(30%), absent outside VOTE");
+                    + "same on all windows, matches battle and healing, absent outside map and merchant voting");
         } finally {
             peers.forEach(WindowRunSmoke.Peer::close);
             server.stop();
@@ -133,21 +134,30 @@ public final class MapPartyTcpSmoke {
                 String event = message.field(Message.EVENT).orElseThrow();
                 String target = message.field(Message.TARGET).orElseThrow();
                 String value = message.field(Message.VALUE).orElseThrow();
+                if (event.equals("MOVE")) e.forest = value.equals("EVENT");
                 if (event.equals("REVIVE")) { e.hp.put(target, Integer.parseInt(value)); e.revives++; }
+                if (event.equals("HP_COST")) {
+                    int paid = Integer.parseInt(value);
+                    if (paid != ForestOffer.UPGRADE.hpAmount(e.max.get(target)) || e.hp.get(target) <= paid)
+                        throw new AssertionError("상인 강화 비용이 올바르지 않음: " + message);
+                    e.hp.compute(target, (name, hp) -> hp - paid);
+                }
                 if (event.equals("HEAL")) {
                     int before = e.hp.get(target), max = e.max.get(target), heal = Integer.parseInt(value);
-                    int want = Math.min(max * 30 / 100, max - before);
-                    if (heal != want) throw new AssertionError("휴식 회복 " + heal + " != " + want + " (" + before + "/" + max + ")");
+                    int want = Math.min(e.forest ? ForestOffer.HERBS.hpAmount(max) : max * 30 / 100, max - before);
+                    if (heal != want) throw new AssertionError("회복 " + heal + " != " + want + " (" + before + "/" + max + ")");
                     e.hp.put(target, before + heal);
-                    e.rests++;
-                    if (e.afterBattle) e.restAfterCombat++;
+                    if (!e.forest) {
+                        e.rests++;
+                        if (e.afterBattle) e.restAfterCombat++;
+                    }
                 }
             }
             case RUN_STATE -> {
                 int bytes = CODEC.encode(message).getBytes(StandardCharsets.UTF_8).length;
                 if (bytes > Protocol.MAX_LINE_BYTES) throw new AssertionError("줄이 너무 김: " + bytes);
                 e.maxBytes = Math.max(e.maxBytes, bytes);
-                boolean vote = message.field(Message.PHASE).orElseThrow().equals(RunPhase.VOTE.name());
+                boolean vote = RunPhase.valueOf(message.field(Message.PHASE).orElseThrow()).isVoting();
                 var party = message.field(Message.PARTY);
                 if (vote != party.isPresent()) throw new AssertionError("party는 투표 단계에만: " + message);
                 if (!vote) return;

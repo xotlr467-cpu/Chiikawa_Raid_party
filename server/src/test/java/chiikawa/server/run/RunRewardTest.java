@@ -53,8 +53,10 @@ class RunRewardTest {
         assertEquals(RunPhase.REWARD, run.phase());
         List<MessageType> types = types(out);
         int end = types.indexOf(MessageType.BATTLE_END);
-        assertEquals(List.of(MessageType.RUN_STATE, MessageType.CHOICES, MessageType.CHOICES),
+        assertEquals(List.of(MessageType.RUN_STATE, MessageType.CHOICES, MessageType.DECK, MessageType.CHOICES, MessageType.DECK),
                 types.subList(end + 1, types.size()));
+        assertEquals(List.of("가", "나"), out.stream().filter(item -> item.message().type() == MessageType.DECK)
+                .map(Outgoing::to).toList());
         Message state = last(out, MessageType.RUN_STATE);
         assertEquals("REWARD", field(state, Message.PHASE));
         assertEquals("가,나", field(state, Message.WAITING));
@@ -73,12 +75,13 @@ class RunRewardTest {
 
         out = accepted(run.choose("가", "r2"));
 
-        assertEquals(List.of(MessageType.RUN_LOG, MessageType.RUN_STATE), types(out));
+        assertEquals(List.of(MessageType.RUN_LOG, MessageType.DECK, MessageType.RUN_STATE), types(out));
         Message log = out.get(0).message();
         assertEquals("GAIN", field(log, Message.EVENT));
         assertEquals("가", field(log, Message.TARGET));
         assertEquals(second.card().key(), field(log, Message.VALUE));
-        assertEquals("나", field(out.get(1).message(), Message.WAITING));
+        assertEquals("가", out.get(1).to());
+        assertEquals("나", field(out.get(2).message(), Message.WAITING));
         List<Card> deck = run.player("가").deck();
         assertEquals(before + 1, deck.size());
         Card added = deck.getLast();
@@ -88,6 +91,8 @@ class RunRewardTest {
         run.player("나").deck().forEach(card -> ids.add(card.id()));
         assertEquals(21, ids.size(), "카드 번호는 판 안에서 겹치지 않는다");
         assertEquals("c21", added.id());
+        var sentDeck = chiikawa.common.protocol.BattleEntries.HandCard.decodeList(field(out.get(1).message(), Message.CARDS));
+        assertEquals(second.card(), sentDeck.getLast().card());
     }
 
     @Test

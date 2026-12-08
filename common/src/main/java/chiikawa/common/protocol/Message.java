@@ -142,6 +142,9 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static Message hand(List<BattleEntries.HandCard> cards) {
         return of(MessageType.HAND, CARDS, BattleEntries.HandCard.encodeList(cards));
     }
+    public static Message deck(List<BattleEntries.HandCard> cards) {
+        return of(MessageType.DECK, CARDS, BattleEntries.HandCard.encodeList(cards));
+    }
     public static Message battleLog(String actor, String action, List<BattleEntries.EffectEntry> effects) {
         return of(MessageType.BATTLE_LOG, ACTOR, actor, ACTION, action, EFFECTS, BattleEntries.EffectEntry.encodeList(effects));
     }
