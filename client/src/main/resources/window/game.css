@@ -481,6 +481,43 @@
 }
 .button.target-button:hover { -fx-background-color: leaf-edge, linear-gradient(to bottom, #74b45c, leaf-hover); }
 .button.target-button:armed { -fx-background-color: leaf-edge, leaf-press; }
+/* 키보드용 대신 길: 고를 수 없는 아군(쓰러짐·끊김) 버튼 */
+.button.target-button-off { -fx-text-fill: ink-faint; }
+/* 대상을 고르는 중인 카드. 세 클래스로 적어 손패 카드 규칙보다 앞에 두어도 이긴다 */
+.button.hand-card.hand-card-selected,
+.button.hand-card.hand-card-selected:hover {
+    -fx-border-color: sun-dark;
+    -fx-background-color: sun-wash;
+    -fx-translate-y: -8;
+    -fx-effect: dropshadow(gaussian, #ffd34d, 14, 0.5, 0, 0);
+}
+/* 전투 판의 아군 칸: 고를 수 있으면 밝은 테두리, 올리거나 초점이 오면 더 진하게. 고를 수 없으면 회색 테두리.
+   테두리는 배경 겹으로 그려 칸 크기(자리)를 바꾸지 않는다 */
+.fighter.fighter-target {
+    -fx-background-color: sun, rgba(255, 241, 204, 0.45);
+    -fx-background-insets: 0, 3;
+    -fx-background-radius: 14, 11;
+}
+.fighter.fighter-target:hover,
+.fighter.fighter-target:focused {
+    -fx-background-color: sun-dark, rgba(255, 241, 204, 0.8);
+    -fx-background-insets: 0, 4;
+    -fx-effect: dropshadow(gaussian, #ffd34d, 18, 0.55, 0, 0);
+}
+.fighter.fighter-target-off {
+    -fx-background-color: ink-faint, rgba(58, 44, 30, 0.12);
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 14, 12;
+}
+.target-tag {
+    -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff;
+    -fx-background-color: sun-dark; -fx-background-radius: 8; -fx-padding: 1 6;
+    -fx-text-alignment: center;
+}
+.target-tag-off {
+    -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff;
+    -fx-background-color: ink-soft; -fx-background-radius: 8; -fx-padding: 1 6;
+}
 
 /* 손패 카드 */
 .hand-scroll, .hand-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }

@@ -15,6 +15,10 @@ public final class HandPane extends VBox {
     static final double CARD_HEIGHT = 228;
     static final double PICTURE_HEIGHT = 145;
     static final double ENERGY_ORB = 86;
+    /** 다시 그린 뒤 초점을 돌려줄 때 쓰는 userData 앞머리. */
+    static final String CARD_KEY = "card:";
+    static final String TARGET_BUTTON_KEY = "target-button:";
+    static final String CANCEL_KEY = "target-cancel";
 
     private final GameSession session;
     private final ImageCatalog images;
@@ -57,6 +61,8 @@ public final class HandPane extends VBox {
                 .mapToInt(player -> player.energy()).findFirst().orElse(0);
         energyNumber.setText(String.valueOf(energy));
         cards.getChildren().clear();
+        String picking = session.targetSelection().map(TargetSelection::cardId).orElse(null);
+        String picked = null;
         for (var card : session.battle().hand()) {
             var choice = CardChoice.from(card, session.battle());
             var cost = new Label(String.valueOf(choice.cost()));
@@ -84,22 +90,43 @@ public final class HandPane extends VBox {
             button.setMaxSize(CARD_WIDTH, CARD_HEIGHT);
             button.setDisable(!choice.usable());
             button.setOpacity(choice.dimmed() ? 0.5 : 1);
+            button.setUserData(CARD_KEY + choice.id());
+            if (choice.id().equals(picking)) {
+                // 대상을 고르는 중인 카드. 다시 누르면 고르기를 새로 연다(서버로 보내지 않는다).
+                button.getStyleClass().add("hand-card-selected");
+                picked = choice.name() + " " + choice.description();
+            }
             button.setOnAction(event -> session.playCard(choice.id()));
             cards.getChildren().add(button);
         }
         if (cards.getChildren().isEmpty()) cards.getChildren().add(new Label("손패가 없습니다"));
         targets.getChildren().clear();
+        String effect = picked;
         session.targetSelection().ifPresent(selection -> {
-            var prompt = new Label("대상 선택:");
+            // 그림을 누르는 것이 기본이고, 아래 버튼과 숫자키·Esc는 키보드용 대신 길이다.
+            var prompt = new Label((effect == null ? "" : "‘" + effect + "’ ") + "대상: 아군 그림을 누르세요 · 숫자키 · Esc 취소");
             prompt.getStyleClass().add("target-prompt");
             targets.getChildren().add(prompt);
-            for (String nickname : selection.candidates()) {
-                var button = new Button(nickname);
-                button.getStyleClass().add("target-button");
-                button.setOnAction(event -> session.chooseTarget(nickname));
+            int order = 0;
+            for (var player : session.battle().players()) {
+                order += 1;
+                String nickname = player.nickname();
+                boolean eligible = selection.candidates().contains(nickname);
+                var button = new Button("P" + order + " " + nickname
+                        + (eligible ? " · HP " + player.hp() + "/" + player.maxHp() : " · 선택 불가"));
+                button.getStyleClass().add(eligible ? "target-button" : "target-button-off");
+                button.setUserData(TARGET_BUTTON_KEY + nickname);
+                button.setDisable(!eligible);
+                button.setOnAction(event -> {
+                    // 다시 그려 떨어진 버튼이나 지난 고르기에서 만든 버튼은 보내지 않는다.
+                    if (button.getScene() != null && session.targetSelection().map(selection::equals).orElse(false)) {
+                        session.chooseTarget(nickname);
+                    }
+                });
                 targets.getChildren().add(button);
             }
             var cancel = new Button("취소");
+            cancel.setUserData(CANCEL_KEY);
             cancel.setOnAction(event -> session.cancelTarget());
             targets.getChildren().add(cancel);
         });
