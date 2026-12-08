@@ -1,6 +1,7 @@
 package chiikawa.client;
 
 import chiikawa.common.model.RunPhase;
+import chiikawa.common.protocol.BattleEntries.HandCard;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.RunEntries;
 import chiikawa.common.protocol.ResultStats;
@@ -42,6 +43,7 @@ public final class RunView {
     private ResultStats stats;
     private ChoiceKind choiceKind;
     private List<ChoiceOption> choices = List.of();
+    private List<HandCard> deck = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
     private long receivedAtNanos;
     private long receivedTimeLeftMs;
@@ -64,6 +66,7 @@ public final class RunView {
             }
             case RUN_STATE -> acceptState(message);
             case RUN_STATS -> stats = ResultStats.fromMessage(message);
+            case DECK -> deck = HandCard.decodeList(required(message, Message.CARDS));
             case CHOICES -> {
                 ChoiceKind nextKind = ChoiceKind.valueOf(required(message, Message.KIND));
                 choices = ChoiceOption.decodeList(required(message, Message.OPTIONS));
@@ -137,6 +140,7 @@ public final class RunView {
     public synchronized Optional<ResultStats> stats() { return Optional.ofNullable(stats); }
     public synchronized Optional<ChoiceKind> choiceKind() { return Optional.ofNullable(choiceKind); }
     public synchronized List<ChoiceOption> choices() { return choices; }
+    public synchronized List<HandCard> deck() { return deck; }
     public synchronized List<Message> logs() { return List.copyOf(logs); }
 
     /** 판이 끝났는지 (최종 승리 또는 패배). */

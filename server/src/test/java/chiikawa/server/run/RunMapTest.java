@@ -79,10 +79,11 @@ class RunMapTest {
         for (int floor : new int[] {2, 4}) {
             List<MapNode> nodes = map.floor(floor);
             assertTrue(nodes.stream().anyMatch(node -> node.kind() == NodeKind.BATTLE), at);
-            assertTrue(nodes.stream().anyMatch(node -> node.kind() == NodeKind.REST || node.kind() == NodeKind.UPGRADE), at);
+            assertTrue(nodes.stream().anyMatch(node -> !node.kind().isBattle()), at);
             assertTrue(nodes.stream().noneMatch(node -> node.kind() == NodeKind.MID_BOSS
                     || node.kind() == NodeKind.FINAL_BOSS), at);
         }
+        assertEquals(1, map.nodes().stream().filter(node -> node.kind() == NodeKind.EVENT).count(), at);
         assertEquals(new MapNode("3-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO), map.floor(3).getFirst(), at);
         assertEquals(new MapNode("5-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO), map.floor(5).getFirst(), at);
 

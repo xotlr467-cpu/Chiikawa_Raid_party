@@ -240,17 +240,23 @@ public final class ConsoleClient {
                 switch (normalized) {
                     case "end" -> connection.send(Message.endTurn());
                     case "status" -> {
-                        if (run.phase().orElse(null) == RunPhase.VOTE) {
+                        if (run.phase().map(RunPhase::isVoting).orElse(false)) {
                             printVote();
                         } else {
                             printBattleState();
                         }
                     }
                     case "map" -> printMap();
+                    case "deck" -> {
+                        var cards = run.deck();
+                        output.println(cards.isEmpty() ? "보상이나 강화 단계부터 내 덱을 확인할 수 있습니다"
+                                : "내 덱 · " + cards.size() + "장");
+                        chiikawa.client.DeckText.rows(cards).forEach(output::println);
+                    }
                     case "hand" -> printHand();
                     case "help" -> printBattleHelp();
                     default -> output.println("게임 명령: map / vote <칸> / pick <번호|skip> / hand"
-                            + " / play <번호> [닉네임] / end / status / help / leave");
+                            + " / deck / play <번호> [닉네임] / end / status / help / leave");
                 }
                 output.flush();
                 return;
@@ -400,6 +406,7 @@ public final class ConsoleClient {
                         }
                         printVote();
                     }
+                    case EVENT -> printVote();
                     case REWARD, UPGRADE -> printWaiting();
                     case VICTORY -> {
                         output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
@@ -442,6 +449,7 @@ public final class ConsoleClient {
                 }
             }
             case HAND -> battle.accept(message);
+            case DECK -> run.accept(message);
             case BATTLE_END -> {
                 // 004: 전투 하나의 끝이다. 판의 끝은 RUN_STATE로 안다.
                 battle.accept(message);
@@ -547,14 +555,24 @@ public final class ConsoleClient {
     private void printVote() {
         long timeLeftMs = run.timeLeftMs();
         long seconds = timeLeftMs / 1000 + (timeLeftMs % 1000 == 0 ? 0 : 1);
-        output.println("갈 칸을 고르세요 (남은 시간 " + seconds + "초)");
+        boolean event = run.phase().orElse(null) == RunPhase.EVENT;
+        output.println((event ? "숲속 상인 · 팀 투표" : "갈 칸을 고르세요") + " (남은 시간 " + seconds + "초)");
         for (String option : run.options()) {
             String voters = String.join(", ", run.votes().stream()
                     .filter(vote -> vote.node().equals(option)).map(vote -> vote.nickname()).toList());
-            String name = run.mapNode(option).map(RunLogText::node).orElse("");
+            String name;
+            if (event) {
+                var offer = chiikawa.common.model.ForestOffer.valueOf(option);
+                name = offer.title() + " · " + offer.description();
+            } else {
+                name = run.mapNode(option).map(RunLogText::node).orElse("");
+            }
             output.println("  " + option + " " + name + (voters.isEmpty() ? "" : " ← " + voters));
         }
-        output.println("명령 안내: vote <칸> (예: vote " + run.options().getFirst() + ") / map / leave");
+        if (!run.options().isEmpty()) {
+            output.println("명령 안내: vote <" + (event ? "선택지" : "칸")
+                    + "> (예: vote " + run.options().getFirst() + ") / map / leave");
+        }
     }
 
     /** pick 1~3은 받은 후보의 순서, pick r2·c7처럼 번호를 바로 써도 된다. 고를 수 있는지는 서버가 정한다. */
@@ -601,7 +619,7 @@ public final class ConsoleClient {
             output.println("  " + order++ + ". " + (reward ? "" : option.id() + " " + option.card().displayName() + " → ")
                     + card.displayName() + " (기력 " + card.cost() + ") - " + card.description());
         }
-        output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave");
+        output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave / deck");
     }
 
     private void printWaiting() {

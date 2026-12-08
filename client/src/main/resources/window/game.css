@@ -370,6 +370,8 @@
 .map-node:disabled .label { -fx-text-fill: #625d55; }
 .map-node .label:disabled { -fx-opacity: 1; }
 .map-voters { -fx-font-size: 11px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
+.button.map-node.node-event { -fx-background-color: line, #fff0c9; }
+.button.choice-card.event-picked { -fx-border-color: leaf-edge; -fx-background-color: leaf-edge, leaf-wash; }
 .node-symbol { -fx-fill: #5a4a3a; }
 .map-rest-hint { -fx-font-size: 10px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
 .map-node:disabled .label.map-rest-hint { -fx-text-fill: #4d6b40; }

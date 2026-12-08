@@ -3,8 +3,10 @@ package chiikawa.server.run;
 import static chiikawa.server.run.RunResult.Outgoing.all;
 import static chiikawa.server.run.RunResult.Outgoing.to;
 
+import chiikawa.common.model.ForestOffer;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.model.RunPhase;
+import chiikawa.common.protocol.BattleEntries.HandCard;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
@@ -104,11 +106,11 @@ public final class Run {
     }
 
     public RunResult vote(String nickname, String nodeId) {
-        if (phase != RunPhase.VOTE) {
+        if (!phase.isVoting()) {
             return new RunResult.Rejected(RejectCode.NOT_VOTING);
         }
         if (!options.contains(nodeId)) {
-            return new RunResult.Rejected(RejectCode.NODE_INVALID);
+            return new RunResult.Rejected(phase == RunPhase.EVENT ? RejectCode.OPTION_INVALID : RejectCode.NODE_INVALID);
         }
         Optional<RunPlayer> voter = find(nickname).filter(RunPlayer::connected);
         if (voter.isEmpty()) {
@@ -171,7 +173,7 @@ public final class Run {
         }
         List<Outgoing> out = new ArrayList<>();
         switch (phase) {
-            case VOTE -> resolveVote(out);
+            case VOTE, EVENT -> resolveVote(out);
             case BATTLE -> afterBattleAction(battle.timeout(battle.turnSeq()), out);
             case REWARD, UPGRADE -> {
                 // 마감까지 안 고른 사람은 건너뛴 것으로 한다(FR-019).
@@ -197,12 +199,13 @@ public final class Run {
         leaving.get().disconnect();
         statistics.leave(nickname);
         votes.remove(nickname);
+        if (phase == RunPhase.EVENT) options = forestOptions();
         List<Outgoing> out = new ArrayList<>();
         if (phase == RunPhase.BATTLE) {
             afterBattleAction(battle.leave(nickname), out);
         } else if (players.stream().noneMatch(RunPlayer::connected)) {
             end(RunPhase.DEFEAT, out);
-        } else if (phase == RunPhase.VOTE && allVoted()) {
+        } else if (phase.isVoting() && allVoted()) {
             resolveVote(out);
         } else if (choosing() && allPicked()) {
             finishChoice(out);
@@ -226,7 +229,7 @@ public final class Run {
     /** 지금 마감까지의 시간. 마감이 없으면(몬스터 차례, 끝) 0. */
     public long timerLimitMs() {
         return switch (phase) {
-            case VOTE -> VOTE_LIMIT_MS;
+            case VOTE, EVENT -> VOTE_LIMIT_MS;
             case REWARD, UPGRADE -> CHOICE_LIMIT_MS;
             case BATTLE -> battle.currentTurn().isPresent() ? Battle.TURN_LIMIT_MS : 0;
             default -> 0;
@@ -235,7 +238,7 @@ public final class Run {
 
     /** 지금 판 상태 (RUN_STATE). */
     public Message snapshot(long timeLeftMs) {
-        boolean voting = phase == RunPhase.VOTE;
+        boolean voting = phase.isVoting();
         List<Vote> voteList = new ArrayList<>();
         if (voting) {
             for (RunPlayer player : players) {
@@ -255,7 +258,7 @@ public final class Run {
         }
         List<String> shownOptions = voting ? options : List.of();
         long shownTimeLeftMs = timerLimitMs() > 0 && phase != RunPhase.BATTLE ? timeLeftMs : 0;
-        // 013: 동료 HP는 지도(투표) 단계에서만 붙인다. 다른 단계는 예전과 같은 줄이다.
+        // 지도와 상인 투표에 현재 동료 HP를 함께 보낸다.
         return voting
                 ? Message.runState(phase, floor(), node, path, shownOptions, voteList, waiting, shownTimeLeftMs,
                         totalRounds(), party())
@@ -372,7 +375,15 @@ public final class Run {
         }
         out.add(all(state()));
         ChoiceKind choiceKind = kind == RunPhase.REWARD ? ChoiceKind.REWARD : ChoiceKind.UPGRADE;
-        offers.forEach((nickname, candidates) -> out.add(to(nickname, Message.choices(choiceKind, candidates))));
+        offers.forEach((nickname, candidates) -> {
+            out.add(to(nickname, Message.choices(choiceKind, candidates)));
+            sendDeck(player(nickname), out);
+        });
+    }
+
+    private static void sendDeck(RunPlayer player, List<Outgoing> out) {
+        var cards = player.deck().stream().map(card -> new HandCard(card.id(), card.card())).toList();
+        out.add(to(player.nickname(), Message.deck(cards)));
     }
 
     /** FR-021: 연결된 사람 모두 최대 HP의 30%(내림)만큼 회복하고 기다리지 않고 다음으로 간다. */
@@ -399,12 +410,14 @@ public final class Run {
             Card card = new Card(chosen.id(), chosen.card().upgrade());
             player.replaceCard(card);
             out.add(all(Message.runLog(LogEvent.UPGRADE, player.nickname(), card.card().key())));
+            sendDeck(player, out);
             return;
         }
         Card card = new Card("c" + nextCardId, chosen.card());
         nextCardId += 1;
         player.addCard(card);
         out.add(all(Message.runLog(LogEvent.GAIN, player.nickname(), card.card().key())));
+        sendDeck(player, out);
     }
 
     private void finishChoice(List<Outgoing> out) {
@@ -445,8 +458,42 @@ public final class Run {
         switch (target.kind()) {
             case REST -> rest(out);
             case UPGRADE -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
+            case EVENT -> openForestEvent(out);
             default -> startBattle(target, out);
         }
+    }
+
+    private void openForestEvent(List<Outgoing> out) {
+        seqBase = timerSeq() + 1;
+        phase = RunPhase.EVENT;
+        options = forestOptions();
+        out.add(all(state()));
+    }
+
+    private List<String> forestOptions() {
+        boolean canUpgrade = players.stream().filter(RunPlayer::connected).allMatch(player ->
+                player.hp() > ForestOffer.UPGRADE.hpAmount(player.maxHp())
+                        && player.deck().stream().anyMatch(card -> !card.card().upgraded()));
+        return canUpgrade ? List.of(ForestOffer.HERBS.name(), ForestOffer.UPGRADE.name())
+                : List.of(ForestOffer.HERBS.name());
+    }
+
+    private void finishForestEvent(String choice, List<Outgoing> out) {
+        ForestOffer offer = ForestOffer.valueOf(choice);
+        votes.clear();
+        options = List.of();
+        out.add(all(Message.runLog(LogEvent.EVENT_RESULT, node, offer.name())));
+        for (RunPlayer player : players) {
+            if (!player.connected() || player.hp() == 0) continue;
+            int before = player.hp();
+            int amount = offer.hpAmount(player.maxHp());
+            boolean upgrade = offer == ForestOffer.UPGRADE;
+            player.setHp(upgrade ? before - amount : before + amount);
+            out.add(all(Message.runLog(upgrade ? LogEvent.HP_COST : LogEvent.HEAL, player.nickname(),
+                    String.valueOf(Math.abs(player.hp() - before)))));
+        }
+        if (offer == ForestOffer.UPGRADE) openChoice(RunPhase.UPGRADE, out, Run::upgradable);
+        else goNext(out);
     }
 
     private void startBattle(MapNode target, List<Outgoing> out) {
@@ -479,7 +526,8 @@ public final class Run {
                 .map(Map.Entry::getKey).toList();
         String p1Vote = p1Vote();
         String chosen = p1Vote != null && tied.contains(p1Vote) ? p1Vote : tied.getFirst();
-        enter(chosen, out);
+        if (phase == RunPhase.EVENT) finishForestEvent(chosen, out);
+        else enter(chosen, out);
     }
 
     /** P1: 연결된 사람 중 들어온 순서가 가장 빠른 사람. */

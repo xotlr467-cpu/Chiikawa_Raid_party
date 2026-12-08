@@ -1,10 +1,14 @@
 package chiikawa.client.window;
 
+import chiikawa.client.DeckText;
 import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -21,6 +25,9 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
     private final VictoryPortraits portraits;
     private final FlowPane cards = new FlowPane(14, 14);
     private final Button skip = new Button("건너뛰기");
+    private final Button deck = new Button("내 덱 보기");
+    private Dialog<Void> deckDialog;
+    private ListView<String> deckCards;
 
     ChoicePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session; this.images = images;
@@ -41,12 +48,17 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         var leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
-        setBottom(new HBox(16, skip, leave));
+        deck.setOnAction(event -> showDeck());
+        setBottom(new HBox(16, deck, skip, leave));
+        sceneProperty().addListener((observable, before, after) -> {
+            if (after == null && deckDialog != null) deckDialog.close();
+        });
     }
 
     @Override public Node node() { return this; }
 
     @Override public void refresh() {
+        refreshDeck();
         boolean upgrade = session.run().choiceKind().orElse(null) == ChoiceKind.UPGRADE;
         portraits.refresh(session, session.run().phase().orElse(null) == chiikawa.common.model.RunPhase.REWARD);
         title.setText(upgrade ? "카드 한 장을 강화하세요" : "전투 보상 · 카드 한 장을 고르세요");
@@ -78,5 +90,36 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             cards.getChildren().add(button);
         }
         skip.setDisable(!session.canChoose());
+    }
+
+    private void showDeck() {
+        if (deckDialog != null || getScene() == null) return;
+        deckCards = new ListView<>();
+        deckCards.setPrefSize(570, 310);
+        deckCards.setAccessibleText("내 덱 카드 목록");
+        deckDialog = new Dialog<>();
+        deckDialog.initOwner(getScene().getWindow());
+        deckDialog.setTitle("내 덱 보기");
+        var pane = deckDialog.getDialogPane();
+        GameWindow.View.addStyles(pane.getStylesheets());
+        pane.getStyleClass().add("leave-dialog");
+        pane.setContent(deckCards);
+        pane.getButtonTypes().add(ButtonType.CLOSE);
+        ((Button) pane.lookupButton(ButtonType.CLOSE)).setText("닫기");
+        deckDialog.setOnHidden(event -> {
+            deckDialog = null;
+            deckCards = null;
+        });
+        refreshDeck();
+        deckDialog.show();
+    }
+
+    private void refreshDeck() {
+        var cards = session.run().deck();
+        deck.setDisable(cards.isEmpty());
+        if (deckDialog == null) return;
+        deckDialog.setHeaderText("내 덱 · " + cards.size() + "장");
+        var rows = DeckText.rows(cards);
+        if (!deckCards.getItems().equals(rows)) deckCards.getItems().setAll(rows);
     }
 }

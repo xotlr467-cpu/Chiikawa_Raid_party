@@ -7,6 +7,7 @@ public enum ScreenState {
     /** WELCOME을 받음. */
     LOBBY,
     MAP,
+    EVENT,
     CHOICE,
     /** 첫 BATTLE_STATE를 받음. */
     BATTLE,

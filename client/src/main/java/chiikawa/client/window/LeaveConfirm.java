@@ -10,7 +10,7 @@ record LeaveConfirm(String title, String message) {
             case CONNECT -> Optional.empty();
             case LOBBY -> Optional.of(new LeaveConfirm("방에서 나갈까요?",
                     "방에서 나가 접속 화면으로 돌아갑니다.\n고른 캐릭터와 준비 상태는 사라집니다."));
-            case MAP, BATTLE, CHOICE -> Optional.of(new LeaveConfirm("게임에서 나갈까요?",
+            case MAP, EVENT, BATTLE, CHOICE -> Optional.of(new LeaveConfirm("게임에서 나갈까요?",
                     "지금 나가면 이번 판에 다시 들어올 수 없습니다.\n"
                             + "내 캐릭터는 쓰러짐 처리되고, 남은 사람이 없으면 판이 끝납니다."));
             case RESULT -> Optional.of(new LeaveConfirm("결과 화면에서 나갈까요?",

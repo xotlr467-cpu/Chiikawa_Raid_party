@@ -211,6 +211,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                 Shape symbol = switch (entry.kind()) {
                     case REST -> new Circle(7);
                     case UPGRADE -> new Polygon(0, -8, 8, 0, 0, 8, -8, 0);
+                    case EVENT -> new Polygon(0, -7, 7, 0, 0, 7, -7, 0);
                     case MID_BOSS -> new Rectangle(18, 12);
                     case FINAL_BOSS -> new Polygon(0, -9, 9, -3, 6, 9, -6, 9, -9, -3);
                     default -> new Rectangle(12, 12);

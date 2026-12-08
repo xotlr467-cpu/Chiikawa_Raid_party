@@ -88,7 +88,7 @@ public class RunBalance {
         table.apply(table.run.start());
         for (int step = 0; step < 100_000 && !table.run.phase().isOver(); step++) {
             switch (table.run.phase()) {
-                case VOTE -> vote(table);
+                case VOTE, EVENT -> vote(table);
                 case BATTLE -> act(table);
                 case REWARD, UPGRADE -> pick(table);
                 default -> throw new IllegalStateException();
@@ -102,8 +102,9 @@ public class RunBalance {
 
     static void vote(Table table) {
         List<String> options = RunEntries.decodeIds(field(table.state, Message.OPTIONS));
+        long seq = table.run.timerSeq();
         for (String name : table.names) {
-            if (table.run.phase() != RunPhase.VOTE) {
+            if (table.run.timerSeq() != seq) {
                 return;
             }
             table.apply(table.run.vote(name, options.get(table.random.nextInt(options.size()))));

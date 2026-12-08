@@ -71,6 +71,9 @@ public final class RematchSmoke {
                 case MAP -> {
                     if(run.voteOf(session.room().nickname()).isEmpty()&&!run.options().isEmpty())session.vote(run.options().getFirst());
                 }
+                case EVENT -> {
+                    if(run.voteOf(session.room().nickname()).isEmpty())session.vote(run.options().getFirst());
+                }
                 case BATTLE -> {if(session.canAct())session.endTurn();}
                 case CHOICE -> {if(session.canChoose())session.skip();}
                 default -> {}

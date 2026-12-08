@@ -171,7 +171,7 @@ public final class GameSession {
     }
 
     public void vote(String node) {
-        if (screen != ScreenState.MAP || !run.options().contains(node)) return;
+        if ((screen != ScreenState.MAP && screen != ScreenState.EVENT) || !run.options().contains(node)) return;
         sound(SoundCue.TAP);
         request(Message.vote(node));
     }
@@ -446,7 +446,8 @@ public final class GameSession {
             // A new battle may start from map, reward, upgrade or directly after another battle.
             case BATTLE_STATE -> {
                 changes = StateChange.between(previous, StateChange.Snapshot.capture(battle), battle.nickname());
-                if (screen == ScreenState.LOBBY || screen == ScreenState.MAP || screen == ScreenState.CHOICE) {
+                if (screen == ScreenState.LOBBY || screen == ScreenState.MAP
+                        || screen == ScreenState.EVENT || screen == ScreenState.CHOICE) {
                     screen = ScreenState.BATTLE;
                 }
                 if (screen == ScreenState.BATTLE) battleSounds(previous);
@@ -469,8 +470,15 @@ public final class GameSession {
                     screen = ScreenState.RESULT;
                 } else if (phase == RunPhase.VOTE) {
                     screen = ScreenState.MAP;
+                } else if (phase == RunPhase.EVENT) {
+                    screen = ScreenState.EVENT;
                 } else if (phase == RunPhase.REWARD || phase == RunPhase.UPGRADE) {
                     screen = ScreenState.CHOICE;
+                }
+            }
+            case RUN_LOG -> {
+                if ("EVENT_RESULT".equals(message.field(Message.EVENT).orElse(""))) {
+                    notice = new Notice(chiikawa.client.RunLogText.format(message), Notice.Kind.INFO);
                 }
             }
             case REJECT -> {

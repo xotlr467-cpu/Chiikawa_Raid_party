@@ -140,6 +140,7 @@ public final class GameWindow extends Application {
             screens.put(ScreenState.CONNECT, new ConnectPane(session, images));
             screens.put(ScreenState.LOBBY, new LobbyPane(session, images, leave));
             screens.put(ScreenState.MAP, new MapPane(session, images, leave));
+            screens.put(ScreenState.EVENT, new ForestEventPane(session, leave));
             screens.put(ScreenState.CHOICE, new ChoicePane(session, images, leave));
             screens.put(ScreenState.BATTLE, new BattlePane(session, images, leave));
             screens.put(ScreenState.RESULT, new ResultPane(session, images, leave));
@@ -338,7 +339,8 @@ public final class GameWindow extends Application {
          */
         private boolean holdsFinishingBlow(ScreenState next) {
             return shown == ScreenState.BATTLE
-                    && (next == ScreenState.CHOICE || next == ScreenState.MAP || next == ScreenState.RESULT)
+                    && (next == ScreenState.CHOICE || next == ScreenState.MAP
+                        || next == ScreenState.EVENT || next == ScreenState.RESULT)
                     && screens.get(ScreenState.BATTLE) instanceof BattlePane battle
                     && battle.runAfterApproaches(this::refresh);
         }

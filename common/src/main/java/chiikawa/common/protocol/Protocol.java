@@ -3,10 +3,10 @@ package chiikawa.common.protocol;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** 통신 규약의 상수와 닉네임 규칙. 012 contracts/leader-start-protocol.md(v5) 및 과거 규약 참고. */
+/** 통신 규약의 상수와 닉네임 규칙. specs/014-ts-events-and-deck/contracts/run-events-deck.md 참고. */
 public final class Protocol {
 
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
     public static final int DEFAULT_PORT = 5000;
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;
