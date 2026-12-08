@@ -59,13 +59,25 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         refreshDeck();
-        boolean upgrade = session.run().choiceKind().orElse(null) == ChoiceKind.UPGRADE;
+        var kind = session.run().choiceKind().orElse(ChoiceKind.REWARD);
+        boolean upgrade = kind == ChoiceKind.UPGRADE;
         portraits.refresh(session, session.run().phase().orElse(null) == chiikawa.common.model.RunPhase.REWARD);
-        title.setText(upgrade ? "카드 한 장을 강화하세요 (최대 v3)" : "전투 보상 · 카드 한 장을 고르세요");
+        String action = switch (kind) {
+            case REWARD -> "보상";
+            case UPGRADE -> "강화";
+            case REMOVE -> "제거";
+        };
+        title.setText(switch (kind) {
+            case REWARD -> "전투 보상 · 카드 한 장을 고르세요";
+            case UPGRADE -> "카드 한 장을 강화하세요 (최대 v3)";
+            case REMOVE -> "덱에서 제거할 카드 한 장을 고르세요";
+        });
         status.setText(session.waitingForOthers() ? "다른 사람을 기다리는 중 · 남은 사람: " + String.join(", ", session.run().waiting())
                 : session.choicePending() ? "선택 요청을 확인하는 중입니다"
                 : session.run().choiceKind().isEmpty() ? "선택지를 받는 중입니다"
-                : session.run().choices().isEmpty() ? "강화할 카드가 없습니다. 건너뛰기를 눌러주세요" : "카드를 고르거나 건너뛸 수 있습니다");
+                : session.run().choices().isEmpty() ? "고를 카드가 없습니다. 건너뛰기를 눌러주세요"
+                : kind == ChoiceKind.REMOVE ? "고른 카드는 이번 판의 덱에서 빠집니다"
+                : "카드를 고르거나 건너뛸 수 있습니다");
         clock.refresh();
         cards.getChildren().clear();
         for (var option : session.run().choices()) {
@@ -85,7 +97,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             button.setPrefSize(240, 270);
             button.setMinSize(240, 270);
             button.setMaxSize(240, 270);
-            button.setAccessibleText((upgrade ? "강화 " : "보상 ") + option.id() + " " + card.displayName() + " " + description.getText());
+            button.setAccessibleText(action + " " + option.id() + " " + card.displayName() + " " + description.getText());
             button.setDisable(!session.canChoose());
             button.setOnAction(event -> session.choose(option.id()));
             cards.getChildren().add(button);

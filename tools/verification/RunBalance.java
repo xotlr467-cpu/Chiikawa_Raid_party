@@ -90,7 +90,7 @@ public class RunBalance {
             switch (table.run.phase()) {
                 case VOTE, EVENT -> vote(table);
                 case BATTLE -> act(table);
-                case REWARD, UPGRADE -> pick(table);
+                case REWARD, UPGRADE, REMOVE -> pick(table);
                 default -> throw new IllegalStateException();
             }
         }
@@ -115,7 +115,7 @@ public class RunBalance {
         for (String name : RunEntries.decodeIds(field(table.state, Message.WAITING))) {
             List<ChoiceOption> options = table.choices.getOrDefault(name, List.of());
             table.apply(table.run.choose(name, options.isEmpty() ? Message.SKIP : options.getFirst().id()));
-            if (table.run.phase() != RunPhase.REWARD && table.run.phase() != RunPhase.UPGRADE) {
+            if (!table.run.phase().isChoosing()) {
                 return;
             }
         }

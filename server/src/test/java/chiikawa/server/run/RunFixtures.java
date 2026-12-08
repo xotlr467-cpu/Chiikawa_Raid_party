@@ -91,11 +91,15 @@ final class RunFixtures {
 
     /** 이기고, 보상이 열리면 모두 건너뛴다. 이어서 보낸 메시지를 모두 돌려준다. */
     static List<Outgoing> win(Run run) {
+        boolean midBoss = run.battle().monsterKind() == MonsterKind.DEKATSUYO;
         List<Outgoing> out = new ArrayList<>(winBattle(run));
         if (run.phase() == chiikawa.common.model.RunPhase.REWARD) {
             for (String nickname : RunEntries.decodeIds(field(run.snapshot(0), Message.WAITING))) {
                 out.addAll(accepted(run.choose(nickname, Message.SKIP)));
             }
+        }
+        if (midBoss && run.phase() == chiikawa.common.model.RunPhase.EVENT) {
+            out.addAll(accepted(run.timeout(run.timerSeq())));
         }
         return out;
     }

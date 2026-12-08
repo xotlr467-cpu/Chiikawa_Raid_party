@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import chiikawa.common.model.Character;
-import chiikawa.common.model.ForestOffer;
+import chiikawa.common.model.TeamOffer;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.BattleEntries.HandCard;
@@ -25,8 +25,8 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class RunForestEventTest {
-    private static final String HERBS = ForestOffer.HERBS.name();
-    private static final String UPGRADE = ForestOffer.UPGRADE.name();
+    private static final String HERBS = TeamOffer.HERBS.name();
+    private static final String UPGRADE = TeamOffer.UPGRADE.name();
 
     private static Run arriving(int hp, String... names) {
         var map = RunFixtures.MAP;

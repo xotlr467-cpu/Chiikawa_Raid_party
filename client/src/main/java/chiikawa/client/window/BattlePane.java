@@ -254,8 +254,9 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             var picture = battle.monsterKind() == null ? legacyMonster : monsterSprite;
             pictures.put(BattleEntries.MONSTER_TARGET, picture);
             var intent = intentLabel(BattleReadout.intent(battle).orElse(null));
-            var name = new Label(monster.name());
+            var name = new Label(monster.name() + (battle.bossPhase() == 2 ? " · 2페이즈" : ""));
             name.getStyleClass().add("fighter-name");
+            if (battle.bossPhase() == 2) name.getStyleClass().add("boss-phase-two");
             var body = new VBox(3, intent,
                     standing(picture, BattleEntries.MONSTER_TARGET.equals(battle.turn()), 170), name,
                     gauge(BattleEntries.MONSTER_TARGET, monster.hp(), monster.maxHp(), monster.shield(), MONSTER_GAUGE),

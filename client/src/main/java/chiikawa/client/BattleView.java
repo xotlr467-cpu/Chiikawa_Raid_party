@@ -28,6 +28,7 @@ public final class BattleView {
     private String result = "ONGOING";
     private MonsterEntry monster;
     private MonsterKind monsterKind;
+    private int bossPhase = 1;
     private List<BattlePlayerEntry> players = List.of();
     private List<HandCard> hand = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
@@ -79,6 +80,10 @@ public final class BattleView {
         MonsterEntry nextMonster = MonsterEntry.decode(required(message, Message.MONSTER));
         List<BattlePlayerEntry> nextPlayers = BattlePlayerEntry.decodeList(required(message, Message.PLAYERS));
         MonsterKind nextKind = message.field(Message.MONSTER_KIND).map(MonsterKind::valueOf).orElse(null);
+        int nextBossPhase = message.field(Message.BOSS_PHASE).map(Integer::parseInt).orElse(1);
+        if (nextBossPhase != 1 && (nextBossPhase != 2 || nextKind != MonsterKind.ANOKO)) {
+            throw new IllegalArgumentException("보스 페이즈가 올바르지 않습니다");
+        }
         if (nextRound < 1 || nextTimeLeftMs < 0) {
             throw new IllegalArgumentException("라운드 또는 남은 시간이 올바르지 않습니다");
         }
@@ -92,6 +97,7 @@ public final class BattleView {
         result = nextResult;
         monster = nextMonster;
         monsterKind = nextKind;
+        bossPhase = nextBossPhase;
         players = nextPlayers;
         receivedTimeLeftMs = nextTimeLeftMs;
         receivedAtNanos = nextReceivedAtNanos;
@@ -105,6 +111,7 @@ public final class BattleView {
     public synchronized MonsterEntry monster() { return monster; }
     /** 몬스터 종류. 받지 못했으면(버전 1 형식) null이다. */
     public synchronized MonsterKind monsterKind() { return monsterKind; }
+    public synchronized int bossPhase() { return bossPhase; }
     public synchronized List<BattlePlayerEntry> players() { return players; }
     public synchronized List<HandCard> hand() { return hand; }
     public synchronized List<Message> logs() { return List.copyOf(logs); }

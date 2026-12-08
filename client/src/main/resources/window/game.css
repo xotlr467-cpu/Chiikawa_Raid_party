@@ -421,6 +421,14 @@
     -fx-padding: 3 9 3 3;
 }
 .trail-name { -fx-text-fill: ink; -fx-font-size: 12px; -fx-font-weight: bold; }
+.trail-relic {
+    -fx-background-color: #fff1c8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #63461c;
+    -fx-font-weight: bold;
+    -fx-padding: 5 7;
+    -fx-font-size: 12px;
+}
 .trail-glyph {
     -fx-background-color: #c9654a;
     -fx-background-radius: 17;
@@ -432,6 +440,9 @@
 .node-rest .trail-glyph { -fx-background-color: #397749; }
 .node-upgrade .trail-glyph { -fx-background-color: #7457a4; }
 .node-event .trail-glyph { -fx-background-color: #9a621f; }
+.node-deck_camp .trail-glyph { -fx-background-color: #397e65; }
+.node-ambush .trail-glyph { -fx-background-color: #a14d39; }
+.boss-phase-two { -fx-text-fill: #842848; -fx-background-color: #ffe7b2; -fx-background-radius: 9; -fx-padding: 1 8; }
 .node-mid_boss .trail-glyph { -fx-background-color: #946026; }
 .node-final_boss .trail-glyph { -fx-background-color: #854158; }
 .map-visited .trail-badge { -fx-border-color: #51849c; -fx-background-color: #e2f1f6; }

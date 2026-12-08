@@ -57,6 +57,8 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String LEADER = "leader";
     // 013 (contracts/map-party-protocol.md): RUN_STATE의 선택 항목. 없으면 동료 HP를 모르는 것이다.
     public static final String PARTY = "party";
+    public static final String RELIC = "relic";
+    public static final String BOSS_PHASE = "bossPhase";
 
     public static Message ping(String token) { return of(MessageType.PING, TOKEN, token); }
     public static Message pong(String token) { return of(MessageType.PONG, TOKEN, token); }
@@ -79,6 +81,12 @@ public record Message(MessageType type, Map<String, String> fields) {
 
     public Optional<String> field(String key) {
         return Optional.ofNullable(fields.get(key));
+    }
+
+    public Message withField(String key, String value) {
+        Map<String, String> updated = new LinkedHashMap<>(fields);
+        updated.put(key, value);
+        return new Message(type, updated);
     }
 
     // 클라이언트 → 서버

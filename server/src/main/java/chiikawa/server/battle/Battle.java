@@ -39,6 +39,7 @@ public final class Battle {
     private final Monster monster;
     private final Random random;
     private final RunStatistics statistics;
+    private final int openingShield;
     private int round;
     /** 지금 차례인 플레이어의 인덱스, 또는 MONSTER_TURN, NO_TURN. */
     private int turn = NO_TURN;
@@ -65,6 +66,10 @@ public final class Battle {
     }
 
     public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics) {
+        this(seats, monsterKind, random, statistics, 0);
+    }
+
+    public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics, int openingShield) {
         if (seats.isEmpty() || seats.size() > Protocol.MAX_PLAYERS) {
             throw new IllegalArgumentException("인원이 올바르지 않습니다: " + seats.size());
         }
@@ -82,10 +87,13 @@ public final class Battle {
                 player.markLeft();
             } else if (seat.hp() == 0) {
                 player.markDown();
+            } else {
+                player.setShield(openingShield);
             }
             created.add(player);
         }
         this.players = List.copyOf(created);
+        this.openingShield = openingShield;
         int connected = (int) seats.stream().filter(Seat::connected).count();
         this.monster = Monster.of(monsterKind, connected);
     }
@@ -146,8 +154,10 @@ public final class Battle {
 
     /** @param timeLeftMs 플레이어 차례의 남은 시간. 플레이어 차례가 아니면 무시하고 0을 보낸다 */
     public Message snapshot(long timeLeftMs) {
-        return Message.battleState(round, turnKey(), isPlayerTurn() ? timeLeftMs : 0, result.name(),
+        var state = Message.battleState(round, turnKey(), isPlayerTurn() ? timeLeftMs : 0, result.name(),
                 monster.toEntry(), players.stream().map(BattlePlayer::toEntry).toList(), monster.kind());
+        return monster.kind() == MonsterKind.ANOKO
+                ? state.withField(Message.BOSS_PHASE, String.valueOf(monster.phase())) : state;
     }
 
     /** 전투 시작. 한 번만 부른다. */
@@ -337,6 +347,8 @@ public final class Battle {
             finishBattle(BattleOutcome.VICTORY);
         } else if (firstAliveFrom(0) == NO_TURN) {
             finishBattle(BattleOutcome.DEFEAT);
+        } else {
+            monster.updatePhase();
         }
     }
 
@@ -348,7 +360,9 @@ public final class Battle {
 
     private void beginPlayerTurn(int index) {
         beginTurn(index);
-        players.get(index).startTurn();
+        var player = players.get(index);
+        player.startTurn();
+        if (round == 1) player.setShield(openingShield);
     }
 
     private void beginTurn(int nextTurn) {

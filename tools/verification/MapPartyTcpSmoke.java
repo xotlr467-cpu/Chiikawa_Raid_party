@@ -1,5 +1,5 @@
 import chiikawa.client.window.ScreenState;
-import chiikawa.common.model.ForestOffer;
+import chiikawa.common.model.TeamOffer;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.BattleEntries;
 import chiikawa.common.protocol.Message;
@@ -29,7 +29,8 @@ public final class MapPartyTcpSmoke {
         final Set<String> left = new HashSet<>();
         final List<String> order = new ArrayList<>();
         int maxBytes, voteStates, rests, restAfterCombat, revives, battles;
-        boolean afterBattle, forest;
+        boolean afterBattle;
+        TeamOffer eventOffer, relic;
     }
 
     public static void main(String[] args) throws Exception {
@@ -134,20 +135,26 @@ public final class MapPartyTcpSmoke {
                 String event = message.field(Message.EVENT).orElseThrow();
                 String target = message.field(Message.TARGET).orElseThrow();
                 String value = message.field(Message.VALUE).orElseThrow();
-                if (event.equals("MOVE")) e.forest = value.equals("EVENT");
+                if (event.equals("MOVE")) e.eventOffer = null;
+                if (event.equals("EVENT_RESULT")) {
+                    e.eventOffer = TeamOffer.valueOf(value);
+                    if (e.eventOffer.isRelic()) e.relic = e.eventOffer;
+                }
                 if (event.equals("REVIVE")) { e.hp.put(target, Integer.parseInt(value)); e.revives++; }
                 if (event.equals("HP_COST")) {
                     int paid = Integer.parseInt(value);
-                    if (paid != ForestOffer.UPGRADE.hpAmount(e.max.get(target)) || e.hp.get(target) <= paid)
-                        throw new AssertionError("상인 강화 비용이 올바르지 않음: " + message);
+                    if (e.eventOffer == null || paid != e.eventOffer.hpAmount(e.max.get(target)) || e.hp.get(target) <= paid)
+                        throw new AssertionError("이벤트 비용이 올바르지 않음: " + message);
                     e.hp.compute(target, (name, hp) -> hp - paid);
                 }
                 if (event.equals("HEAL")) {
                     int before = e.hp.get(target), max = e.max.get(target), heal = Integer.parseInt(value);
-                    int want = Math.min(e.forest ? ForestOffer.HERBS.hpAmount(max) : max * 30 / 100, max - before);
+                    boolean herbs = e.eventOffer == TeamOffer.HERBS;
+                    int restPercent = e.relic == TeamOffer.RELIC_REST ? 40 : 30;
+                    int want = Math.min(herbs ? TeamOffer.HERBS.hpAmount(max) : max * restPercent / 100, max - before);
                     if (heal != want) throw new AssertionError("회복 " + heal + " != " + want + " (" + before + "/" + max + ")");
                     e.hp.put(target, before + heal);
-                    if (!e.forest) {
+                    if (!herbs) {
                         e.rests++;
                         if (e.afterBattle) e.restAfterCombat++;
                     }
@@ -159,6 +166,8 @@ public final class MapPartyTcpSmoke {
                 e.maxBytes = Math.max(e.maxBytes, bytes);
                 boolean vote = RunPhase.valueOf(message.field(Message.PHASE).orElseThrow()).isVoting();
                 var party = message.field(Message.PARTY);
+                if (!message.field(Message.RELIC).equals(Optional.ofNullable(e.relic).map(TeamOffer::name)))
+                    throw new AssertionError("유물 상태가 투표 결과와 다름: " + message);
                 if (vote != party.isPresent()) throw new AssertionError("party는 투표 단계에만: " + message);
                 if (!vote) return;
                 e.voteStates++;

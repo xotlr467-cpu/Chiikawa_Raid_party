@@ -1,6 +1,8 @@
 package chiikawa.client;
 
 import chiikawa.common.model.RunPhase;
+import chiikawa.common.model.TeamOffer;
+import chiikawa.common.model.TeamVoteKind;
 import chiikawa.common.protocol.BattleEntries.HandCard;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.RunEntries;
@@ -39,6 +41,8 @@ public final class RunView {
     private List<String> waiting = List.of();
     /** 013: 서버가 보낸 동료 HP. 항목이 없으면(투표 밖·예전 서버) null(모름)이다. */
     private List<PartyMember> party;
+    private TeamOffer relic;
+    private TeamVoteKind teamVoteKind = TeamVoteKind.MERCHANT;
     private int totalRounds;
     private ResultStats stats;
     private ChoiceKind choiceKind;
@@ -102,6 +106,11 @@ public final class RunView {
         long nextTimeLeftMs = Long.parseLong(required(message, Message.TIME_LEFT_MS));
         int nextTotalRounds = Integer.parseInt(required(message, Message.TOTAL_ROUNDS));
         List<PartyMember> nextParty = message.field(Message.PARTY).map(PartyMember::decodeList).orElse(null);
+        TeamOffer nextRelic = message.field(Message.RELIC).map(TeamOffer::valueOf).orElse(null);
+        TeamVoteKind nextVoteKind = nextPhase == RunPhase.EVENT
+                ? mapNode(nextNode).map(entry -> TeamVoteKind.at(entry.kind())).orElse(TeamVoteKind.MERCHANT)
+                : teamVoteKind;
+        if (nextRelic != null && !nextRelic.isRelic()) throw new IllegalArgumentException("팀 유물이 아닙니다");
         if (nextFloor < 0 || nextTimeLeftMs < 0 || nextTotalRounds < 0) {
             throw new IllegalArgumentException("판 상태 값이 올바르지 않습니다");
         }
@@ -119,6 +128,8 @@ public final class RunView {
         waiting = nextWaiting;
         totalRounds = nextTotalRounds;
         party = nextParty;
+        relic = nextRelic;
+        teamVoteKind = nextVoteKind;
         receivedTimeLeftMs = nextTimeLeftMs;
         receivedAtNanos = nanoTime.getAsLong();
     }
@@ -137,6 +148,8 @@ public final class RunView {
     public synchronized int totalRounds() { return totalRounds; }
     /** 마지막 RUN_STATE의 동료 HP(들어온 순서). 투표 단계에만 오며, 항목이 없었으면(다른 단계·예전 서버) 빈 값이다. 계산해서 채우지 않는다. */
     public synchronized Optional<List<PartyMember>> party() { return Optional.ofNullable(party); }
+    public synchronized Optional<TeamOffer> relic() { return Optional.ofNullable(relic); }
+    public synchronized TeamVoteKind teamVoteKind() { return teamVoteKind; }
     public synchronized Optional<ResultStats> stats() { return Optional.ofNullable(stats); }
     public synchronized Optional<ChoiceKind> choiceKind() { return Optional.ofNullable(choiceKind); }
     public synchronized List<ChoiceOption> choices() { return choices; }

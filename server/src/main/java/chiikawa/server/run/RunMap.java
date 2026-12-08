@@ -21,6 +21,7 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
     public static final int FINAL_FLOOR = 5;
     private static final int MIN_BRANCHES = 2;
     private static final int MAX_BRANCHES = 3;
+    private static final List<NodeKind> EVENTS = List.of(NodeKind.EVENT, NodeKind.DECK_CAMP, NodeKind.AMBUSH);
 
     public RunMap {
         nodes = List.copyOf(nodes);
@@ -35,10 +36,10 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         List<MapNode> nodes = new ArrayList<>();
         List<MapEdge> edges = new ArrayList<>();
         List<MapNode> floor1 = battleFloor(1, random);
-        boolean merchantOnSecond = random.nextBoolean();
-        List<MapNode> floor2 = mixedFloor(2, random, merchantOnSecond);
+        boolean eventOnSecond = random.nextBoolean();
+        List<MapNode> floor2 = mixedFloor(2, random, eventOnSecond);
         MapNode mid = new MapNode(MID_BOSS_FLOOR + "-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO);
-        List<MapNode> floor4 = mixedFloor(4, random, !merchantOnSecond);
+        List<MapNode> floor4 = mixedFloor(4, random, !eventOnSecond);
         MapNode last = new MapNode(FINAL_FLOOR + "-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO);
         nodes.addAll(floor1);
         nodes.addAll(floor2);
@@ -95,11 +96,11 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         return nodes;
     }
 
-    private static List<MapNode> mixedFloor(int floor, Random random, boolean merchant) {
+    private static List<MapNode> mixedFloor(int floor, Random random, boolean eventFloor) {
         int count = branches(random);
         List<NodeKind> kinds = new ArrayList<>();
         kinds.add(NodeKind.BATTLE);
-        kinds.add(merchant ? NodeKind.EVENT : restOrUpgrade(random));
+        kinds.add(eventFloor ? EVENTS.get(random.nextInt(EVENTS.size())) : restOrUpgrade(random));
         List<NodeKind> any = List.of(NodeKind.BATTLE, NodeKind.REST, NodeKind.UPGRADE);
         while (kinds.size() < count) {
             kinds.add(any.get(random.nextInt(any.size())));

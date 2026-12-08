@@ -379,6 +379,7 @@ public final class GameSession {
             targetSelection = null;
         }
         var previous = message.type() == MessageType.BATTLE_STATE ? StateChange.Snapshot.capture(battle) : null;
+        int previousBossPhase = battle.bossPhase();
         try {
             room.accept(message);
             battle.accept(message);
@@ -451,6 +452,10 @@ public final class GameSession {
                     screen = ScreenState.BATTLE;
                 }
                 if (screen == ScreenState.BATTLE) battleSounds(previous);
+                if (previousBossPhase == 1 && battle.bossPhase() == 2 && "ONGOING".equals(battle.result())) {
+                    notice = new Notice("아노코 2페이즈 · 포효 뒤 전체 공격을 준비합니다", Notice.Kind.INFO);
+                    sound(SoundCue.BATTLE_START);
+                }
             }
             case BATTLE_END -> {
                 // 마지막 전투의 승리는 판 승리 가락(RUN_STATE)이 대신한다. 패배도 판 패배 가락 하나만 낸다.
@@ -462,7 +467,7 @@ public final class GameSession {
             case RUN_STATE -> {
                 RunPhase phase = run.phase().orElseThrow();
                 if (!previousPhase.equals(run.phase()) || !run.waiting().contains(room.nickname()) || screen != ScreenState.CHOICE
-                        || (phase != RunPhase.REWARD && phase != RunPhase.UPGRADE)) choicePending = false;
+                        || !phase.isChoosing()) choicePending = false;
                 if (phase.isOver()) {
                     if (previousScreen != ScreenState.RESULT && !previousPhase.equals(run.phase())) {
                         sound(phase == RunPhase.VICTORY ? SoundCue.RUN_VICTORY : SoundCue.RUN_DEFEAT);
@@ -472,7 +477,7 @@ public final class GameSession {
                     screen = ScreenState.MAP;
                 } else if (phase == RunPhase.EVENT) {
                     screen = ScreenState.EVENT;
-                } else if (phase == RunPhase.REWARD || phase == RunPhase.UPGRADE) {
+                } else if (phase.isChoosing()) {
                     screen = ScreenState.CHOICE;
                 }
             }
