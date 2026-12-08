@@ -13,7 +13,7 @@ class MessageCodecTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "HELLO version=6|nickname=태식", "SELECT character=USAGI", "READY", "UNREADY", "START", "LEAVE",
+        "HELLO version=7|nickname=태식", "SELECT character=USAGI", "READY", "UNREADY", "START", "LEAVE",
         "WELCOME nickname=태식", "ROOM_STATE phase=WAITING|players=태식:USAGI:READY,지용:-:WAIT|leader=태식",
         "GAME_START players=태식:USAGI:READY,지용:CHIIKAWA:READY",
         "REJECT request=SELECT|code=CHARACTER_TAKEN|message=이미 선택된 캐릭터입니다",
@@ -24,7 +24,7 @@ class MessageCodecTest {
     }
 
     @Test void leaderStartProtocolV5() {
-        assertEquals(6, Protocol.VERSION);
+        assertEquals(7, Protocol.VERSION);
         assertEquals("START", codec.encode(Message.start()));
         assertEquals(Message.start(), codec.decode("START future=x"));
         assertTrue(MessageType.START.isFromClient());
@@ -44,7 +44,7 @@ class MessageCodecTest {
     }
 
     @Test void ignoresUnknownKeysAndPreservesEqualsInValues() {
-        assertEquals(Message.hello("태식"), codec.decode("HELLO version=6|future=x|nickname=태식"));
+        assertEquals(Message.hello("태식"), codec.decode("HELLO version=7|future=x|nickname=태식"));
         assertEquals("a=b", codec.decode("REJECT request=SELECT|code=BAD_FORMAT|message=a=b")
                 .field(Message.MESSAGE).orElseThrow());
         assertEquals(List.of(), PlayerEntry.decodeList(codec.decode("ROOM_STATE phase=WAITING|players=|leader=")

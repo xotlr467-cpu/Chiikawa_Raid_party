@@ -38,12 +38,16 @@ public enum CardKind {
     private final List<CardEffect> effects;
     private final List<CardEffect> upgradedEffects;
     private final String upgradedDescription;
+    private final List<CardEffect> maxLevelEffects;
+    private final String maxLevelDescription;
 
     CardKind(String displayName,int cost,TargetKind target,String description,CardEffect... effects) {
         this.displayName=displayName; this.cost=cost; this.target=target;
         this.description=description; this.effects=List.of(effects);
         this.upgradedEffects=this.effects.stream().map(CardKind::upgrade).toList();
         this.upgradedDescription=describeUpgrade(description,this.effects,upgradedEffects);
+        this.maxLevelEffects = upgradedEffects.stream().map(CardKind::upgrade).toList();
+        this.maxLevelDescription = describeUpgrade(description, this.effects, maxLevelEffects);
     }
     public String displayName() { return displayName; }
     public int cost() { return cost; }
@@ -53,6 +57,22 @@ public enum CardKind {
     /** 강화된 카드의 효과. 비용과 대상은 그대로이다. */
     public List<CardEffect> upgradedEffects() { return upgradedEffects; }
     public String upgradedDescription() { return upgradedDescription; }
+
+    List<CardEffect> effectsAt(int level) {
+        return switch (level) {
+            case 2 -> upgradedEffects;
+            case 3 -> maxLevelEffects;
+            default -> effects;
+        };
+    }
+
+    String descriptionAt(int level) {
+        return switch (level) {
+            case 2 -> upgradedDescription;
+            case 3 -> maxLevelDescription;
+            default -> description;
+        };
+    }
 
     /** 캐릭터의 카드 묶음: 시작 덱의 카드 종류와 그 캐릭터의 보상 카드. 보상 후보는 여기서 고른다. */
     public static List<CardKind> pool(Character character) {

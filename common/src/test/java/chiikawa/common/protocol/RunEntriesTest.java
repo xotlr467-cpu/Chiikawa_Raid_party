@@ -83,7 +83,7 @@ class RunEntriesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"r1", "r1:KONG++", "r1:", ":KONG"})
+    @ValueSource(strings = {"r1", "r1:KONG+++", "r1:", ":KONG"})
     void 선택지_형식이_틀리면_거절한다(String text) {
         assertThrows(IllegalArgumentException.class, () -> ChoiceOption.decodeList(text));
     }

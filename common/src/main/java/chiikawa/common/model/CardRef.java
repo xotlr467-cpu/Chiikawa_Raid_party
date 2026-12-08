@@ -4,42 +4,55 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 카드 한 장의 종류와 강화 여부. 규약에서는 종류 키 뒤에 {@code +}를 붙여 강화를 나타낸다(예: {@code KONG+}).
- * 강화된 카드는 다시 강화할 수 없다.
+ * 카드 종류와 단계. 규약의 KONG, KONG+, KONG++는 각각 v1, v2, v3이다.
  */
-public record CardRef(CardKind kind, boolean upgraded) {
+public record CardRef(CardKind kind, int level) {
 
     public static final String UPGRADE_MARK = "+";
+    public static final int MAX_LEVEL = 3;
 
     public CardRef {
         Objects.requireNonNull(kind, "kind");
+        if (level < 1 || level > MAX_LEVEL) {
+            throw new IllegalArgumentException("카드 단계가 올바르지 않습니다: " + level);
+        }
+    }
+
+    public CardRef(CardKind kind, boolean upgraded) {
+        this(kind, upgraded ? 2 : 1);
     }
 
     public static CardRef of(CardKind kind) {
-        return new CardRef(kind, false);
+        return new CardRef(kind, 1);
     }
 
-    /** {@code KONG} 또는 {@code KONG+}를 읽는다. 다른 형식이면 IllegalArgumentException. */
+    /** 종류 키 뒤의 + 개수가 강화 횟수다. */
     public static CardRef parse(String text) {
         if (text == null) {
             throw new IllegalArgumentException("카드가 없습니다");
         }
-        boolean upgraded = text.endsWith(UPGRADE_MARK);
-        String key = upgraded ? text.substring(0, text.length() - UPGRADE_MARK.length()) : text;
-        if (!key.matches("[A-Z_]+")) {
+        int end = text.length();
+        while (end > 0 && text.charAt(end - 1) == '+') end--;
+        String key = text.substring(0, end);
+        int level = text.length() - end + 1;
+        if (level > MAX_LEVEL || !key.matches("[A-Z_]+")) {
             throw new IllegalArgumentException("카드 형식이 올바르지 않습니다: " + text);
         }
-        return new CardRef(CardKind.valueOf(key), upgraded);
+        return new CardRef(CardKind.valueOf(key), level);
     }
 
     /** 규약에 쓰는 표기. */
     public String key() {
-        return kind.name() + (upgraded ? UPGRADE_MARK : "");
+        return kind.name() + UPGRADE_MARK.repeat(level - 1);
     }
 
-    /** 화면 이름. 강화되었으면 "콩+"처럼 붙인다. */
+    /** 기존 + 표기는 v2에 쓰고, 최종 강화 단계는 v3로 표시한다. */
     public String displayName() {
-        return kind.displayName() + (upgraded ? UPGRADE_MARK : "");
+        return kind.displayName() + switch (level) {
+            case 2 -> UPGRADE_MARK;
+            case 3 -> " v3";
+            default -> "";
+        };
     }
 
     public int cost() {
@@ -51,18 +64,21 @@ public record CardRef(CardKind kind, boolean upgraded) {
     }
 
     public List<CardEffect> effects() {
-        return upgraded ? kind.upgradedEffects() : kind.effects();
+        return kind.effectsAt(level);
     }
 
     public String description() {
-        return upgraded ? kind.upgradedDescription() : kind.description();
+        return kind.descriptionAt(level);
     }
 
+    public boolean upgraded() { return level > 1; }
+    public boolean canUpgrade() { return level < MAX_LEVEL; }
+
     public CardRef upgrade() {
-        if (upgraded) {
-            throw new IllegalStateException("이미 강화된 카드입니다: " + key());
+        if (!canUpgrade()) {
+            throw new IllegalStateException("최대 단계까지 강화된 카드입니다: " + key());
         }
-        return new CardRef(kind, true);
+        return new CardRef(kind, level + 1);
     }
 
     @Override

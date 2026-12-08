@@ -52,7 +52,7 @@ class ConsoleStartTest {
                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 PrintWriter writer = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
                 type(keyboard, nickname);
-                assertEquals("HELLO version=6|nickname=" + nickname, reader.readLine());
+                assertEquals("HELLO version=7|nickname=" + nickname, reader.readLine());
                 writer.println("WELCOME nickname=" + nickname);
                 script.run(keyboard, screen, reader, writer);
                 type(keyboard, "leave");

@@ -32,11 +32,12 @@ public final class BattleEntries {
         public static String encodeList(List<BattlePlayerEntry> entries) { return encodeEntries(entries,BattlePlayerEntry::encode); }
         public static List<BattlePlayerEntry> decodeList(String text) { return decodeEntries(text,BattlePlayerEntry::decode); }
     }
-    /** 손패 한 장. 강화된 카드는 규약에서 {@code KONG+}로 쓴다. kind의 비용·대상은 강화와 상관없이 같다. */
-    public record HandCard(String id,CardKind kind,boolean upgraded) {
+    /** 손패 또는 덱 한 장. 카드 키의 + 개수로 강화 단계를 보존한다. */
+    public record HandCard(String id, CardRef card) {
         public HandCard(String id,CardKind kind) { this(id,kind,false); }
-        public HandCard(String id,CardRef card) { this(id,card.kind(),card.upgraded()); }
-        public CardRef card() { return new CardRef(kind,upgraded); }
+        public HandCard(String id, CardKind kind, boolean upgraded) { this(id, new CardRef(kind, upgraded)); }
+        public CardKind kind() { return card.kind(); }
+        public boolean upgraded() { return card.upgraded(); }
         public String encode() { return join(id,card().key()); }
         public static HandCard decode(String text) { String[] f=fields(text,2); return new HandCard(f[0],CardRef.parse(f[1])); }
         public static String encodeList(List<HandCard> entries) { return encodeEntries(entries,HandCard::encode); }

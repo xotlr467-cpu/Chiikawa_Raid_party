@@ -67,7 +67,8 @@ public final class HandPane extends VBox {
             var choice = CardChoice.from(card, session.battle());
             var cost = new Label(String.valueOf(choice.cost()));
             cost.getStyleClass().add("hand-card-cost");
-            var title = new Label(choice.name());
+            boolean maxLevel = choice.card().level() == chiikawa.common.model.CardRef.MAX_LEVEL;
+            var title = new Label(maxLevel ? choice.kind().displayName() : choice.name());
             title.getStyleClass().add("hand-card-title");
             title.setMaxWidth(CARD_WIDTH - 50);
             var top = new HBox(6, cost, title);
@@ -75,6 +76,13 @@ public final class HandPane extends VBox {
             var picture = new StackPane(images.card(choice.kind(), CARD_WIDTH - 20, PICTURE_HEIGHT));
             picture.setMinHeight(PICTURE_HEIGHT);
             picture.getStyleClass().add("hand-card-picture");
+            if (maxLevel) {
+                var level = new Label("v3");
+                level.getStyleClass().add("hand-card-level");
+                StackPane.setAlignment(level, Pos.TOP_RIGHT);
+                StackPane.setMargin(level, new Insets(5));
+                picture.getChildren().add(level);
+            }
             var description = new Label(choice.description());
             description.getStyleClass().add("hand-card-text");
             description.setWrapText(true);

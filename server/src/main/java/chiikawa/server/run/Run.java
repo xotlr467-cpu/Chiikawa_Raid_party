@@ -398,9 +398,9 @@ public final class Run {
         goNext(out);
     }
 
-    /** 강화 후보: 내 덱에서 아직 강화하지 않은 카드. 후보 번호는 카드 번호(c7 등)이다. */
+    /** 강화 후보: 내 덱에서 아직 v3에 도달하지 않은 카드. */
     private static List<ChoiceOption> upgradable(RunPlayer player) {
-        return player.deck().stream().filter(card -> !card.card().upgraded())
+        return player.deck().stream().filter(card -> card.card().canUpgrade())
                 .map(card -> new ChoiceOption(card.id(), card.card())).toList();
     }
 
@@ -473,7 +473,7 @@ public final class Run {
     private List<String> forestOptions() {
         boolean canUpgrade = players.stream().filter(RunPlayer::connected).allMatch(player ->
                 player.hp() > ForestOffer.UPGRADE.hpAmount(player.maxHp())
-                        && player.deck().stream().anyMatch(card -> !card.card().upgraded()));
+                        && player.deck().stream().anyMatch(card -> card.card().canUpgrade()));
         return canUpgrade ? List.of(ForestOffer.HERBS.name(), ForestOffer.UPGRADE.name())
                 : List.of(ForestOffer.HERBS.name());
     }
