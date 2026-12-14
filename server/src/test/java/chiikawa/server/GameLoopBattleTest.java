@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class GameLoopBattleTest {
 
-    private static final long TURN_LIMIT_MS = 60000;
+    private static final long TURN_LIMIT_MS = 45000;
 
     private final List<String> logs = new ArrayList<>();
     private FakeTurnTimer timer;

@@ -25,7 +25,7 @@ import java.util.Random;
 public final class Battle {
 
     /** 플레이어 한 차례의 제한 시간. 시간을 재는 일은 GameLoop가 맡는다. */
-    public static final long TURN_LIMIT_MS = 60000;
+    public static final long TURN_LIMIT_MS = 45000;
 
     /** 시작 전이거나 끝나서 아무도 행동하지 않는 상태. */
     private static final int NO_TURN = -2;
