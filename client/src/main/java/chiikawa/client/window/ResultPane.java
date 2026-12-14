@@ -124,7 +124,7 @@ final class ResultPane implements GameWindow.Screen {
     private static void addCells(GridPane table, int row, List<String> cells, boolean header) {
         for (int column = 0; column < cells.size(); column++) {
             Label cell = new Label(cells.get(column));
-            if (header) cell.setStyle("-fx-font-weight: bold;");
+            if (header) cell.setStyle("-fx-font-weight: normal;");
             cell.setMinWidth(0); cell.setMaxWidth(Double.MAX_VALUE);
             cell.setTooltip(new Tooltip(cells.get(column)));
             table.add(cell, column, row);

@@ -57,6 +57,8 @@ public final class GameWindow extends Application {
 
     @Override
     public void start(Stage stage) {
+        // Match the monitor's native fractional DPI instead of rendering at an integer scale then shrinking.
+        stage.setForceIntegerRenderScale(false);
         outbox = new ConnectionOutbox(message -> session.accept(message), () -> session.disconnected(),
                 (host, port) -> session.connectFailed(host, port), value -> session.latencyMeasured(value));
         session = new GameSession(outbox);
@@ -219,6 +221,7 @@ public final class GameWindow extends Application {
         }
 
         static void addStyles(List<String> stylesheets) {
+            GameFonts.load();
             stylesheets.add(Objects.requireNonNull(
                     GameWindow.class.getResource("/window/game.css"), "window/game.css").toExternalForm());
         }
@@ -286,7 +289,7 @@ public final class GameWindow extends Application {
             question.setMinHeight(Region.USE_PREF_SIZE);
             question.setMaxWidth(Double.MAX_VALUE);
             question.setPadding(new Insets(18, 22, 12, 22));
-            question.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+            question.setStyle("-fx-font-size: 18px; -fx-font-weight: normal;");
             dialog.getDialogPane().setHeader(question);
             Label detail = new Label(StartConfirm.DETAIL);
             detail.setWrapText(true);
