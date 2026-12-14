@@ -202,6 +202,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         Node text = images.image("backgrounds/raid_notebook.png").isPresent()
                 ? new HBox(12, name, hpLine) : new VBox(1, name, hpLine);
         var row = new HBox(6, portrait, text);
+        if (images.image("backgrounds/raid_notebook.png").isPresent()) row.getChildren().remove(portrait);
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         row.getStyleClass().addAll("map-party-row", "map-party-" + member.state().name().toLowerCase());
         String spoken = member.nickname() + (character == null ? "" : " (" + character.displayName() + ")")

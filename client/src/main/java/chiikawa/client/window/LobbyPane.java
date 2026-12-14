@@ -121,6 +121,7 @@ final class LobbyPane implements GameWindow.Screen {
         Label name = new Label(character.displayName());
         name.getStyleClass().add("card-name");
         Label role = new Label(character.role() + " · HP " + character.maxHp());
+        role.getStyleClass().add("reception-card-role");
         Label picked = new Label();
         picked.getStyleClass().add("picked-by");
         // 12자 닉네임도 잘리지 않게 줄을 바꾼다(SC-006).
@@ -176,10 +177,14 @@ final class LobbyPane implements GameWindow.Screen {
             card.getStyleClass().removeAll("character-card-mine", "character-card-taken");
             Label picked = pickedBy.get(character);
             picked.getStyleClass().remove("selection-stamp");
+            picked.setGraphic(null);
             if (owner.isEmpty()) {
                 picked.setText("비어 있음");
             } else if (owner.get().nickname().equals(myName)) {
-                picked.setText("✓ 선택 완료");
+                picked.setText("선택 완료");
+                var check = new Label("✓");
+                check.getStyleClass().add("selection-check");
+                picked.setGraphic(check);
                 picked.getStyleClass().add("selection-stamp");
                 card.getStyleClass().add("character-card-mine");
             } else {

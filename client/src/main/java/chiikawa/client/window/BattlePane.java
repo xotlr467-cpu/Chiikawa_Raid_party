@@ -22,6 +22,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -55,6 +56,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     private final GameSession session;
     private final ImageCatalog images;
+    private final ImageView landscape = new ImageView();
+    private int landscapeFloor = -1;
     private final Label heading = new Label();
     private final Label clock = new Label();
     /** 머리줄 아래의 차례 순서(살아 있는 사람 → 몬스터). */
@@ -120,33 +123,22 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         HBox.setHgrow(middle, Priority.ALWAYS);
         var stage = new HBox(20, party, middle, foe);
         stage.setAlignment(Pos.BOTTOM_CENTER);
-        stage.setPadding(new Insets(6, 40, 14, 40));
+        stage.setPadding(new Insets(6, 40, 6, 40));
         stage.getStyleClass().add("battle-stage");
-        var backdrop = images.image("backgrounds/meadow-v1.png");
-        if (backdrop.isPresent()) {
-            var landscape = new javafx.scene.image.ImageView(backdrop.get());
-            landscape.setManaged(false);
-            landscape.setPreserveRatio(true);
-            var arena = new StackPane(landscape, stage);
-            var bounds = new javafx.scene.shape.Rectangle();
-            bounds.widthProperty().bind(arena.widthProperty());
-            bounds.heightProperty().bind(arena.heightProperty());
-            bounds.setArcWidth(28); bounds.setArcHeight(28);
-            arena.setClip(bounds);
-            Runnable fitBackground = () -> {
-                double factor = Math.max(arena.getWidth() / backdrop.get().getWidth(),
-                        arena.getHeight() / backdrop.get().getHeight());
-                landscape.setFitWidth(backdrop.get().getWidth() * factor);
-                landscape.setLayoutX((arena.getWidth() - backdrop.get().getWidth() * factor) / 2);
-                // Crop from the sky side, keeping ground beneath the fighters.
-                landscape.setLayoutY(arena.getHeight() - backdrop.get().getHeight() * factor);
-            };
-            arena.widthProperty().addListener(observable -> fitBackground.run());
-            arena.heightProperty().addListener(observable -> fitBackground.run());
-            setCenter(arena);
-        } else {
-            setCenter(stage);
-        }
+        landscape.setManaged(false);
+        landscape.setMouseTransparent(true);
+        landscape.setPreserveRatio(true);
+        var arena = new StackPane(landscape, stage);
+        var bounds = new javafx.scene.shape.Rectangle();
+        bounds.widthProperty().bind(arena.widthProperty());
+        bounds.heightProperty().bind(arena.heightProperty());
+        bounds.setArcWidth(28);
+        bounds.setArcHeight(28);
+        arena.setClip(bounds);
+        arena.widthProperty().addListener(observable -> fitBackground(arena));
+        arena.heightProperty().addListener(observable -> fitBackground(arena));
+        landscape.imageProperty().addListener(observable -> fitBackground(arena));
+        setCenter(arena);
 
         logs.setPrefWidth(300);
         VBox.setVgrow(logs, Priority.ALWAYS);
@@ -181,6 +173,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     }
 
     @Override public void refresh() {
+        refreshBackground();
         var battle = session.battle();
         String focused = focusKey();
         var owner = getScene() == null ? null : getScene().getFocusOwner();
@@ -229,13 +222,13 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                     existing != null && existing.character() == player.character() ? existing
                             : images.sprite(player.character(), PLAYER_IMAGE));
             sprite.setActive("ALIVE".equals(player.state()));
+            sprite.setOpacity("ALIVE".equals(player.state()) ? 1 : 0.4);
             pictures.put(player.nickname(), sprite);
             var body = new VBox(3, standing(sprite, acting, 110),
                     name, gauge(player.nickname(), player.hp(), player.maxHp(), player.shield(), PLAYER_GAUGE), line,
                     small("손패 " + player.handSize() + " · 덱 " + player.deckSize() + " · 버림 " + player.discardSize()));
             body.setAlignment(Pos.BOTTOM_CENTER);
             var spot = fighter(player.nickname(), body);
-            if (!"ALIVE".equals(player.state())) spot.setOpacity(0.4);
             markTarget(spot, player, order, selection, effect);
             party.getChildren().add(spot);
         }
@@ -294,6 +287,28 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         }
         raiseApproaches();
         effects.show(session.takeChanges(), targets, endTurn);
+    }
+
+    private void refreshBackground() {
+        int floor = session.run().floor();
+        int backgroundFloor = floor >= 2 && floor <= 5 ? floor : 1;
+        if (backgroundFloor == landscapeFloor) return;
+        landscapeFloor = backgroundFloor;
+        var meadow = "backgrounds/meadow-v1.png";
+        var path = backgroundFloor == 1 ? meadow : "backgrounds/battle-floor-" + backgroundFloor + ".png";
+        landscape.setImage(images.image(path).or(() -> images.image(meadow)).orElse(null));
+    }
+
+    private void fitBackground(StackPane arena) {
+        var image = landscape.getImage();
+        if (image == null) return;
+        double factor = Math.max(arena.getWidth() / image.getWidth(),
+                arena.getHeight() / image.getHeight());
+        double width = image.getWidth() * factor;
+        landscape.setFitWidth(width);
+        landscape.setLayoutX((arena.getWidth() - width) / 2);
+        // Crop from the sky side, keeping ground beneath the fighters.
+        landscape.setLayoutY(arena.getHeight() - image.getHeight() * factor);
     }
 
     /**

@@ -5,7 +5,7 @@
  *
  * 순서 규칙: 공통 버튼 상태(.button:hover 등)를 먼저 두고, 카드형 버튼(.button.hand-card 등)은
  * 그보다 뒤에 두 개 이상의 클래스로 적어 공통 상태가 카드 색을 덮지 않게 한다.
- * 손패 카드의 흐림(setOpacity)은 코드가 정하므로 .button/.hand-card 에는 -fx-opacity 를 쓰지 않는다.
+ * 손패 카드의 일러스트만 흐리게 처리하고, 이름과 효과는 배경색과 구분되도록 유지한다.
  */
 .root {
     -fx-font-family: "BM JUA";
@@ -232,9 +232,6 @@
     -fx-text-fill: ink;
 }
 .list-cell:selected .label, .list-cell .label { -fx-text-fill: ink; }
-/* Jua is a single regular face. Smooth vector glyphs without synthetic bold. */
-.text { -fx-font-smoothing-type: gray; }
-.root { -fx-font-weight: normal; -fx-snap-to-pixel: true; }
 .list-view .placeholder .label { -fx-text-fill: ink-faint; }
 .scroll-bar { -fx-background-color: transparent; }
 .scroll-bar .thumb { -fx-background-color: line-strong; -fx-background-radius: 6; -fx-background-insets: 2; }
@@ -552,16 +549,20 @@
     -fx-background-color: #e07b16; -fx-background-radius: 10; -fx-padding: 1 9;
     -fx-text-fill: #ffffff; -fx-font-weight: normal; -fx-font-size: 13px;
 }
-.energy-orb {
-    -fx-background-color: radial-gradient(center 40% 35%, radius 70%, #7fb4ff 0%, #2f6fd6 60%, #1b468f 100%);
-    -fx-background-radius: 43;
-    -fx-border-color: #ffd34d;
-    -fx-border-width: 3;
-    -fx-border-radius: 43;
-    -fx-effect: dropshadow(gaussian, rgba(47, 111, 214, 0.6), 14, 0.3, 0, 0);
-}
-.energy-orb-number { -fx-font-size: 36px; -fx-font-weight: normal; -fx-text-fill: #ffffff; }
-.energy-orb-label { -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: #fff3c4; }
+.energy-meter { -fx-padding: 8 2; }
+.energy-meter-caption { -fx-font-size: 17px; -fx-text-fill: #74532f; }
+.energy-meter-amount { -fx-font-size: 20px; -fx-text-fill: #74532f; }
+.energy-meter-amount:bonus { -fx-text-fill: #a37323; }
+.energy-meter .energy-meter-caption { -fx-font-size: 20px; }
+.energy-meter .energy-meter-amount { -fx-font-size: 24px; }
+.fighter .fighter-name, .fighter .fighter-name-acting { -fx-font-size: 17px; }
+.fighter .hp-text, .fighter .shield-text, .fighter .fighter-stat { -fx-font-size: 14px; }
+.fighter .energy-pill, .fighter .buff-pill { -fx-font-size: 15px; }
+.fighter .gauge-shield-number { -fx-font-size: 14px; }
+.fighter .monster-intent { -fx-font-size: 16px; }
+.energy-bolt-scroll, .energy-bolt-scroll > .viewport { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; }
+.energy-bolt-on { -fx-fill: #f5c85c; -fx-stroke: #a97c37; -fx-stroke-width: 1.4; -fx-stroke-line-join: round; }
+.energy-bolt-off { -fx-fill: #f4ecd9; -fx-stroke: #c4b89e; -fx-stroke-width: 1.2; -fx-stroke-line-join: round; }
 .my-turn-text { -fx-text-fill: sun-dark; }
 .target-prompt { -fx-font-weight: normal; -fx-text-fill: ink; }
 .hand-card-level {
@@ -586,7 +587,6 @@
     -fx-border-color: sun-dark;
     -fx-background-color: sun-wash;
     -fx-translate-y: -8;
-    -fx-effect: dropshadow(gaussian, #ffd34d, 14, 0.5, 0, 0);
 }
 /* 전투 판의 아군 칸: 고를 수 있으면 밝은 테두리, 올리거나 초점이 오면 더 진하게. 고를 수 없으면 회색 테두리.
    테두리는 배경 겹으로 그려 칸 크기(자리)를 바꾸지 않는다 */
@@ -599,7 +599,6 @@
 .fighter.fighter-target:focused {
     -fx-background-color: sun-dark, rgba(255, 241, 204, 0.8);
     -fx-background-insets: 0, 4;
-    -fx-effect: dropshadow(gaussian, #ffd34d, 18, 0.55, 0, 0);
 }
 .fighter.fighter-target-off {
     -fx-background-color: ink-faint, rgba(58, 44, 30, 0.12);
@@ -632,7 +631,6 @@
     -fx-border-color: sun;
     -fx-background-color: #ffffff;
     -fx-translate-y: -6;
-    -fx-effect: dropshadow(gaussian, rgba(58, 44, 30, 0.25), 10, 0.1, 0, 5);
 }
 .button.hand-card:armed {
     -fx-background-color: sun-wash;
@@ -640,14 +638,18 @@
     -fx-effect: null;
 }
 .button.hand-card:focus-visible {
-    -fx-effect: dropshadow(gaussian, focus-ring, 6, 0.9, 0, 0);
+    -fx-border-color: focus-ring;
 }
 .button.hand-card-upgraded { -fx-border-color: leaf; }
 .button.hand-card-upgraded:hover { -fx-border-color: leaf-hover; }
 /* 내 차례가 아닐 때: 테두리만 바래고 글자는 그대로 읽힌다 */
-.button.hand-card:disabled {
+.button.hand-card:disabled, .button.hand-card.hand-card-dimmed {
     -fx-background-color: cream;
     -fx-border-color: line;
+    -fx-opacity: 1;
+}
+.button.hand-card-dimmed .hand-card-title, .button.hand-card-dimmed .hand-card-text {
+    -fx-text-fill: ink-soft;
 }
 .hand-card-cost {
     -fx-min-width: 26; -fx-min-height: 26; -fx-max-width: 26; -fx-max-height: 26;
@@ -657,9 +659,9 @@
     -fx-text-fill: #ffffff;
     -fx-font-weight: normal;
 }
-.hand-card-title { -fx-font-weight: normal; -fx-font-size: 14px; -fx-text-fill: ink; }
+.hand-card-title { -fx-font-weight: normal; -fx-font-size: 20px; -fx-text-fill: ink; -fx-alignment: center; -fx-text-alignment: center; }
 .hand-card-picture { -fx-background-color: #f4ead9; -fx-background-radius: 8; }
-.hand-card-text { -fx-font-size: 12px; -fx-text-fill: #4a3a2e; }
+.hand-card-text { -fx-font-size: 18px; -fx-text-fill: #4a3a2e; -fx-text-alignment: center; }
 .gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #ffffff; }
 
 /* 007: 1280×720 판과 창 여백 (contracts/window-layout.md 1번) */
@@ -733,11 +735,13 @@
 .reception-lobby .character-card:focused { -fx-border-color: transparent; }
 .reception-lobby .character-card:focused .card-name { -fx-underline: true; }
 .reception-lobby .selection-stamp {
-    -fx-font-size: 20px; -fx-font-weight: normal; -fx-text-fill: #507841;
-    -fx-padding: 4 12; -fx-rotate: -4;
+    -fx-font-size: 22px; -fx-font-weight: normal; -fx-text-fill: #507841;
+    -fx-padding: 4 12;
 }
-.reception-lobby .card-name { -fx-font-size: 24px; -fx-text-fill: #543b26; }
-.reception-lobby .picked-by { -fx-font-size: 18px; -fx-text-fill: #4d7136; }
+.reception-lobby .selection-check { -fx-font-family: "Segoe UI Symbol"; -fx-text-fill: #507841; }
+.reception-lobby .card-name { -fx-font-size: 28px; -fx-text-fill: #543b26; }
+.reception-lobby .reception-card-role { -fx-font-size: 19px; }
+.reception-lobby .picked-by { -fx-font-size: 20px; -fx-text-fill: #4d7136; }
 .reception-lobby .character-card-taken .picked-by { -fx-font-size: 16px; }
 .reception-lobby .reception-count { -fx-font-size: 21px; -fx-text-fill: #755337; }
 .reception-lobby .player-row { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0 3; -fx-font-size: 21px; }
