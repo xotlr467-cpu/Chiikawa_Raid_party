@@ -6,3 +6,13 @@
 - 용도: 전투 무대 배경 시안. 캐릭터·몬스터·카드·글자는 코드에서 별도로 표시.
 - 생성 방식: imagegen 스킬의 기본 내장 도구 모드.
 - 프롬프트: Use case: illustration-story. Asset type: landscape background for a cute cooperative card battle desktop game. Create one wide 16:9 pastel storybook meadow battle arena, hand painted soft gouache with clean rounded forms and subtle paper texture. Pale blue sky, distant soft green rolling hills, small rounded trees near far left and right edges, a few tiny daisies near foreground edges. Warm gentle daylight. Composition: horizon at upper 35 percent, bottom 55 percent broad very calm flat pale grassy ground for characters and monster overlays, no obstacles in center or either fighting position. Low contrast so dark HUD labels stay readable. Camera straight-on slight elevated side battle view, not top-down, no strong perspective path. No characters, no monsters, no UI, no cards, no letters, no logos, no watermark. Polished charming game environment, cohesive muted mint green, butter yellow and sky blue palette.
+
+## connect-v1.png
+- 2026-12-14 사용자가 직접 제작했다고 설명하고 제공한 접속 화면 배경.
+- 원본 그대로 사용. 표시 비율은 유지하고 접속 입력 UI는 코드로 별도 배치.
+- 제작 도구·원작 소재 이용 조건의 추가 정보는 사용자 확인이 필요함.
+
+## connect-wide-v2.png
+- 2026-12-14 사용자 제공 connect-v1.png를 참조하여 내장 image_gen으로 양옆 풍경 확장 편집. 원본은 보존.
+- 사용 프롬프트: Edit target: provided game login background. Outpaint a small additional 6 percent canvas width on EACH left and right side, keeping height identical and preserving the entire original central image, character designs, facial expressions, positions, propellers, colors and texture. Final wide aspect ratio approximately 1.90:1. Extend only blue pastel sky, soft clouds, pale cream middle, green shrubs and grassy flower foreground seamlessly at left and right edges. Preserve large blank cream center for UI. Do not add characters or text or UI. Do not stretch or crop the original artwork. Match colored-pencil watercolor storybook texture exactly.
+- 생성 편집 특성상 원본 픽셀의 완전한 동일성을 보장하지 않으며, 캐릭터·구도·색감은 생성 결과 시각 검토.
