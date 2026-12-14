@@ -58,6 +58,21 @@ HP를 지불하면 쓰러지는 팀원이 있거나 카드 조건을 만족하�
 
 ## 시험과 실행
 
+### macOS
+
+Mac에 맞는 JDK 21을 설치합니다. Apple Silicon은 arm64, Intel은 x64를 선택합니다.
+
+1. Finder에서 `run-server.command`를 더블 클릭하고 서버가 시작될 때까지 기다립니다.
+2. 서버 터미널을 열어 둔 채 `run-game.command`를 더블 클릭합니다.
+3. 같은 Mac에서 접속할 때는 주소 `localhost`와 포트 `5000`을 그대로 두고 닉네임을 입력합니다.
+
+터미널에서는 프로젝트 폴더에서 `./run-server.command`를 실행하고 새 탭에서 `./run-game.command`를 실행합니다.
+콘솔 접속은 `./run-client.command localhost 5000`, 자동 테스트는 `./gradlew test`로 실행합니다.
+포트 `5000`이 이미 사용 중이면 `./run-server.command 6000`으로 서버를 시작하고 게임 창이나 콘솔에서도 포트를 `6000`으로 바꿉니다.
+서버를 종료하려면 서버 터미널에서 Control+C를 누릅니다.
+
+### Windows
+
 PowerShell에서 저장소 루트를 작업 폴더로 사용합니다. 시험과 서버 실행은 다음과 같습니다.
 
 ```powershell
