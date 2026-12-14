@@ -76,11 +76,27 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var side = new VBox(8, partyTitle, party, relic, votesTitle, voters, logsTitle, logs);
         side.getStyleClass().addAll("side-panel", "trail-sidebar");
         BorderPane.setMargin(side, new Insets(10, 0, 4, 0));
-        setRight(side);
+        if (images.image("backgrounds/raid_notebook.png").isPresent()) {
+            setRight(new RaidNotebook(images, party, relic, voters, logs));
+        } else {
+            setRight(side);
+        }
         var key = new HBox(12, legendChip("지나온 길", "trail-key-visited"),
                 legendChip("현재 위치", "trail-key-current"), legendChip("투표 가능", "trail-key-next"));
         key.setAlignment(Pos.CENTER_LEFT);
         setBottom(key);
+        if (getRight() instanceof RaidNotebook) {
+            // Keep map instructions on the left so the notebook can use the full screen height.
+            Node header = getTop();
+            setTop(null);
+            setBottom(null);
+            setCenter(null);
+            var mapArea = new BorderPane();
+            mapArea.setTop(header);
+            mapArea.setCenter(canvas);
+            mapArea.setBottom(key);
+            setCenter(mapArea);
+        }
         // 지도를 떠나면 칸 안의 대기 모션을 멈추고 버린다. 다시 오면 새로 만든다.
         sceneProperty().addListener((observable, oldScene, scene) -> {
             if (scene == null) canvas.release();
@@ -164,6 +180,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var name = new Label(member.nickname() + (mine ? " (나)" : ""));
         name.getStyleClass().add("map-party-name");
         name.setMinWidth(0);
+        if (images.image("backgrounds/raid_notebook.png").isPresent()) name.setMaxWidth(210);
         var hp = new Label("HP " + member.hp() + "/" + member.maxHp() + status);
         hp.getStyleClass().add("map-party-hp");
         var bar = new javafx.scene.control.ProgressBar((double) member.hp() / member.maxHp());
@@ -172,7 +189,8 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         bar.getStyleClass().add("hp-bar");
         var hpLine = new HBox(6, bar, hp);
         hpLine.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        var text = new VBox(1, name, hpLine);
+        Node text = images.image("backgrounds/raid_notebook.png").isPresent()
+                ? new HBox(12, name, hpLine) : new VBox(1, name, hpLine);
         var row = new HBox(6, portrait, text);
         row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         row.getStyleClass().addAll("map-party-row", "map-party-" + member.state().name().toLowerCase());
@@ -200,13 +218,21 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         }
 
         void showTerrain(ImageCatalog images) {
-            images.image("backgrounds/meadow-v1.png").ifPresent(terrain -> {
+            images.image("backgrounds/map_background.png")
+                    .or(() -> images.image("backgrounds/meadow-v1.png")).ifPresent(terrain -> {
                 var art = new ImageView(terrain);
-                art.fitWidthProperty().bind(widthProperty());
-                art.fitHeightProperty().bind(heightProperty());
+                art.setPreserveRatio(true);
+                Runnable fit = () -> {
+                    double scale = Math.max(getWidth() / terrain.getWidth(), getHeight() / terrain.getHeight());
+                    art.setFitWidth(terrain.getWidth() * scale);
+                    art.setLayoutX((getWidth() - terrain.getWidth() * scale) / 2);
+                    art.setLayoutY((getHeight() - terrain.getHeight() * scale) / 2);
+                };
+                widthProperty().addListener(observable -> fit.run());
+                heightProperty().addListener(observable -> fit.run());
                 art.setManaged(false);
                 art.setMouseTransparent(true);
-                art.setOpacity(0.28);
+                art.setOpacity(0.88);
                 getChildren().add(art);
             });
             tint.getStyleClass().add("trail-map-tint");

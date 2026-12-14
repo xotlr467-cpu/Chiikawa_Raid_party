@@ -53,7 +53,7 @@ HP를 지불하면 쓰러지는 팀원이 있거나 카드 조건을 만족하�
 - Java 21 JDK (`java -version`으로 확인)
 - Gradle은 별도 설치 없이 저장소의 Wrapper를 사용합니다.
 - 처음 빌드할 때 인터넷 연결이 필요합니다. 창 화면에 쓰는 OpenJFX를 받습니다.
-- 창 화면은 Windows 10/11에서 확인했습니다. 글꼴은 Windows에 들어 있는 맑은 고딕을 씁니다.
+- 창 화면은 Windows 10/11에서 확인했습니다. 기본 글꼴은 리소스에 포함한 배달의민족 주아체이며 별도 설치가 필요 없습니다.
 - 다른 컴퓨터와 함께 하려면 같은 와이파이/네트워크에 연결해야 합니다.
 
 ## 시험과 실행
@@ -247,7 +247,9 @@ GIF는 최대 1024×1024, 500프레임, 한 주기 60초, 합성 프레임 총 3
   출처: <https://openjfx.io>, <https://github.com/openjdk/jfx>.
   Gradle 플러그인 `org.openjfx.javafxplugin` 0.1.0 — BSD 3-Clause. 출처: <https://github.com/openjfx/javafx-gradle-plugin>
 - 통신과 게임 규칙 코드는 Java 표준 라이브러리만 사용합니다. 서버와 콘솔 클라이언트는 OpenJFX를 쓰지 않습니다.
-- 글꼴은 Windows에 들어 있는 맑은 고딕을 쓰며 저장소에 넣지 않습니다. 소리 자료는 사용하지 않습니다.
+- 글꼴은 `client/src/main/resources/fonts/BMJUA_ttf.ttf`의 배달의민족 주아체를 프로그램에서 직접 로드합니다.
+  [공식 배포처](https://www.woowahan.com/fonts), [공식 라이선스](https://www.woowahan.com/fonts/license),
+  로컬 출처 기록 `client/src/main/resources/fonts/SOURCES.md`를 참고하세요. 배포 시 공식 저작권·라이선스 전문을 함께 보존합니다.
 - 원작 「먼작귀」를 참고한 비상업적 수업 프로젝트이며 판매·유료 배포하지 않습니다.
 - 원작 이미지는 학습용 사용을 담당 교수님께 확인받았습니다(2026-11-06).
   그림은 `client/src/main/resources/images/`에 두고, 그림마다 출처·권리자·받은 날을

@@ -8,8 +8,8 @@
  * 손패 카드의 흐림(setOpacity)은 코드가 정하므로 .button/.hand-card 에는 -fx-opacity 를 쓰지 않는다.
  */
 .root {
-    -fx-font-family: "Malgun Gothic";
-    -fx-font-size: 15px;
+    -fx-font-family: "BM JUA";
+    -fx-font-size: 16px;
 
     ink: #3a2c1e;
     ink-soft: #6b5843;
@@ -41,10 +41,14 @@
     -fx-faint-focus-color: transparent;
 }
 .label { -fx-text-fill: ink; }
+/* Jua is a single regular face. Smooth vector glyphs without synthetic bold. */
+.text { -fx-font-smoothing-type: gray; }
+.root { -fx-font-weight: normal; -fx-snap-to-pixel: true; }
+.button { -fx-font-size: 16px; }
 
 .screen-title {
     -fx-font-size: 30px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-text-fill: ink;
 }
 .subtitle {
@@ -52,16 +56,16 @@
 }
 .status-line {
     -fx-text-fill: ink;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .section-title {
     -fx-font-size: 18px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-text-fill: ink;
 }
 .side-title {
     -fx-font-size: 15px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-text-fill: ink;
 }
 
@@ -94,7 +98,7 @@
     -fx-padding: 6;
 }
 .image-fallback .label {
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-text-alignment: center;
 }
 .image-fallback-chiikawa { -fx-background-color: #ffe4ec; }
@@ -135,7 +139,7 @@
     -fx-background-insets: 0, 3 1 1 1;
     -fx-padding: 8 18 7 18;
     -fx-text-fill: leaf-edge;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 /* 키보드로 옮겨 온 초점만 진한 호박색 고리로 보인다 */
 .button:focus-visible, .toggle-button:focus-visible {
@@ -154,7 +158,7 @@
 .button.primary-button {
     -fx-background-color: leaf-edge, linear-gradient(to bottom, #66a64f, leaf);
     -fx-text-fill: #ffffff;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .button.primary-button:hover {
     -fx-background-color: leaf-edge, linear-gradient(to bottom, #74b45c, leaf-hover);
@@ -182,7 +186,7 @@
 .button.danger-button {
     -fx-background-color: berry-edge, linear-gradient(to bottom, #c4554c, berry);
     -fx-text-fill: #ffffff;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .button.danger-button:hover {
     -fx-background-color: berry-edge, linear-gradient(to bottom, #cf6158, #bf5047);
@@ -228,6 +232,9 @@
     -fx-text-fill: ink;
 }
 .list-cell:selected .label, .list-cell .label { -fx-text-fill: ink; }
+/* Jua is a single regular face. Smooth vector glyphs without synthetic bold. */
+.text { -fx-font-smoothing-type: gray; }
+.root { -fx-font-weight: normal; -fx-snap-to-pixel: true; }
 .list-view .placeholder .label { -fx-text-fill: ink-faint; }
 .scroll-bar { -fx-background-color: transparent; }
 .scroll-bar .thumb { -fx-background-color: line-strong; -fx-background-radius: 6; -fx-background-insets: 2; }
@@ -271,7 +278,7 @@
 }
 .card-name {
     -fx-font-size: 20px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-text-fill: ink;
 }
 .picked-by {
@@ -280,7 +287,7 @@
 }
 .character-card-mine .picked-by {
     -fx-text-fill: leaf-edge;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 
 /* 로비 참가자 목록 */
@@ -290,24 +297,24 @@
     -fx-background-radius: 10;
 }
 .player-name {
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .state-ready {
     -fx-text-fill: leaf-edge;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .state-waiting {
     -fx-text-fill: ink-faint;
 }
 
 .battle-panel { -fx-background-color: paper; -fx-background-radius: 10; -fx-border-color: line; -fx-border-radius: 10; }
-.battle-heading { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: ink; }
+.battle-heading { -fx-font-size: 19px; -fx-font-weight: normal; -fx-text-fill: ink; }
 .my-turn { -fx-border-color: sun; -fx-border-width: 3; -fx-border-radius: 10; }
 .turn-flash { -fx-effect: dropshadow(gaussian, #efc347, 14, 0.6, 0, 0); }
 /* 머리줄 아래 차례 순서: 살아 있는 사람 → 몬스터. 지금 차례는 "지금" 글자와 굵은 노란 테두리로 짚는다 */
-.turn-order-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink-soft; -fx-padding: 0 4 0 0; }
-.turn-order-arrow { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: ink-faint; }
-.turn-order-over { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink-soft; -fx-padding: 0 0 0 6; }
+.turn-order-title { -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: ink-soft; -fx-padding: 0 4 0 0; }
+.turn-order-arrow { -fx-font-size: 15px; -fx-font-weight: normal; -fx-text-fill: ink-faint; }
+.turn-order-over { -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: ink-soft; -fx-padding: 0 0 0 6; }
 .turn-slot {
     -fx-background-color: line, paper; -fx-background-insets: 0, 1;
     -fx-background-radius: 12; -fx-padding: 1 8 1 3;
@@ -319,20 +326,20 @@
     -fx-effect: dropshadow(gaussian, rgba(233, 169, 59, 0.7), 6, 0.4, 0, 0);
 }
 .turn-slot-name { -fx-font-size: 14px; -fx-text-fill: ink; }
-.turn-slot-current .turn-slot-name { -fx-font-weight: bold; -fx-text-fill: sun-dark; }
+.turn-slot-current .turn-slot-name { -fx-font-weight: normal; -fx-text-fill: sun-dark; }
 .turn-slot-portrait { -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 0; }
-.turn-slot-initial { -fx-font-size: 11px; -fx-font-weight: bold; }
+.turn-slot-initial { -fx-font-size: 12px; -fx-font-weight: normal; }
 /* 몬스터 다음 행동 예고의 모양: 모두 공격은 빨강, 무작위 한 명은 주황 점선, 공격 안 함은 파랑. 좁은 무대에서 두 줄이 되어도 화면에 들게 위아래 여백을 줄인다 */
 .monster-intent.monster-intent-all, .monster-intent.monster-intent-one, .monster-intent.monster-intent-utility { -fx-padding: 1 8; }
-.monster-intent.monster-intent-all { -fx-background-color: #fde3df; -fx-border-color: #c0392b; -fx-border-width: 2; -fx-text-fill: #8e1f14; -fx-font-weight: bold; }
+.monster-intent.monster-intent-all { -fx-background-color: #fde3df; -fx-border-color: #c0392b; -fx-border-width: 2; -fx-text-fill: #8e1f14; -fx-font-weight: normal; }
 .monster-intent.monster-intent-one { -fx-border-color: #d9822b; -fx-border-style: segments(5, 3); -fx-border-width: 2; }
 .monster-intent.monster-intent-utility { -fx-background-color: rgba(228, 238, 252, 0.95); -fx-border-color: #6d97cf; -fx-text-fill: #1f4f8f; }
 .intent-warning {
     -fx-background-color: #8e1f14, #e5533f; -fx-background-insets: 0, 1.5;
     -fx-background-radius: 9; -fx-padding: 1 8;
-    -fx-text-fill: #ffffff; -fx-font-size: 12px; -fx-font-weight: bold;
+    -fx-text-fill: #ffffff; -fx-font-size: 12px; -fx-font-weight: normal;
 }
-.battle-effect { -fx-font-size: 30px; -fx-font-weight: bold; }
+.battle-effect { -fx-font-size: 30px; -fx-font-weight: normal; }
 .effect-hp_down { -fx-text-fill: #cc253a; }
 .effect-hp_up { -fx-text-fill: #168a39; }
 .effect-shield_up { -fx-text-fill: #236ad4; }
@@ -340,7 +347,7 @@
 /* ---------- 결과 화면 ---------- */
 .result-title {
     -fx-font-size: 44px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .result-victory {
     -fx-text-fill: leaf-edge;
@@ -378,7 +385,7 @@
 .trail-floor {
     -fx-text-fill: #4c6441;
     -fx-font-size: 12px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-background-color: #f8fced;
     -fx-background-radius: 10;
     -fx-padding: 3 8;
@@ -394,17 +401,17 @@
 .map-node { -fx-font-size: 12px; -fx-padding: 3 6; }
 .map-node:disabled { -fx-opacity: 1; }
 .map-node .label:disabled { -fx-opacity: 1; }
-.map-voters { -fx-font-size: 11px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
+.map-voters { -fx-font-size: 12px; -fx-text-fill: leaf-edge; -fx-font-weight: normal; }
 .button.choice-card.event-picked { -fx-border-color: leaf-edge; -fx-background-color: leaf-edge, leaf-wash; }
-.map-rest-hint { -fx-font-size: 10px; -fx-text-fill: leaf-edge; -fx-font-weight: bold; }
+.map-rest-hint { -fx-font-size: 12px; -fx-text-fill: leaf-edge; -fx-font-weight: normal; }
 /* 013: 지도 옆 동료 HP */
 .map-party-row { -fx-padding: 1 0 1 0; }
-.map-party-name { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: ink; }
-.map-party-hp { -fx-font-size: 11px; -fx-text-fill: ink-soft; }
-.map-party-down .map-party-hp { -fx-text-fill: #b0413e; -fx-font-weight: bold; }
+.map-party-name { -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: ink; }
+.map-party-hp { -fx-font-size: 12px; -fx-text-fill: ink-soft; }
+.map-party-down .map-party-hp { -fx-text-fill: #b0413e; -fx-font-weight: normal; }
 .map-party-left { -fx-opacity: 0.55; }
-.label.map-party-initial { -fx-padding: 0; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: ink; }
-.map-party-unknown { -fx-font-size: 11px; -fx-text-fill: ink-soft; }
+.label.map-party-initial { -fx-padding: 0; -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: ink; }
+.map-party-unknown { -fx-font-size: 12px; -fx-text-fill: ink-soft; }
 /* 아이콘은 칸의 종류를, 배지와 길은 진행 상태를 보여 준다. */
 .button.map-node {
     -fx-background-color: transparent;
@@ -420,22 +427,23 @@
     -fx-border-width: 1;
     -fx-padding: 3 9 3 3;
 }
-.trail-name { -fx-text-fill: ink; -fx-font-size: 12px; -fx-font-weight: bold; }
+.trail-name { -fx-text-fill: ink; -fx-font-size: 12px; -fx-font-weight: normal; }
 .trail-relic {
     -fx-background-color: #fff1c8;
     -fx-background-radius: 8;
     -fx-text-fill: #63461c;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-padding: 5 7;
     -fx-font-size: 12px;
 }
 .trail-glyph {
+    /* Pictograms only: Jua does not contain all map symbols. UI text remains Jua. */
+    -fx-font-family: "Segoe UI Symbol";
     -fx-background-color: #c9654a;
     -fx-background-radius: 17;
     -fx-text-fill: white;
-    -fx-font-family: "Segoe UI Symbol";
     -fx-font-size: 19px;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .node-rest .trail-glyph { -fx-background-color: #397749; }
 .node-upgrade .trail-glyph { -fx-background-color: #7457a4; }
@@ -491,7 +499,7 @@
     -fx-background-color: line, cream-deep, cream;
     -fx-opacity: 0.6;
 }
-.choice-card-title { -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: ink; }
+.choice-card-title { -fx-font-weight: normal; -fx-font-size: 15px; -fx-text-fill: ink; }
 .choice-card-text { -fx-font-size: 14px; -fx-text-fill: ink-soft; }
 
 /* ---------- 전투 화면 ---------- */
@@ -505,11 +513,11 @@
 .ground-shadow-acting { -fx-fill: rgba(245, 190, 40, 0.85); -fx-effect: dropshadow(gaussian, #ffd34d, 16, 0.5, 0, 0); }
 /* 잔디 위에서도 읽히도록 이름과 수치는 반투명 크림 바탕에 놓는다 */
 .fighter-name {
-    -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: ink;
+    -fx-font-weight: normal; -fx-font-size: 15px; -fx-text-fill: ink;
     -fx-background-color: rgba(255, 250, 240, 0.85); -fx-background-radius: 10; -fx-padding: 1 10;
 }
 .fighter-name-acting {
-    -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #ffffff;
+    -fx-font-weight: normal; -fx-font-size: 15px; -fx-text-fill: #ffffff;
     -fx-background-color: sun-dark; -fx-background-radius: 10; -fx-padding: 1 10;
 }
 .fighter-stat {
@@ -529,20 +537,20 @@
 .gauge-hp { -fx-background-color: #e04848; -fx-background-radius: 5; -fx-border-color: #3b2a22; -fx-border-width: 1; -fx-border-radius: 5; }
 .gauge-shield { -fx-background-color: #3d8ee6; -fx-background-radius: 5; -fx-border-color: #1f4f8f; -fx-border-width: 1; -fx-border-radius: 5; }
 .hp-text {
-    -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: ink;
+    -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: ink;
     -fx-background-color: rgba(255, 250, 240, 0.78); -fx-background-radius: 8; -fx-padding: 0 6;
 }
 .shield-text {
-    -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #2467b8;
+    -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #2467b8;
     -fx-background-color: rgba(255, 250, 240, 0.78); -fx-background-radius: 8; -fx-padding: 0 6;
 }
 .energy-pill {
     -fx-background-color: #2f6fd6; -fx-background-radius: 10; -fx-padding: 1 9;
-    -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px;
+    -fx-text-fill: #ffffff; -fx-font-weight: normal; -fx-font-size: 13px;
 }
 .buff-pill {
     -fx-background-color: #e07b16; -fx-background-radius: 10; -fx-padding: 1 9;
-    -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px;
+    -fx-text-fill: #ffffff; -fx-font-weight: normal; -fx-font-size: 13px;
 }
 .energy-orb {
     -fx-background-color: radial-gradient(center 40% 35%, radius 70%, #7fb4ff 0%, #2f6fd6 60%, #1b468f 100%);
@@ -552,21 +560,21 @@
     -fx-border-radius: 43;
     -fx-effect: dropshadow(gaussian, rgba(47, 111, 214, 0.6), 14, 0.3, 0, 0);
 }
-.energy-orb-number { -fx-font-size: 36px; -fx-font-weight: bold; -fx-text-fill: #ffffff; }
-.energy-orb-label { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #fff3c4; }
+.energy-orb-number { -fx-font-size: 36px; -fx-font-weight: normal; -fx-text-fill: #ffffff; }
+.energy-orb-label { -fx-font-size: 13px; -fx-font-weight: normal; -fx-text-fill: #fff3c4; }
 .my-turn-text { -fx-text-fill: sun-dark; }
-.target-prompt { -fx-font-weight: bold; -fx-text-fill: ink; }
+.target-prompt { -fx-font-weight: normal; -fx-text-fill: ink; }
 .hand-card-level {
     -fx-background-color: #7457a4;
     -fx-background-radius: 9;
     -fx-text-fill: white;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
     -fx-padding: 1 7;
 }
 .button.target-button {
     -fx-background-color: leaf-edge, linear-gradient(to bottom, #66a64f, leaf);
     -fx-text-fill: #ffffff;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .button.target-button:hover { -fx-background-color: leaf-edge, linear-gradient(to bottom, #74b45c, leaf-hover); }
 .button.target-button:armed { -fx-background-color: leaf-edge, leaf-press; }
@@ -599,12 +607,12 @@
     -fx-background-radius: 14, 12;
 }
 .target-tag {
-    -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff;
+    -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #ffffff;
     -fx-background-color: sun-dark; -fx-background-radius: 8; -fx-padding: 1 6;
     -fx-text-alignment: center;
 }
 .target-tag-off {
-    -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff;
+    -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #ffffff;
     -fx-background-color: ink-soft; -fx-background-radius: 8; -fx-padding: 1 6;
 }
 
@@ -647,12 +655,12 @@
     -fx-background-color: #3d6fd1;
     -fx-background-radius: 13;
     -fx-text-fill: #ffffff;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
-.hand-card-title { -fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: ink; }
+.hand-card-title { -fx-font-weight: normal; -fx-font-size: 14px; -fx-text-fill: ink; }
 .hand-card-picture { -fx-background-color: #f4ead9; -fx-background-radius: 8; }
 .hand-card-text { -fx-font-size: 12px; -fx-text-fill: #4a3a2e; }
-.gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #ffffff; }
+.gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #ffffff; }
 
 /* 007: 1280×720 판과 창 여백 (contracts/window-layout.md 1번) */
 .letterbox { -fx-background-color: #2f3a24; }
@@ -679,7 +687,7 @@
 .toggle-button.chat-unread {
     -fx-background-color: berry-edge, berry;
     -fx-text-fill: #ffffff;
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 .chat-panel {
     -fx-background-color: rgba(255, 250, 240, 0.98);
@@ -691,7 +699,7 @@
 }
 .chat-panel .button { -fx-font-size: 13px; -fx-padding: 2 12 5 12; }
 .chat-panel .button:armed { -fx-padding: 4 12 3 12; }
-.chat-panel-title { -fx-font-weight: bold; -fx-text-fill: ink; }
+.chat-panel-title { -fx-font-weight: normal; -fx-text-fill: ink; }
 .chat-preview {
     -fx-font-size: 14px;
     -fx-text-fill: ink;
@@ -704,12 +712,12 @@
 }
 .chat-preview:hover { -fx-border-color: line-strong; }
 .chat-preview-empty { -fx-text-fill: ink-faint; }
-.chat-preview-new { -fx-background-color: sun-wash; -fx-border-color: #ecc77a; -fx-font-weight: bold; }
+.chat-preview-new { -fx-background-color: sun-wash; -fx-border-color: #ecc77a; -fx-font-weight: normal; }
 
 /* 007: 나가기 확인 창 (4번) */
 .leave-dialog { -fx-background-color: paper; }
 .leave-dialog .header-panel { -fx-background-color: cream-deep; }
-.leave-dialog .header-panel .label { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: ink; }
+.leave-dialog .header-panel .label { -fx-font-size: 18px; -fx-font-weight: normal; -fx-text-fill: ink; }
 .leave-dialog .content.label { -fx-font-size: 15px; -fx-line-spacing: 3; -fx-text-fill: ink; }
 
 /* Reception artwork: all decorations are scoped to this lobby only. */
@@ -725,7 +733,7 @@
 .reception-lobby .character-card:focused { -fx-border-color: transparent; }
 .reception-lobby .character-card:focused .card-name { -fx-underline: true; }
 .reception-lobby .selection-stamp {
-    -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #507841;
+    -fx-font-size: 20px; -fx-font-weight: normal; -fx-text-fill: #507841;
     -fx-padding: 4 12; -fx-rotate: -4;
 }
 .reception-lobby .card-name { -fx-font-size: 24px; -fx-text-fill: #543b26; }
@@ -734,10 +742,10 @@
 .reception-lobby .reception-count { -fx-font-size: 21px; -fx-text-fill: #755337; }
 .reception-lobby .player-row { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0 3; -fx-font-size: 21px; }
 .reception-lobby .player-name { -fx-font-size: 22px; -fx-text-fill: #513c29; }
-.reception-lobby .state-ready { -fx-text-fill: #427c35; -fx-font-weight: bold; }
+.reception-lobby .state-ready { -fx-text-fill: #427c35; -fx-font-weight: normal; }
 .reception-lobby .state-waiting { -fx-text-fill: #93734f; }
 .reception-lobby .reception-ready, .reception-lobby .reception-start, .reception-lobby .reception-leave {
-    -fx-font-size: 24px; -fx-font-weight: bold; -fx-background-radius: 18;
+    -fx-font-size: 24px; -fx-font-weight: normal; -fx-background-radius: 18;
     -fx-border-radius: 18; -fx-border-width: 2; -fx-padding: 6 16; -fx-effect: null;
 }
 .reception-lobby .reception-ready { -fx-background-color: #739e53; -fx-border-color: #51783a; -fx-text-fill: white; }
@@ -754,3 +762,13 @@
 .reception-lobby .button:disabled { -fx-opacity: 0.48; }
 .game-board:lobby-reception .chat-bar { -fx-background-color: #f4e7cc; -fx-border-color: #bd9a6b; }
 .game-board:lobby-reception .chat-panel { -fx-background-color: #fff4dd; -fx-border-color: #bd9a6b; }
+
+/* Only the map's illustrated notebook: keep printed headings visible. */
+.raid-notebook .scroll-pane, .raid-notebook .scroll-pane > .viewport,
+.raid-notebook .list-view, .raid-notebook .list-cell,
+.raid-notebook .map-party, .raid-notebook .map-party-row { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; }
+.raid-notebook .label, .raid-notebook .list-cell { -fx-font-size: 36px; -fx-text-fill: #67472c; }
+.raid-notebook .map-party-name { -fx-font-size: 34px; }
+.raid-notebook .map-party-hp { -fx-font-size: 30px; }
+.raid-notebook .trail-relic { -fx-font-size: 30px; -fx-background-color: transparent; -fx-padding: 0; }
+.raid-notebook .list-cell:filled:selected { -fx-background-color: rgba(191,155,99,0.18); }
