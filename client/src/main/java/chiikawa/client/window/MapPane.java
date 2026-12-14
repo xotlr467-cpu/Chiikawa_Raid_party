@@ -28,6 +28,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     private final ImageCatalog images;
     private final RunClock clock;
     private final Label position = new Label();
+    private final Label myVote = new Label();
     private final ListView<String> logs = new ListView<>();
     private final VBox voters = new VBox(4);
     /** 013: 동료 초상화와 HP. 서버 RUN_STATE의 party 항목만 보여 준다. */
@@ -49,19 +50,27 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         clock = new RunClock(session);
         getStyleClass().add("trail-screen");
         setPadding(new Insets(16, 20, 12, 20));
-        var title = new Label("다음 길을 골라주세요");
-        title.getStyleClass().add("screen-title");
+        var title = new Label("토벌 작전 지도");
+        title.getStyleClass().addAll("screen-title", "trail-signpost");
         var leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
         position.getStyleClass().add("status-line");
+        position.getStyleClass().add("trail-status-note");
+        myVote.getStyleClass().add("trail-status-note");
+        clock.getStyleClass().add("trail-clock-note");
         leave.setOnAction(event -> requestLeave.run());
         var legend = new Label("다음 갈림길을 눌러 투표하세요. 마감 전에는 표를 바꿀 수 있습니다.");
         legend.getStyleClass().add("subtitle");
-        var status = new HBox(24, position, clock, leave);
+        var status = new HBox(10, position, myVote, clock, leave);
         status.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        setTop(new VBox(6, title, status, legend));
-        setCenter(canvas);
-        BorderPane.setMargin(canvas, new Insets(10, 12, 4, 0));
+        var header = new VBox(8, title, status, legend);
+        header.getStyleClass().add("trail-heading");
+        setTop(header);
+        var mapFrame = new javafx.scene.layout.StackPane(canvas);
+        mapFrame.setMinSize(0, 0);
+        mapFrame.getStyleClass().add("trail-map-frame");
+        setCenter(mapFrame);
+        BorderPane.setMargin(mapFrame, new Insets(10, 12, 4, 0));
         logs.setPrefWidth(262);
         logs.setMinWidth(235);
         var partyTitle = new Label("동료 HP");
@@ -84,16 +93,17 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var key = new HBox(12, legendChip("지나온 길", "trail-key-visited"),
                 legendChip("현재 위치", "trail-key-current"), legendChip("투표 가능", "trail-key-next"));
         key.setAlignment(Pos.CENTER_LEFT);
+        key.getStyleClass().add("trail-legend-strip");
         setBottom(key);
         if (getRight() instanceof RaidNotebook) {
             // Keep map instructions on the left so the notebook can use the full screen height.
-            Node header = getTop();
+            Node mapHeader = getTop();
             setTop(null);
             setBottom(null);
             setCenter(null);
             var mapArea = new BorderPane();
-            mapArea.setTop(header);
-            mapArea.setCenter(canvas);
+            mapArea.setTop(mapHeader);
+            mapArea.setCenter(mapFrame);
             mapArea.setBottom(key);
             setCenter(mapArea);
         }
@@ -113,8 +123,8 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         var run = session.run();
-        position.setText("지금 위치: " + (run.node().equals("START") ? "시작" : run.floor() + "층 " + run.node())
-                + " · 내 투표: " + run.voteOf(session.room().nickname()).orElse("아직 없음"));
+        position.setText("현재 위치 · " + (run.node().equals("START") ? "출발 전" : run.floor() + "층 " + run.node()));
+        myVote.setText("내 투표 · " + run.voteOf(session.room().nickname()).orElse("미선택"));
         clock.refresh();
         voters.getChildren().clear();
         for (var vote : run.votes()) {
