@@ -772,3 +772,67 @@
 .raid-notebook .map-party-hp { -fx-font-size: 30px; }
 .raid-notebook .trail-relic { -fx-font-size: 30px; -fx-background-color: transparent; -fx-padding: 0; }
 .raid-notebook .list-cell:filled:selected { -fx-background-color: rgba(191,155,99,0.18); }
+
+/* Map continues the reception's wood signs and cream paper, without changing the notebook. */
+.trail-screen { -fx-background-color: #f8f0dd; }
+.trail-screen .trail-heading { -fx-padding: 0 12 6 0; }
+.trail-screen .trail-signpost {
+    -fx-background-color: #b99165, #e3c494, #f4dfb9;
+    -fx-background-insets: 0, 2, 4 3 6 3;
+    -fx-background-radius: 12 17 11 15;
+    -fx-padding: 7 18 10 18; -fx-font-size: 27px; -fx-text-fill: #62452d;
+}
+.trail-screen .trail-status-note, .trail-screen .trail-clock-note {
+    -fx-background-color: #fff8e8; -fx-background-radius: 6 9 5 8;
+    -fx-border-color: #d5bc94; -fx-border-radius: 6 9 5 8;
+    -fx-padding: 4 7; -fx-font-size: 14px; -fx-text-fill: #705234;
+}
+.trail-screen .trail-map { -fx-background-color: #edf0d2; -fx-border-color: #c5b48d; -fx-border-radius: 16; }
+.trail-screen .trail-map-tint { -fx-background-color: linear-gradient(to bottom, rgba(255,250,231,0.34), rgba(255,247,220,0.16)); }
+.trail-screen .trail-floor { -fx-background-color: #f8e8c4; -fx-text-fill: #775638; -fx-background-radius: 5 9 4 7; }
+.trail-screen .trail-badge {
+    -fx-background-color: #fff5dc; -fx-background-radius: 5 12 4 10;
+    -fx-border-color: #baa078; -fx-border-radius: 5 12 4 10;
+    -fx-border-width: 1; -fx-padding: 3 9 3 3; -fx-effect: null;
+}
+.trail-screen .trail-name { -fx-text-fill: #62452e; }
+.trail-screen .map-locked .trail-badge { -fx-opacity: 0.82; }
+.trail-screen .map-visited .trail-badge { -fx-background-color: #e8dfcb; -fx-border-color: #b8a07d; }
+.trail-screen .map-current .trail-badge { -fx-background-color: #ffe5a7; -fx-border-color: #b38748; -fx-border-width: 2; }
+.trail-screen .map-available .trail-badge { -fx-background-color: #f4f5d8; -fx-border-color: #839d60; -fx-border-width: 2; -fx-effect: null; }
+.trail-screen .button.map-available:hover .trail-badge { -fx-background-color: #fff9e7; -fx-translate-y: -2; }
+.trail-screen .button.map-available:armed .trail-badge { -fx-background-color: #e6ecc7; -fx-translate-y: 1; }
+.trail-screen .map-edge.trail-later { -fx-stroke: #b3a17e; -fx-stroke-width: 2; -fx-stroke-dash-array: 2 7; }
+.trail-screen .map-edge.trail-next { -fx-stroke: #85633d; -fx-stroke-width: 4; -fx-stroke-dash-array: 3 6; }
+.trail-screen .map-edge.trail-visited { -fx-stroke: #a08c69; -fx-stroke-width: 3; }
+.trail-screen .trail-legend-strip { -fx-padding: 6 0 0 0; }
+.trail-screen .trail-key { -fx-border-color: #c9ad81; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 3 8; -fx-text-fill: #745334; }
+.trail-screen .trail-key-visited { -fx-background-color: #e8dfcb; }
+.trail-screen .trail-key-current { -fx-background-color: #ffe5a7; }
+.trail-screen .trail-key-next { -fx-background-color: #edf1d2; }
+
+/* Map UI set: wood-paper frame and scoped stationery/chat controls. */
+.trail-screen .trail-map-frame {
+    -fx-padding: 6;
+    -fx-background-color: #b99c73, #e6d1ab, #fcf3df;
+    -fx-background-insets: 0, 1, 3;
+    -fx-background-radius: 19, 18, 16;
+}
+.trail-screen .trail-map { -fx-border-width: 0; }
+.trail-screen .trail-status-note, .trail-screen .trail-clock-note { -fx-font-size: 13px; -fx-padding: 5 8; }
+.trail-screen .trail-floor { -fx-border-color: #c4a57a; -fx-border-radius: 5 9 4 7; -fx-border-width: 1; -fx-background-color: #fff0ce; }
+.trail-screen .leave-button { -fx-background-color: #f5e6c6; -fx-border-color: #b99a6f; -fx-text-fill: #6f4d30; -fx-background-radius: 9; -fx-border-radius: 9; -fx-effect: null; }
+.trail-screen .leave-button:hover { -fx-background-color: #fff1d7; -fx-translate-y: -1; }
+.trail-screen .leave-button:armed { -fx-background-color: #e8d2aa; -fx-translate-y: 1; }
+.game-board:map-storybook .chat-bar { -fx-background-color: #ead8b7; -fx-border-color: #b8996c; }
+.game-board:map-storybook .chat-bar .text-field { -fx-background-color: #fff8e9; -fx-border-color: #c5a77a; -fx-border-radius: 8; -fx-background-radius: 8; -fx-text-fill: #64472e; }
+.game-board:map-storybook .chat-preview { -fx-background-color: #fff5df; -fx-border-color: #c9ac7c; -fx-text-fill: #745a3d; }
+.game-board:map-storybook .chat-bar .button,
+.game-board:map-storybook .chat-bar .toggle-button { -fx-background-color: #fff0d3; -fx-border-color: #b7996a; -fx-text-fill: #6c4c30; -fx-background-radius: 7; -fx-border-radius: 7; -fx-effect: null; }
+.game-board:map-storybook .chat-bar .quick-signal { -fx-background-color: #eff0d6; -fx-text-fill: #536c3b; }
+.game-board:map-storybook .chat-bar .button:hover,
+.game-board:map-storybook .chat-bar .toggle-button:hover { -fx-background-color: #fff9e9; }
+.game-board:map-storybook .chat-bar .button:armed,
+.game-board:map-storybook .chat-bar .toggle-button:armed { -fx-background-color: #decea9; }
+.game-board:map-storybook .chat-panel { -fx-background-color: #fff4de; -fx-border-color: #b99b6e; -fx-effect: null; }
+.game-board:map-storybook .chat-panel .viewport { -fx-background-color: #fff8e9; }
