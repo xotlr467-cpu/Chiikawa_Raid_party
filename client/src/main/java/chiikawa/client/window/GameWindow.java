@@ -327,6 +327,8 @@ public final class GameWindow extends Application {
 
         void refresh() {
             ScreenState current = session.screen();
+            board.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("lobby-reception"),
+                    current == ScreenState.LOBBY);
             Screen screen = screens.get(current);
             // 마지막 한 방의 다가가기가 끝날 때까지만 전투 화면을 그대로 둔다. 상태·소리·알림은 그대로 처리한다.
             boolean finishingBlow = current != shown && holdsFinishingBlow(current);
