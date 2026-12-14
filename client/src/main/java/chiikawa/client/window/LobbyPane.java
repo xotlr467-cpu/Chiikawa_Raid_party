@@ -6,13 +6,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -34,59 +32,84 @@ final class LobbyPane implements GameWindow.Screen {
     private final VBox playerRows = new VBox(8);
     private final Button ready = new Button("준비");
     private final Button unready = new Button("준비 취소");
-    private final Button start = new Button("시작");
+    private final Button start = new Button("토벌 출발!");
     private Runnable requestStart = () -> { };
-    private final BorderPane root = new BorderPane();
+    private final javafx.scene.layout.StackPane root = new javafx.scene.layout.StackPane();
 
     LobbyPane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
 
-        Label title = new Label("로비");
-        title.getStyleClass().add("screen-title");
-        Label hint = new Label("캐릭터를 고르고 준비를 누르세요. 모두 준비하면 방장이 시작을 눌러 출발합니다.");
-        hint.getStyleClass().add("subtitle");
-        VBox header = new VBox(4, title, hint);
-
-        HBox characterRow = new HBox(20);
-        characterRow.setAlignment(Pos.CENTER);
-        characterRow.setFillHeight(false);
+        root.getStyleClass().add("reception-lobby");
+        var background = images.image("images/lobby_background.png");
+        double width = background.map(javafx.scene.image.Image::getWidth).orElse(1672.0);
+        double height = background.map(javafx.scene.image.Image::getHeight).orElse(941.0);
+        var board = new javafx.scene.layout.Pane();
+        board.setMinSize(width, height);
+        board.setPrefSize(width, height);
+        board.setMaxSize(width, height);
+        background.ifPresent(image -> {
+            var picture = new javafx.scene.image.ImageView(image);
+            picture.setMouseTransparent(true);
+            board.getChildren().add(picture);
+        });
+        int index = 0;
         for (Character character : Character.values()) {
-            characterRow.getChildren().add(characterCard(character, images));
+            var card = characterCard(character, images);
+            place(board, card, width, height, 0.165 + index++ * 0.164, 0.443, 0.138, 0.300);
         }
-
-        playersTitle.getStyleClass().add("section-title");
-        VBox playersPanel = new VBox(12, playersTitle, playerRows);
-        playersPanel.getStyleClass().add("panel");
-        playersPanel.setPrefWidth(320);
-        playersPanel.setMinWidth(320);
+        playersTitle.getStyleClass().add("reception-count");
+        place(board, playersTitle, width, height, 0.768, 0.382, 0.187, 0.040);
+        playerRows.setSpacing(0);
+        place(board, playerRows, width, height, 0.765, 0.420, 0.192, 0.204);
 
         ready.getStyleClass().add("primary-button");
+        ready.getStyleClass().add("reception-ready");
         ready.setOnAction(event -> session.ready());
         unready.setOnAction(event -> session.unready());
+        unready.getStyleClass().add("reception-ready");
         // 012: 방장에게만 보이고, 누르면 확인 창을 거친다. 모두 준비하기 전에는 누를 수 없다.
         start.getStyleClass().add("primary-button");
+        start.getStyleClass().add("reception-start");
         start.setOnAction(event -> requestStart.run());
         Button leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
+        leave.getStyleClass().add("reception-leave");
         leave.setOnAction(event -> requestLeave.run());
-        Region gap = new Region();
-        HBox.setHgrow(gap, Priority.ALWAYS);
-        HBox buttons = new HBox(12, leave, gap, unready, ready, start);
-        buttons.setAlignment(Pos.CENTER_RIGHT);
-
-        root.setTop(header);
-        root.setCenter(characterRow);
-        root.setRight(playersPanel);
-        root.setBottom(buttons);
-        BorderPane.setMargin(playersPanel, new Insets(0, 0, 0, 24));
-        BorderPane.setMargin(buttons, new Insets(24, 0, 0, 0));
-        root.setPadding(new Insets(32));
+        place(board, leave, width, height, 0.035, 0.914, 0.105, 0.055);
+        place(board, ready, width, height, 0.317, 0.883, 0.134, 0.060);
+        place(board, unready, width, height, 0.317, 0.883, 0.134, 0.060);
+        place(board, start, width, height, 0.466, 0.883, 0.156, 0.060);
+        var scale = new javafx.scene.transform.Scale(1, 1, 0, 0);
+        board.getTransforms().add(scale);
+        root.getChildren().add(new javafx.scene.Group(board));
+        root.setMinSize(0, 0);
+        Runnable fit = () -> {
+            double factor = Math.max(root.getWidth() / width, root.getHeight() / height);
+            scale.setX(factor); scale.setY(factor);
+        };
+        root.widthProperty().addListener(observable -> fit.run());
+        root.heightProperty().addListener(observable -> fit.run());
+        var clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(root.widthProperty());
+        clip.heightProperty().bind(root.heightProperty());
+        root.setClip(clip);
         root.sceneProperty().addListener((observable, oldScene, scene) -> {
             if (scene == null) {
                 readyOwners.clear();
                 sprites.values().forEach(CharacterSprite::idle);
             }
         });
+    }
+
+    /** All anchors use fractions of the actual artwork, including the background itself. */
+    private static void place(javafx.scene.layout.Pane board, Region node, double width, double height,
+                              double x, double y, double w, double h) {
+        node.setManaged(false);
+        node.setMinSize(width * w, height * h);
+        node.setPrefSize(width * w, height * h);
+        node.setMaxSize(width * w, height * h);
+        node.resizeRelocate(width * x, height * y, width * w, height * h);
+        board.getChildren().add(node);
     }
 
     /** 012: 시작 단추를 누르면 부를 확인 창 열기. 창(View)이 연결한다. */
@@ -102,15 +125,18 @@ final class LobbyPane implements GameWindow.Screen {
         picked.getStyleClass().add("picked-by");
         // 12자 닉네임도 잘리지 않게 줄을 바꾼다(SC-006).
         picked.setWrapText(true);
-        picked.setMaxWidth(190);
-        picked.setPrefWidth(190);
-        picked.setMinHeight(44); // 두 줄 높이
+        picked.setMaxWidth(210);
+        picked.setPrefWidth(210);
+        picked.setMinHeight(56); // 긴 선택자 이름도 두 줄로 표시
         picked.setAlignment(Pos.TOP_CENTER);
         pickedBy.put(character, picked);
 
-        var sprite = images.sprite(character, 160);
+        var sprite = images.sprite(character, 125);
         sprites.put(character, sprite);
-        VBox content = new VBox(10, sprite, name, role, picked);
+        VBox content = new VBox(5, sprite, name, role, picked);
+        role.setWrapText(true);
+        role.setMaxWidth(215);
+        role.setAlignment(Pos.CENTER);
         content.setAlignment(Pos.CENTER);
 
         Button card = new Button(character.displayName());
@@ -118,9 +144,8 @@ final class LobbyPane implements GameWindow.Screen {
         card.setContentDisplay(ContentDisplay.GRAPHIC_ONLY); // 글자는 화면 읽기 도구용으로만 둔다
         card.getStyleClass().add("character-card");
         // 고른 사람 이름 길이와 상관없이 세 카드 크기를 같게 둔다.
-        card.setMinSize(230, 340);
-        card.setPrefSize(230, 340);
-        card.setMaxSize(230, 340);
+        card.setMinSize(0, 0);
+        card.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         card.setOnAction(event -> session.select(character));
         cards.put(character, card);
         return card;
@@ -150,18 +175,20 @@ final class LobbyPane implements GameWindow.Screen {
             else readyOwners.put(character, readyOwner);
             card.getStyleClass().removeAll("character-card-mine", "character-card-taken");
             Label picked = pickedBy.get(character);
+            picked.getStyleClass().remove("selection-stamp");
             if (owner.isEmpty()) {
                 picked.setText("비어 있음");
             } else if (owner.get().nickname().equals(myName)) {
-                picked.setText("내 캐릭터");
+                picked.setText("✓ 선택 완료");
+                picked.getStyleClass().add("selection-stamp");
                 card.getStyleClass().add("character-card-mine");
             } else {
-                picked.setText("선택: " + owner.get().nickname());
+                picked.setText(owner.get().nickname() + "님 선택");
                 card.getStyleClass().add("character-card-taken");
             }
         }
 
-        playersTitle.setText("참가자 (" + players.size() + "/" + MAX_PLAYERS + ")");
+        playersTitle.setText("참가자 " + players.size() + " / " + MAX_PLAYERS);
         playerRows.getChildren().clear();
         for (int i = 0; i < players.size(); i++) {
             playerRows.getChildren().add(playerRow(i + 1, players.get(i), players.get(i).nickname().equals(myName)));
@@ -181,10 +208,16 @@ final class LobbyPane implements GameWindow.Screen {
 
     private Node playerRow(int order, PlayerEntry player, boolean mine) {
         boolean leader = player.nickname().equals(session.room().leader());
-        Label name = new Label(order + ". " + player.nickname() + (leader ? " (방장)" : "") + (mine ? " (나)" : ""));
+        Label name = new Label(order + ". " + player.nickname());
         name.getStyleClass().add("player-name");
-        name.setMinWidth(Region.USE_PREF_SIZE);
-        Label character = new Label(player.character() == null ? "고르는 중" : player.character().displayName());
+        name.setMinWidth(0);
+        name.setWrapText(true);
+        name.setMaxWidth(310);
+        name.setMinHeight(Region.USE_PREF_SIZE);
+        Label character = new Label((leader ? "방장 · " : "")
+                + (player.character() == null ? "고르는 중" : player.character().displayName()) + (mine ? " · 나" : ""));
+        character.setStyle("-fx-font-size: 18px;");
+        name.setStyle("-fx-font-size: 20px;");
         Label state = new Label(player.ready() ? "준비 완료" : "준비 중");
         state.getStyleClass().add(player.ready() ? "state-ready" : "state-waiting");
         Region gap = new Region();
@@ -192,6 +225,9 @@ final class LobbyPane implements GameWindow.Screen {
         HBox details = new HBox(8, character, gap, state);
         VBox row = new VBox(2, name, details);
         row.getStyleClass().add("player-row");
+        row.setMinHeight(63);
+        row.setPrefHeight(63);
+        row.setMaxHeight(63);
         return row;
     }
 }

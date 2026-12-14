@@ -74,6 +74,34 @@ final class ConnectPane implements GameWindow.Screen {
         card.setMaxHeight(VBox.USE_PREF_SIZE);
 
         root = new StackPane(card);
+        var background = images.image("backgrounds/connect-wide-v2.png")
+                .or(() -> images.image("backgrounds/connect-v1.png"))
+                .or(() -> images.image("backgrounds/connect-v1.jpg"));
+        if (background.isPresent()) {
+            var picture = new javafx.scene.image.ImageView(background.get());
+            picture.setPreserveRatio(true);
+            picture.setSmooth(true);
+            picture.setMouseTransparent(true);
+            picture.setManaged(false);
+            root.getChildren().addFirst(picture);
+            root.setStyle("-fx-background-color: #fff9ef;");
+            card.setStyle("-fx-background-color: rgba(255, 250, 242, 0.90);"
+                    + "-fx-background-radius: 22; -fx-border-radius: 22;"
+                    + "-fx-border-color: rgba(164, 125, 89, 0.25);");
+            Runnable fit = () -> {
+                double scale = Math.max(root.getWidth() / background.get().getWidth(),
+                        root.getHeight() / background.get().getHeight());
+                picture.setFitWidth(background.get().getWidth() * scale);
+                picture.setLayoutX((root.getWidth() - background.get().getWidth() * scale) / 2);
+                picture.setLayoutY((root.getHeight() - background.get().getHeight() * scale) / 2);
+            };
+            root.widthProperty().addListener(observable -> fit.run());
+            root.heightProperty().addListener(observable -> fit.run());
+            var clip = new javafx.scene.shape.Rectangle();
+            clip.widthProperty().bind(root.widthProperty());
+            clip.heightProperty().bind(root.heightProperty());
+            root.setClip(clip);
+        }
     }
 
     @Override
