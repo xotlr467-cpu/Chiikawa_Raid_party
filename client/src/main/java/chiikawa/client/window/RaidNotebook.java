@@ -29,7 +29,7 @@ final class RaidNotebook extends StackPane {
         party.setSpacing(0);
         votes.setSpacing(0);
         var status = new VBox(8, party, relic);
-        section(page, status, width, height, 0.10, 0.255, 0.79, 0.14);
+        section(page, status, width, height, 0.14, 0.255, 0.74, 0.14);
         section(page, votes, width, height, 0.10, 0.47, 0.79, 0.13);
         logs.setMinWidth(0);
         logs.setFixedCellSize(46);

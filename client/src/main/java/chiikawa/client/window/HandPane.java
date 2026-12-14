@@ -12,9 +12,8 @@ import javafx.scene.layout.VBox;
 /** Hand and ally selection. Only GameSession decides what requests to send. */
 public final class HandPane extends VBox {
     static final double CARD_WIDTH = 160;
-    static final double CARD_HEIGHT = 228;
-    static final double PICTURE_HEIGHT = 145;
-    static final double ENERGY_ORB = 86;
+    static final double CARD_HEIGHT = 252;
+    static final double PICTURE_HEIGHT = 120;
     /** 다시 그린 뒤 초점을 돌려줄 때 쓰는 userData 앞머리. */
     static final String CARD_KEY = "card:";
     static final String TARGET_BUTTON_KEY = "target-button:";
@@ -24,14 +23,14 @@ public final class HandPane extends VBox {
     private final ImageCatalog images;
     private final HBox cards = new HBox(10);
     private final HBox targets = new HBox(8);
-    private final Label energyNumber = new Label();
+    private final EnergyMeter energyMeter = new EnergyMeter();
 
     public HandPane(GameSession session, ImageCatalog images) {
-        super(6);
+        super(4);
         this.session = session;
         this.images = images;
-        setPadding(new Insets(4, 8, 4, 8));
-        cards.setAlignment(Pos.CENTER);
+        setPadding(new Insets(2, 8, 2, 8));
+        cards.setAlignment(Pos.CENTER_LEFT);
         cards.setPadding(new Insets(4));
         var scroll = new ScrollPane(cards);
         scroll.setFitToHeight(true);
@@ -41,15 +40,10 @@ public final class HandPane extends VBox {
         scroll.setMinHeight(CARD_HEIGHT + 22);
         scroll.getStyleClass().add("hand-scroll");
         targets.setAlignment(Pos.CENTER);
-        energyNumber.getStyleClass().add("energy-orb-number");
-        var energyLabel = new Label("기력");
-        energyLabel.getStyleClass().add("energy-orb-label");
-        var orb = new VBox(-4, energyNumber, energyLabel);
-        orb.setAlignment(Pos.CENTER);
-        orb.getStyleClass().add("energy-orb");
-        orb.setMinSize(ENERGY_ORB, ENERGY_ORB);
-        orb.setMaxSize(ENERGY_ORB, ENERGY_ORB);
-        var row = new HBox(14, orb, scroll);
+        var energyArea = new StackPane(energyMeter);
+        energyArea.setMinWidth(112); energyArea.setPrefWidth(112); energyArea.setMaxWidth(112);
+        energyArea.setAlignment(Pos.CENTER);
+        var row = new HBox(14, energyArea, scroll);
         row.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
         getChildren().addAll(targets, row);
@@ -59,7 +53,7 @@ public final class HandPane extends VBox {
         int energy = session.battle().players().stream()
                 .filter(player -> player.nickname().equals(session.battle().nickname()))
                 .mapToInt(player -> player.energy()).findFirst().orElse(0);
-        energyNumber.setText(String.valueOf(energy));
+        energyMeter.setEnergy(energy);
         cards.getChildren().clear();
         String picking = session.targetSelection().map(TargetSelection::cardId).orElse(null);
         String picked = null;
@@ -70,9 +64,14 @@ public final class HandPane extends VBox {
             boolean maxLevel = choice.card().level() == chiikawa.common.model.CardRef.MAX_LEVEL;
             var title = new Label(maxLevel ? choice.kind().displayName() : choice.name());
             title.getStyleClass().add("hand-card-title");
-            title.setMaxWidth(CARD_WIDTH - 50);
-            var top = new HBox(6, cost, title);
-            top.setAlignment(Pos.CENTER_LEFT);
+            title.setMaxWidth(CARD_WIDTH - 84);
+            title.setMinWidth(0);
+            title.setWrapText(true);
+            title.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+            var top = new StackPane(title, cost);
+            top.setPrefWidth(CARD_WIDTH - 20);
+            top.setMinHeight(44);
+            StackPane.setAlignment(cost, Pos.CENTER_LEFT);
             var picture = new StackPane(images.card(choice.kind(), CARD_WIDTH - 20, PICTURE_HEIGHT));
             picture.setMinHeight(PICTURE_HEIGHT);
             picture.getStyleClass().add("hand-card-picture");
@@ -87,7 +86,12 @@ public final class HandPane extends VBox {
             description.getStyleClass().add("hand-card-text");
             description.setWrapText(true);
             description.setMaxWidth(CARD_WIDTH - 20);
+            description.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+            description.setAlignment(Pos.CENTER);
+            description.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+            description.setPrefWidth(CARD_WIDTH - 20);
             var content = new VBox(5, top, picture, description);
+            content.setAlignment(Pos.TOP_CENTER);
             var button = new Button();
             button.setGraphic(content);
             button.getStyleClass().add("hand-card");
@@ -97,7 +101,10 @@ public final class HandPane extends VBox {
             button.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
             button.setMaxSize(CARD_WIDTH, CARD_HEIGHT);
             button.setDisable(!choice.usable());
-            button.setOpacity(choice.dimmed() ? 0.5 : 1);
+            if (choice.dimmed()) {
+                button.getStyleClass().add("hand-card-dimmed");
+                picture.setOpacity(0.5);
+            }
             button.setUserData(CARD_KEY + choice.id());
             if (choice.id().equals(picking)) {
                 // 대상을 고르는 중인 카드. 다시 누르면 고르기를 새로 연다(서버로 보내지 않는다).
