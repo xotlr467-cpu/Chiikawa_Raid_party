@@ -67,6 +67,8 @@ public final class GameWindow extends Application {
         View.addStyles(scene.getStylesheets());
         scene.getAccelerators().put(SOUND_SHORTCUT, view::toggleSound);
         stage.setTitle("먼작귀 토벌대");
+        var icon = GameWindow.class.getResource("/icons/game-v1.png");
+        if (icon != null) stage.getIcons().add(new javafx.scene.image.Image(icon.toExternalForm()));
         stage.setScene(scene);
         // 로비부터 결과까지는 창 닫기(X)도 나가기 확인을 거친다 (007 FR-005).
         stage.setOnCloseRequest(event -> {
@@ -279,7 +281,23 @@ public final class GameWindow extends Application {
             ButtonType no = new ButtonType(StartConfirm.NO, ButtonBar.ButtonData.CANCEL_CLOSE);
             Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, StartConfirm.DETAIL, yes, no);
             dialog.setTitle(StartConfirm.TITLE);
-            dialog.setHeaderText(StartConfirm.QUESTION);
+            Label question = new Label(StartConfirm.QUESTION);
+            question.setWrapText(true);
+            question.setMinHeight(Region.USE_PREF_SIZE);
+            question.setMaxWidth(Double.MAX_VALUE);
+            question.setPadding(new Insets(18, 22, 12, 22));
+            question.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+            dialog.getDialogPane().setHeader(question);
+            Label detail = new Label(StartConfirm.DETAIL);
+            detail.setWrapText(true);
+            detail.setMinHeight(Region.USE_PREF_SIZE);
+            detail.setPrefWidth(490);
+            detail.setPadding(new Insets(4, 22, 18, 22));
+            detail.setMaxWidth(Double.MAX_VALUE);
+            detail.getStyleClass().add("content");
+            dialog.getDialogPane().setContent(detail);
+            dialog.getDialogPane().setPrefWidth(540);
+            dialog.setResizable(true);
             if (root.getScene() != null && root.getScene().getWindow() != null) {
                 dialog.initOwner(root.getScene().getWindow());
                 dialog.initModality(Modality.WINDOW_MODAL);

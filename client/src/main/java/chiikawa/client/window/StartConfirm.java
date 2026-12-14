@@ -8,7 +8,7 @@ package chiikawa.client.window;
 final class StartConfirm {
     static final String TITLE = "게임 시작 확인";
     static final String QUESTION = "게임을 시작하시겠습니까?";
-    static final String DETAIL = "모두 준비했습니다. 시작하면 이번 판에는 새 참가자가 들어올 수 없습니다.";
+    static final String DETAIL = "모두 준비했습니다.\n시작하면 이번 판에는 새 참가자가 들어올 수 없습니다.";
     static final String YES = "예";
     static final String NO = "아니요";
 
