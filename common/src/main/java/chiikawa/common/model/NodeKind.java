@@ -4,6 +4,7 @@ package chiikawa.common.model;
 public enum NodeKind {
     BATTLE("일반 전투", true),
     REST("휴식", false),
+    CHEST("보물상자", false),
     UPGRADE("강화", false),
     EVENT("숲속 상인", false),
     DECK_CAMP("숲속 쉼터", false),

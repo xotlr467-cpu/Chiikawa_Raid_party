@@ -32,7 +32,7 @@ public final class RunEntries {
     public enum ChoiceKind { REWARD, UPGRADE, REMOVE }
 
     /** 판 기록의 종류. */
-    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, HP_COST }
+    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, CHEST_RELIC, HP_COST }
 
     /** 지도 칸. 몬스터는 싸우는 칸에만 있다. */
     public record MapNode(String id, NodeKind kind, MonsterKind monster) {

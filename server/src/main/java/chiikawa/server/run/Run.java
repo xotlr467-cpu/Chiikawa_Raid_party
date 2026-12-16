@@ -161,7 +161,7 @@ public final class Run {
             if (chosen.isEmpty()) {
                 return new RunResult.Rejected(RejectCode.OPTION_INVALID);
             }
-            apply(chooser.get(), chosen.get(), out);
+            apply(phase, chooser.get(), chosen.get(), out);
         }
         picked.add(nickname);
         if (allPicked()) {
@@ -417,7 +417,7 @@ public final class Run {
     }
 
     /** 고른 것을 바로 덱에 반영하고 모두에게 알린다. 보상은 새 카드, 강화는 같은 번호의 카드를 바꾼다. */
-    private void apply(RunPlayer player, ChoiceOption chosen, List<Outgoing> out) {
+    private void apply(RunPhase phase, RunPlayer player, ChoiceOption chosen, List<Outgoing> out) {
         if (phase == RunPhase.REMOVE) {
             player.removeCard(chosen.id());
             out.add(all(Message.runLog(LogEvent.REMOVE, player.nickname(), chosen.card().key())));
@@ -479,9 +479,29 @@ public final class Run {
         out.add(all(Message.runLog(RunEntries.LogEvent.MOVE, id, target.kind().name())));
         switch (target.kind()) {
             case REST -> rest(out);
+            case CHEST -> openChest(out);
             case UPGRADE -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
             case EVENT, DECK_CAMP, AMBUSH -> openTeamVote(out);
             default -> startBattle(target.monster(), out);
+        }
+    }
+
+    /** 보상 종류는 팀 공통. 유물은 이미 가진 것을 덮어쓰지 않는다. */
+    private void openChest(List<Outgoing> out) {
+        switch (random.nextInt(relic == null ? 3 : 2)) {
+            case 0 -> {
+                for (RunPlayer player : players) {
+                    if (player.connected()) apply(RunPhase.REWARD, player, Rewards.offer(player.character(), false, random).getFirst(), out);
+                }
+                goNext(out);
+            }
+            case 1 -> rest(out);
+            default -> {
+                var pool = TeamVoteKind.RELIC.offers();
+                relic = pool.get(random.nextInt(pool.size()));
+                out.add(all(Message.runLog(LogEvent.CHEST_RELIC, node, relic.name())));
+                goNext(out);
+            }
         }
     }
 
