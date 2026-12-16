@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Five-floor map. Server options alone control which node buttons can be used. */
+/** Scrollable map. Server options alone control which node buttons can be used. */
 final class MapPane extends BorderPane implements GameWindow.Screen {
     private final GameSession session;
     private final ImageCatalog images;
@@ -39,6 +39,8 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     static final String REST_HINT = "최대 HP의 30% 회복";
     private static final double PORTRAIT_SIZE = 28;
     private final MapCanvas canvas = new MapCanvas();
+    private final javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(canvas);
+    private int trackedFloor = -1;
     private static final double MARKER_SIZE = 34;
     private static final double TILE_WIDTH = 180;
     private static final double TILE_HEIGHT = 84;
@@ -66,7 +68,11 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
         var header = new VBox(8, title, status, legend);
         header.getStyleClass().add("trail-heading");
         setTop(header);
-        var mapFrame = new javafx.scene.layout.StackPane(canvas);
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+        scroll.setPannable(true);
+        scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        var mapFrame = new javafx.scene.layout.StackPane(scroll);
         mapFrame.setMinSize(0, 0);
         mapFrame.getStyleClass().add("trail-map-frame");
         setCenter(mapFrame);
@@ -283,7 +289,14 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             this.extraRest = extraRest;
             built = true;
             board.getChildren().clear(); buttons.clear(); lines.clear(); floors.clear();
-            for (int floor = 1; floor <= 5; floor++) {
+            int top = layout.nodes().stream().mapToInt(n -> n.node().floor()).max().orElse(1);
+            setMinHeight(top * 106);
+            int current = session.run().floor();
+            if (current != trackedFloor) {
+                trackedFloor = current;
+                scroll.setVvalue(Math.max(0, 1 - current / (double) Math.max(1, top - 1)));
+            }
+            for (int floor = 1; floor <= top; floor++) {
                 var label = new Label(floor + "층");
                 label.getStyleClass().add("trail-floor");
                 label.setManaged(false);
@@ -423,7 +436,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
             for (int i = 0; i < floors.size(); i++) {
                 var label = floors.get(i);
                 label.autosize();
-                label.relocate(12, y(new MapLayout.Point(0, (4 - i) / 4.0)) - label.getHeight() / 2);
+                label.relocate(12, y(new MapLayout.Point(0, (floors.size() - 1 - i) / (double) Math.max(1, floors.size() - 1))) - label.getHeight() / 2);
             }
             for (int i = 0; i < lines.size(); i++) {
                 var edge = layout.edges().get(i);

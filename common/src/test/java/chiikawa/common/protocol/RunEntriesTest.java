@@ -63,6 +63,29 @@ class RunEntriesTest {
     }
 
     @Test
+    void 실제_10층_칸_번호를_읽고_쓴다() {
+        var nodes = List.of(new MapNode("9-3", NodeKind.EVENT, null),
+                new MapNode("10-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO));
+        String text = "9-3:EVENT:-,10-1:FINAL_BOSS:ANOKO";
+        assertEquals(text, MapNode.encodeList(nodes));
+        assertEquals(nodes, MapNode.decodeList(text));
+        assertEquals(9, nodes.get(0).floor());
+        assertEquals(10, nodes.get(1).floor());
+        assertEquals(10, RunEntries.floorOf("10-1"));
+        assertEquals(1, RunEntries.orderOf("10-1"));
+        assertEquals(3, RunEntries.orderOf("9-3"));
+        assertEquals(List.of(new MapEdge("9-2", "10-1")), MapEdge.decodeList("9-2:10-1"));
+        assertEquals(List.of("9-1", "10-1"), RunEntries.decodeIds("9-1,10-1"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"11-1", "0-1", "10-0", "01-1", "100-1", "10-10", "1-"})
+    void 층이나_순서가_범위를_벗어나면_거절한다(String id) {
+        assertThrows(IllegalArgumentException.class, () -> RunEntries.floorOf(id));
+        assertThrows(IllegalArgumentException.class, () -> new MapEdge(id, "1-1"));
+    }
+
+    @Test
     void 일반_전투와_보스_칸에는_몬스터가_있고_휴식_강화에는_없다() {
         assertThrows(IllegalArgumentException.class, () -> new MapNode("1-1", NodeKind.BATTLE, null));
         assertThrows(IllegalArgumentException.class, () -> new MapNode("5-1", NodeKind.FINAL_BOSS, null));

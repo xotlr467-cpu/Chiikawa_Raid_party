@@ -38,12 +38,13 @@ public record MapLayout(List<Node> nodes, List<Edge> edges) {
         var ordered = nodes.stream().sorted(Comparator.comparingInt(MapNode::floor)
                 .thenComparing(MapNode::id)).toList();
         Map<String, Node> positioned = new LinkedHashMap<>();
-        for (int floor = 1; floor <= 5; floor++) {
+        int top = nodes.stream().mapToInt(MapNode::floor).max().orElse(1);
+        for (int floor = 1; floor <= top; floor++) {
             int rowFloor = floor;
             var row = ordered.stream().filter(node -> node.floor() == rowFloor).toList();
             for (int index = 0; index < row.size(); index++) {
                 var node = row.get(index);
-                var point = new Point((index + 1.0) / (row.size() + 1.0), (5 - floor) / 4.0);
+                var point = new Point((index + 1.0) / (row.size() + 1.0), (top - floor) / (double) Math.max(1, top - 1));
                 State state = node.id().equals(current) ? State.CURRENT
                         : path.contains(node.id()) ? State.VISITED
                         : options.contains(node.id()) ? State.AVAILABLE : State.LOCKED;

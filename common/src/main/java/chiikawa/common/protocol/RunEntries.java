@@ -19,8 +19,10 @@ import java.util.Objects;
  */
 public final class RunEntries {
 
-    /** 칸 번호 형식 {@code 층-순서}. 층과 순서는 1~9. */
-    private static final String NODE_ID = "[1-9]-[1-9]";
+    /** 칸 번호 형식 {@code 층-순서}. 층은 1~10, 순서는 1~9. */
+    private static final String NODE_ID = "(?:[1-9]|10)-[1-9]";
+    /** 지도의 가장 높은 층. */
+    public static final int MAX_FLOOR = 10;
     private static final String NO_MONSTER = "-";
 
     private RunEntries() {
@@ -137,7 +139,13 @@ public final class RunEntries {
     /** 칸 번호의 층. */
     public static int floorOf(String nodeId) {
         checkNodeId(nodeId);
-        return nodeId.charAt(0) - '0';
+        return Integer.parseInt(nodeId.substring(0, nodeId.indexOf('-')));
+    }
+
+    /** 칸 번호의 층 안 순서. */
+    public static int orderOf(String nodeId) {
+        checkNodeId(nodeId);
+        return Integer.parseInt(nodeId.substring(nodeId.indexOf('-') + 1));
     }
 
     private static void checkNodeId(String id) {
