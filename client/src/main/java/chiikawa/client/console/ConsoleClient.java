@@ -1,4 +1,5 @@
 package chiikawa.client.console;
+import chiikawa.common.model.RunRegion;
 
 import chiikawa.client.RoomView;
 import chiikawa.client.BattleView;
@@ -538,7 +539,7 @@ public final class ConsoleClient {
         }
         output.println("지도 (* 지금 위치, v 지나옴, > 고를 수 있음)");
         for (int floor = run.nodes().stream().mapToInt(n -> n.floor()).max().orElse(0); floor >= 1; floor--) {
-            StringBuilder row = new StringBuilder(floor + "층 ");
+            StringBuilder row = new StringBuilder(floor + "층 " + RunRegion.at(floor).title() + " ");
             for (MapNode node : run.nodes()) {
                 if (node.floor() != floor) {
                     continue;
