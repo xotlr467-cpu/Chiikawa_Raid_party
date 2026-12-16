@@ -8,6 +8,8 @@ public enum RunPhase {
     REWARD,
     UPGRADE,
     REMOVE,
+    /** 014: 상점. 사람마다 카드 한 장을 사거나 무료로 지나간다. */
+    SHOP,
     VICTORY,
     DEFEAT;
 
@@ -16,7 +18,7 @@ public enum RunPhase {
     }
 
     public boolean isChoosing() {
-        return this == REWARD || this == UPGRADE || this == REMOVE;
+        return this == REWARD || this == UPGRADE || this == REMOVE || this == SHOP;
     }
 
     /** 판이 끝났는지. */

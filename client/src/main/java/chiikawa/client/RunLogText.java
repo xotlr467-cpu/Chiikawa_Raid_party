@@ -32,8 +32,18 @@ public final class RunLogText {
             case "EVENT_RESULT" -> "팀 투표 · " + TeamOffer.valueOf(value).title() + " 선택";
             case "HP_COST" -> target + " HP " + value + " 지불";
             case "REMOVE" -> target + " 카드 제거: " + CardRef.parse(value).displayName();
+            case "GOLD" -> target + " " + value + "골드 받음";
+            case "BUY" -> buy(target, value);
             default -> target + " " + value;
         };
+    }
+
+    /** 014: 값은 {@code 카드키:가격}. */
+    private static String buy(String target, String value) {
+        int colon = value.lastIndexOf(':');
+        if (colon < 0) return target + " 상점에서 카드 구매: " + CardRef.parse(value).displayName();
+        return target + " 상점에서 카드 구매: " + CardRef.parse(value.substring(0, colon)).displayName()
+                + " (" + value.substring(colon + 1) + "골드)";
     }
 
     /** 칸 이름. 싸우는 칸은 몬스터 이름을 붙인다 (예: "일반 전투(고블린)"). */

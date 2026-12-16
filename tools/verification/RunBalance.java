@@ -91,6 +91,7 @@ public class RunBalance {
                 case VOTE, EVENT -> vote(table);
                 case BATTLE -> act(table);
                 case REWARD, UPGRADE, REMOVE -> pick(table);
+                case SHOP -> table.apply(table.run.timeout(table.run.timerSeq()));
                 default -> throw new IllegalStateException();
             }
         }

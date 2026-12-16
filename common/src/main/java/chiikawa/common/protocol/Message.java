@@ -58,6 +58,9 @@ public record Message(MessageType type, Map<String, String> fields) {
     // 013 (contracts/map-party-protocol.md): RUN_STATE의 선택 항목. 없으면 동료 HP를 모르는 것이다.
     public static final String PARTY = "party";
     public static final String RELIC = "relic";
+    // 014 상점: CHOICES(kind=SHOP)에만 붙는 선택 항목. 가격은 후보 순서대로, gold는 받는 사람의 잔액.
+    public static final String PRICES = "prices";
+    public static final String GOLD = "gold";
     public static final String BOSS_PHASE = "bossPhase";
     /** BATTLE_STATE의 선택 항목: 몬스터가 예고한 한 명 공격의 대상 닉네임. 한 명 공격 예고가 없으면 항목이 없다. */
     public static final String INTENT_TARGET = "intentTarget";
@@ -190,6 +193,14 @@ public record Message(MessageType type, Map<String, String> fields) {
     }
     public static Message choices(RunEntries.ChoiceKind kind, List<RunEntries.ChoiceOption> options) {
         return of(MessageType.CHOICES, KIND, kind.name(), OPTIONS, RunEntries.ChoiceOption.encodeList(options));
+    }
+    /** 014: 상점 후보. 가격은 후보와 같은 순서이고, gold는 받는 사람의 지금 잔액이다. */
+    public static Message shopChoices(List<RunEntries.ChoiceOption> options, List<Integer> prices, int gold) {
+        if (options.size() != prices.size()) throw new IllegalArgumentException("후보와 가격 수가 다릅니다");
+        if (gold < 0) throw new IllegalArgumentException("골드가 올바르지 않습니다: " + gold);
+        return of(MessageType.CHOICES, KIND, RunEntries.ChoiceKind.SHOP.name(),
+                OPTIONS, RunEntries.ChoiceOption.encodeList(options),
+                PRICES, RunEntries.encodePrices(prices), GOLD, String.valueOf(gold));
     }
     public static Message runLog(RunEntries.LogEvent event, String target, String value) {
         return of(MessageType.RUN_LOG, EVENT, event.name(), TARGET, target, VALUE, value);

@@ -47,6 +47,10 @@ public final class RunView {
     private ResultStats stats;
     private ChoiceKind choiceKind;
     private List<ChoiceOption> choices = List.of();
+    /** 014: 상점 후보 가격(후보 순서). 상점이 아니면 비어 있다. */
+    private List<Integer> prices = List.of();
+    /** 014: 마지막 상점 CHOICES의 내 잔액. 받은 적이 없으면 null. */
+    private Integer gold;
     private List<HandCard> deck = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
     private long receivedAtNanos;
@@ -73,7 +77,20 @@ public final class RunView {
             case DECK -> deck = HandCard.decodeList(required(message, Message.CARDS));
             case CHOICES -> {
                 ChoiceKind nextKind = ChoiceKind.valueOf(required(message, Message.KIND));
-                choices = ChoiceOption.decodeList(required(message, Message.OPTIONS));
+                List<ChoiceOption> nextChoices = ChoiceOption.decodeList(required(message, Message.OPTIONS));
+                List<Integer> nextPrices = List.of();
+                Integer nextGold = null;
+                if (nextKind == ChoiceKind.SHOP) {
+                    // 014: 가격과 잔액은 서버 값 그대로 둔다. 계산하지 않는다.
+                    nextPrices = RunEntries.decodePrices(required(message, Message.PRICES));
+                    nextGold = Integer.parseInt(required(message, Message.GOLD));
+                    if (nextPrices.size() != nextChoices.size() || nextGold < 0) {
+                        throw new IllegalArgumentException("상점 값이 올바르지 않습니다");
+                    }
+                }
+                choices = nextChoices;
+                prices = nextPrices;
+                if (nextGold != null) gold = nextGold;
                 choiceKind = nextKind;
             }
             case RUN_LOG -> {
@@ -118,6 +135,7 @@ public final class RunView {
             // 선택지는 그 단계에서만 쓴다. 새 단계의 선택지는 이 상태 뒤에 따로 온다.
             choiceKind = null;
             choices = List.of();
+            prices = List.of();
         }
         phase = nextPhase;
         floor = nextFloor;
@@ -153,6 +171,15 @@ public final class RunView {
     public synchronized Optional<ResultStats> stats() { return Optional.ofNullable(stats); }
     public synchronized Optional<ChoiceKind> choiceKind() { return Optional.ofNullable(choiceKind); }
     public synchronized List<ChoiceOption> choices() { return choices; }
+    /** 014: 상점 후보의 가격. 상점이 아니면 빈 값. */
+    public synchronized Optional<Integer> priceOf(String optionId) {
+        for (int i = 0; i < choices.size() && i < prices.size(); i++) {
+            if (choices.get(i).id().equals(optionId)) return Optional.of(prices.get(i));
+        }
+        return Optional.empty();
+    }
+    /** 014: 서버가 상점에서 알려 준 내 잔액. */
+    public synchronized Optional<Integer> gold() { return Optional.ofNullable(gold); }
     public synchronized List<HandCard> deck() { return deck; }
     public synchronized List<Message> logs() { return List.copyOf(logs); }
 

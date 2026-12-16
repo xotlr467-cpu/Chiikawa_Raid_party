@@ -79,23 +79,30 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             setCenter(choiceScroll);
             setBottom(choiceFooter);
         }
-        var kind = session.run().choiceKind().orElse(ChoiceKind.REWARD);
+        var kind = session.run().choiceKind()
+                .orElse(session.run().phase().orElse(null) == RunPhase.SHOP ? ChoiceKind.SHOP : ChoiceKind.REWARD);
         boolean upgrade = kind == ChoiceKind.UPGRADE;
+        boolean shop = kind == ChoiceKind.SHOP;
         String action = switch (kind) {
             case REWARD -> "보상";
             case UPGRADE -> "강화";
             case REMOVE -> "제거";
+            case SHOP -> "구매";
         };
+        String balance = session.run().gold().map(gold -> " · 내 골드 " + gold).orElse("");
         title.setText(switch (kind) {
             case REWARD -> "전투 보상 · 카드 한 장을 고르세요";
             case UPGRADE -> "카드 한 장을 강화하세요 (최대 v3)";
             case REMOVE -> "덱에서 제거할 카드 한 장을 고르세요";
+            case SHOP -> "상점 · 카드 한 장을 사거나 그냥 지나가세요" + balance;
         });
+        skip.setText(shop ? "그냥 지나가기" : "건너뛰기");
         status.setText(session.waitingForOthers() ? "다른 사람을 기다리는 중 · 남은 사람: " + String.join(", ", session.run().waiting())
                 : session.choicePending() ? "선택 요청을 확인하는 중입니다"
                 : session.run().choiceKind().isEmpty() ? "선택지를 받는 중입니다"
-                : session.run().choices().isEmpty() ? "고를 카드가 없습니다. 건너뛰기를 눌러주세요"
+                : session.run().choices().isEmpty() ? "고를 카드가 없습니다. " + skip.getText() + "를 눌러주세요"
                 : kind == ChoiceKind.REMOVE ? "고른 카드는 이번 판의 덱에서 빠집니다"
+                : shop ? "한 장만 살 수 있습니다. 골드가 모자란 카드는 고를 수 없고, 지나가기는 무료입니다"
                 : "카드를 고르거나 건너뛸 수 있습니다");
         clock.refresh();
         cards.getChildren().clear();
@@ -106,7 +113,8 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             description.setText(description.getText().replace('×', 'x').replace("→ ", "다음 "));
             description.setWrapText(true);
             description.setMaxWidth(210);
-            var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost());
+            String price = session.run().priceOf(option.id()).map(value -> " · " + value + "골드").orElse("");
+            var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost() + price);
             name.setWrapText(true);
             name.getStyleClass().add("choice-card-title");
             description.getStyleClass().add("choice-card-text");
@@ -126,8 +134,8 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             button.setMinSize(240, 270);
             button.setMaxSize(240, 270);
             button.setAccessibleText(action + " " + option.id() + " " + card.displayName() + " "
-                    + card.rarity().displayName() + " " + description.getText());
-            button.setDisable(!session.canChoose());
+                    + card.rarity().displayName() + price + " " + description.getText());
+            button.setDisable(!session.canChoose() || !session.canAfford(option.id()));
             button.setOnAction(event -> session.choose(option.id()));
             cards.getChildren().add(button);
         }

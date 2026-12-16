@@ -9,6 +9,8 @@ public enum NodeKind {
     EVENT("숲속 상인", false),
     DECK_CAMP("숲속 쉼터", false),
     AMBUSH("갈림길 매복", false),
+    /** 014: 개인 골드로 카드 한 장을 사거나 그냥 지나가는 칸. */
+    SHOP("상점", false),
     MID_BOSS("중간보스", true),
     FINAL_BOSS("최종보스", true);
 

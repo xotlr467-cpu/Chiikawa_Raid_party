@@ -144,6 +144,7 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         kinds.add(NodeKind.BATTLE);
         kinds.add(eventFloor ? EVENTS.get(random.nextInt(EVENTS.size())) : restOrUpgrade(random));
         if (floor == 3 || floor == 8) kinds.add(NodeKind.CHEST);
+        if (floor == 4 || floor == 7) kinds.add(NodeKind.SHOP);
         count = Math.max(count, kinds.size());
         List<NodeKind> any = List.of(NodeKind.BATTLE, NodeKind.REST, NodeKind.UPGRADE);
         while (kinds.size() < count) {

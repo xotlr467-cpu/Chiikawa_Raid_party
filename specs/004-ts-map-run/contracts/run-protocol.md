@@ -159,3 +159,5 @@ A,B ← RUN_STATE phase=VOTE|floor=1|node=1-2|path=1-2|options=2-1,2-2|votes=|wa
 ```
 
 - 보물상자 칸은 `CHEST`이며 카드와 회복은 기존 기록을 사용한다. 유물은 `RUN_LOG event=CHEST_RELIC`로 칸 번호와 TeamOffer 유물 키를 전송한다.
+
+- 상점은 칸과 단계 모두 `SHOP`이다. 개인 `CHOICES kind=SHOP`에는 `gold` 잔액과 후보 순서의 쉼표 구분 `prices`가 추가된다. 기존 CHOOSE와 SKIP을 사용하며 잔액 부족은 `NOT_ENOUGH_GOLD`로 거절한다. RUN_LOG는 GOLD(지급량)와 BUY(카드키:가격)를 사용한다.
