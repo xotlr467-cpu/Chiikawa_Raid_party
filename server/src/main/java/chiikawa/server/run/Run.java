@@ -165,7 +165,7 @@ public final class Run {
             if (phase == RunPhase.SHOP && chooser.get().gold() < Shop.price(chosen.get().card())) {
                 return new RunResult.Rejected(RejectCode.NOT_ENOUGH_GOLD);
             }
-            apply(chooser.get(), chosen.get(), out);
+            apply(phase, chooser.get(), chosen.get(), out);
         }
         picked.add(nickname);
         if (allPicked()) {
@@ -438,7 +438,7 @@ public final class Run {
     }
 
     /** 고른 것을 바로 덱에 반영하고 모두에게 알린다. 보상은 새 카드, 강화는 같은 번호의 카드를 바꾼다. */
-    private void apply(RunPlayer player, ChoiceOption chosen, List<Outgoing> out) {
+    private void apply(RunPhase phase, RunPlayer player, ChoiceOption chosen, List<Outgoing> out) {
         if (phase == RunPhase.REMOVE) {
             player.removeCard(chosen.id());
             out.add(all(Message.runLog(LogEvent.REMOVE, player.nickname(), chosen.card().key())));
@@ -519,7 +519,7 @@ public final class Run {
         switch (random.nextInt(relic == null ? 3 : 2)) {
             case 0 -> {
                 for (RunPlayer player : players) {
-                    if (player.connected()) apply(player, Rewards.offer(player.character(), false, random).getFirst(), out);
+                    if (player.connected()) apply(RunPhase.REWARD, player, Rewards.offer(player.character(), false, random).getFirst(), out);
                 }
                 goNext(out);
             }
