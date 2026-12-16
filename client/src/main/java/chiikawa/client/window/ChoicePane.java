@@ -1,6 +1,7 @@
 package chiikawa.client.window;
 
 import chiikawa.client.DeckText;
+import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -22,7 +23,10 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
     private final Label title = new Label();
     private final Label status = new Label();
     private final RunClock clock;
-    private final VictoryPortraits portraits;
+    private final RewardBoard reward;
+    private final HBox choiceHeader;
+    private final ScrollPane choiceScroll;
+    private final HBox choiceFooter;
     private final FlowPane cards = new FlowPane(14, 14);
     private final Button skip = new Button("건너뛰기");
     private final Button deck = new Button("내 덱 보기");
@@ -32,24 +36,23 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
     ChoicePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session; this.images = images;
         clock = new RunClock(session);
-        portraits = new VictoryPortraits(images);
+        reward = new RewardBoard(session, images, requestLeave, this::showDeck);
         setPadding(new Insets(24));
         title.getStyleClass().add("screen-title");
         status.setWrapText(true);
         status.getStyleClass().add("status-line");
-        setTop(new HBox(20, new VBox(8, title, status, clock), portraits));
+        choiceHeader = new HBox(20, new VBox(8, title, status, clock));
         cards.setPadding(new Insets(8, 4, 8, 4));
-        var scroll = new ScrollPane(cards);
-        scroll.getStyleClass().add("choice-scroll");
-        scroll.setFitToWidth(true);
-        setCenter(scroll);
-        BorderPane.setMargin(scroll, new Insets(20, 0, 20, 0));
+        choiceScroll = new ScrollPane(cards);
+        choiceScroll.getStyleClass().add("choice-scroll");
+        choiceScroll.setFitToWidth(true);
+        BorderPane.setMargin(choiceScroll, new Insets(20, 0, 20, 0));
         skip.setOnAction(event -> session.skip());
         var leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
         deck.setOnAction(event -> showDeck());
-        setBottom(new HBox(16, deck, skip, leave));
+        choiceFooter = new HBox(16, deck, skip, leave);
         sceneProperty().addListener((observable, before, after) -> {
             if (after == null && deckDialog != null) deckDialog.close();
         });
@@ -59,9 +62,25 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         refreshDeck();
+        boolean rewarding = session.run().phase().orElse(null) == RunPhase.REWARD;
+        if (rewarding) {
+            if (getCenter() != reward) {
+                setPadding(Insets.EMPTY);
+                setTop(null);
+                setBottom(null);
+                setCenter(reward);
+            }
+            reward.refresh();
+            return;
+        }
+        if (getCenter() != choiceScroll) {
+            setPadding(new Insets(24));
+            setTop(choiceHeader);
+            setCenter(choiceScroll);
+            setBottom(choiceFooter);
+        }
         var kind = session.run().choiceKind().orElse(ChoiceKind.REWARD);
         boolean upgrade = kind == ChoiceKind.UPGRADE;
-        portraits.refresh(session, session.run().phase().orElse(null) == chiikawa.common.model.RunPhase.REWARD);
         String action = switch (kind) {
             case REWARD -> "보상";
             case UPGRADE -> "강화";
