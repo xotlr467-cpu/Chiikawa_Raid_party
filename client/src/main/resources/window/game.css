@@ -499,6 +499,59 @@
 .choice-card-title { -fx-font-weight: normal; -fx-font-size: 15px; -fx-text-fill: ink; }
 .choice-card-text { -fx-font-size: 14px; -fx-text-fill: ink-soft; }
 
+.relic-altar, .ambush-crossroads {
+    -fx-background-color: #e9e2bc;
+    -fx-background-size: contain;
+    -fx-background-position: center;
+    -fx-background-repeat: no-repeat;
+}
+.relic-altar { -fx-background-image: url("../backgrounds/relic_background.png"); }
+.ambush-crossroads { -fx-background-image: url("../backgrounds/ambush_background.png"); }
+.relic-altar .screen-title, .ambush-crossroads .screen-title { -fx-font-size: 38px; -fx-text-fill: #55442a; }
+.relic-victory { -fx-font-size: 23px; -fx-text-fill: #69522d; }
+.relic-subtitle { -fx-font-size: 19px; -fx-text-fill: #513d2a; }
+.relic-altar .subtitle, .ambush-crossroads .subtitle { -fx-font-size: 15px; -fx-text-fill: #55442a; }
+.relic-clock, .relic-party-tag {
+    -fx-background-color: #fbefd6;
+    -fx-background-radius: 8;
+    -fx-border-color: #bba174;
+    -fx-border-radius: 8;
+    -fx-padding: 4 10;
+    -fx-text-fill: #534129;
+}
+.relic-clock:urgent { -fx-background-color: #ffe0b4; -fx-text-fill: #a23f24; }
+.button.relic-offer {
+    -fx-background-insets: 0;
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-border-width: 2;
+    -fx-padding: 9 12;
+    -fx-alignment: top-center;
+}
+.button.relic-shield { -fx-background-color: #f9f3db; -fx-border-color: #8b9250; }
+.button.relic-campfire { -fx-background-color: #fff0d8; -fx-border-color: #bb8652; }
+.button.relic-offer:hover { -fx-translate-y: -4; -fx-border-color: #a17429; }
+.button.relic-offer:armed { -fx-translate-y: -1; }
+.button.relic-offer:focus-visible { -fx-border-color: focus-ring; }
+.button.relic-offer.event-picked { -fx-border-color: #52733c; -fx-border-width: 3; -fx-background-color: #f1f3dc; }
+.button.ambush-bypass { -fx-background-color: #f6f4dd; -fx-border-color: #9b8961; }
+.button.ambush-bypass .relic-name { -fx-text-fill: #50623a; }
+.button.ambush-fight { -fx-background-color: #fff0d8; -fx-border-color: #b58457; }
+.button.ambush-fight .relic-name { -fx-text-fill: #8e4f2b; }
+.button.ambush-bypass:hover, .button.ambush-fight:hover { -fx-border-color: #a17429; }
+.button.ambush-bypass:focus-visible, .button.ambush-fight:focus-visible { -fx-border-color: focus-ring; }
+.button.relic-offer:resolved { -fx-border-color: #d3a248; -fx-effect: dropshadow(gaussian, #f7d77d, 10, .14, 0, 0); }
+.relic-picture { -fx-background-radius: 10; -fx-background-color: #f3ead0; }
+.relic-name { -fx-font-size: 25px; -fx-text-fill: #533e26; }
+.relic-description { -fx-font-size: 17px; -fx-text-fill: #59482f; }
+.relic-voters { -fx-font-size: 15px; -fx-text-fill: #53603a; }
+.notice-relic, .notice-ambush_bypass, .notice-ambush_fight {
+    -fx-background-color: #ffedb6;
+    -fx-border-color: #c79635;
+    -fx-text-fill: #684618;
+    -fx-effect: dropshadow(gaussian, #f4d46f, 10, .15, 0, 0);
+}
+
 /* ---------- 전투 화면 ---------- */
 /* 구도: 왼쪽에 우리 편이 함께 서고 오른쪽에 몬스터, 아래 손패 */
 .battle-stage {
@@ -662,6 +715,49 @@
 .hand-card-title { -fx-font-weight: normal; -fx-font-size: 20px; -fx-text-fill: ink; -fx-alignment: center; -fx-text-alignment: center; }
 .hand-card-picture { -fx-background-color: #f4ead9; -fx-background-radius: 8; }
 .hand-card-text { -fx-font-size: 18px; -fx-text-fill: #4a3a2e; -fx-text-alignment: center; }
+
+.reward-board { -fx-background-color: #f7e7ca; }
+.reward-title { -fx-font-size: 46px; -fx-text-fill: #694320; }
+.reward-subtitle { -fx-font-size: 23px; -fx-text-fill: #684b33; }
+.reward-clock, .reward-status {
+    -fx-background-color: #fff2d6;
+    -fx-background-radius: 9;
+    -fx-border-color: #c09a68;
+    -fx-border-radius: 9;
+    -fx-padding: 5 12;
+    -fx-font-size: 17px;
+    -fx-text-fill: #684b33;
+}
+.reward-clock:urgent { -fx-background-color: #ffe1b7; -fx-text-fill: #a23f24; }
+.reward-board .button.reward-action {
+    -fx-background-color: #fae8c9;
+    -fx-background-radius: 11;
+    -fx-border-color: #8c6442;
+    -fx-border-radius: 11;
+    -fx-text-fill: #694627;
+}
+.reward-board .button.reward-action:hover { -fx-background-color: #fff4dc; }
+.reward-board .button.reward-action:armed { -fx-background-color: #ead0a5; }
+.reward-board .button.reward-action:focus-visible { -fx-border-color: focus-ring; }
+.button.reward-card.reward-attack { -fx-background-color: #fff0e4; -fx-border-color: #bb7c56; }
+.button.reward-card.reward-defense { -fx-background-color: #eaf2ec; -fx-border-color: #829987; }
+.button.reward-card.reward-support { -fx-background-color: #fff4d6; -fx-border-color: #bd995b; }
+.button.reward-card:hover {
+    -fx-scale-x: 1.045;
+    -fx-scale-y: 1.045;
+    -fx-translate-y: -6;
+    -fx-border-color: #b78a2d;
+}
+.button.reward-card:focus-visible { -fx-border-color: focus-ring; }
+.button.reward-card:armed { -fx-translate-y: -2; }
+.button.reward-card:disabled { -fx-opacity: .82; }
+.button.reward-card:picked {
+    -fx-opacity: 1;
+    -fx-border-color: #d6a33a;
+    -fx-effect: dropshadow(gaussian, #ffd87d, 13, .22, 0, 0);
+}
+.reward-cost { -fx-padding: 3 5; -fx-background-color: #ffedba; -fx-background-radius: 8; }
+.reward-cost .label { -fx-font-size: 16px; -fx-text-fill: #684518; }
 .gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #ffffff; }
 
 /* 007: 1280×720 판과 창 여백 (contracts/window-layout.md 1번) */

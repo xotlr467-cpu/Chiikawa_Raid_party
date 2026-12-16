@@ -6,17 +6,25 @@ import chiikawa.common.protocol.RunEntries.MemberState;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import javafx.animation.FadeTransition;
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
+import javafx.util.Duration;
 
 /** 팀 투표 화면. 고를 수 있는 선택지와 투표 결과는 서버가 정한다. */
 final class TeamVotePane extends BorderPane implements GameWindow.Screen {
+    private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
+    private static final PseudoClass RESOLVED = PseudoClass.getPseudoClass("resolved");
     private final GameSession session;
     private final RunClock clock;
     private final HBox party = new HBox(12);
@@ -24,20 +32,29 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
     private final Map<TeamOffer, Label> voters = new EnumMap<>(TeamOffer.class);
     private final Label title = new Label();
     private final Label instruction = new Label();
+    private final Label victory = new Label("중간 보스 토벌 완료!");
+    private final Label subtitle = new Label("동료들과 함께 사용할 유물을 선택하세요.");
+    private final Label ambushWarning = new Label("숲길에서 고블린을 발견했습니다!");
+    private final Label ambushGuide = new Label("동료들과 함께 어떻게 행동할지 결정하세요.");
     private final HBox offers = new HBox(18);
     private TeamVoteKind shown;
     private final Label locked = new Label();
 
-    TeamVotePane(GameSession session, Runnable requestLeave) {
+    TeamVotePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
         clock = new RunClock(session);
         setPadding(new Insets(24));
         title.getStyleClass().add("screen-title");
         instruction.getStyleClass().add("subtitle");
-        setTop(new VBox(8, title, instruction, clock));
+        victory.getStyleClass().add("relic-victory");
+        subtitle.getStyleClass().add("relic-subtitle");
+        ambushWarning.getStyleClass().add("relic-victory");
+        ambushGuide.getStyleClass().add("relic-subtitle");
+        var header = new VBox(6, victory, title, subtitle, clock, instruction);
+        setTop(header);
 
         offers.setAlignment(Pos.CENTER);
-        for (TeamOffer offer : TeamOffer.values()) makeOffer(offer);
+        for (TeamOffer offer : TeamOffer.values()) makeOffer(offer, images);
         party.setAlignment(Pos.CENTER);
         locked.getStyleClass().add("status-line");
         var content = new VBox(18, party, offers, locked);
@@ -48,9 +65,14 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
         setBottom(leave);
+        clock.textProperty().addListener(observable ->
+                clock.pseudoClassStateChanged(URGENT, session.run().timeLeftMs() <= 8_000));
+        sceneProperty().addListener((observable, previous, scene) -> {
+            if (scene == null) shown = null;
+        });
     }
 
-    private void makeOffer(TeamOffer offer) {
+    private void makeOffer(TeamOffer offer, ImageCatalog images) {
         var title = new Label(offer.title());
         title.getStyleClass().add("section-title");
         var description = new Label(offer.description());
@@ -61,8 +83,61 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         voteList.setMaxWidth(340);
         var button = new Button();
         button.getStyleClass().add("choice-card");
-        button.setGraphic(new VBox(12, title, description, voteList));
-        button.setPrefSize(405, 154);
+        if (offer.isRelic()) {
+            boolean shield = offer == TeamOffer.RELIC_SHIELD;
+            var artwork = new ImageView();
+            String file = shield ? "relic_wooden_shield.png" : "relic_campfire.png";
+            images.image("backgrounds/" + file).ifPresent(artwork::setImage);
+            artwork.setPreserveRatio(true);
+            artwork.setFitWidth(148);
+            artwork.setFitHeight(148);
+            var picture = new StackPane(artwork);
+            picture.setMinHeight(148);
+            picture.getStyleClass().add("relic-picture");
+            title.getStyleClass().add("relic-name");
+            description.getStyleClass().add("relic-description");
+            voteList.getStyleClass().add("relic-voters");
+            for (Label label : List.of(description, voteList)) {
+                label.setPrefWidth(246);
+                label.setMaxWidth(246);
+                label.setAlignment(Pos.CENTER);
+                label.setTextAlignment(TextAlignment.CENTER);
+            }
+            description.setMinHeight(46);
+            voteList.setMinHeight(58);
+            var panel = new VBox(6, picture, title, description, voteList);
+            panel.setAlignment(Pos.TOP_CENTER);
+            button.setGraphic(panel);
+            button.getStyleClass().addAll("relic-offer", shield ? "relic-shield" : "relic-campfire");
+            button.setMinSize(276, 316);
+            button.setPrefSize(276, 316);
+            button.setMaxSize(276, 316);
+        } else if (offer == TeamOffer.AMBUSH_SKIP || offer == TeamOffer.AMBUSH_FIGHT) {
+            boolean bypass = offer == TeamOffer.AMBUSH_SKIP;
+            description.setText(bypass ? "전투를 피하고 다음 경로로 이동합니다."
+                    : "고블린과 싸워 승리하면 일반 전투 보상 카드를 획득합니다.");
+            title.getStyleClass().add("relic-name");
+            description.getStyleClass().add("relic-description");
+            voteList.getStyleClass().add("relic-voters");
+            for (Label label : List.of(description, voteList)) {
+                label.setPrefWidth(236);
+                label.setMaxWidth(236);
+                label.setAlignment(Pos.CENTER);
+                label.setTextAlignment(TextAlignment.CENTER);
+            }
+            description.setMinHeight(46);
+            voteList.setMinHeight(67);
+            var panel = new VBox(6, title, description, voteList);
+            panel.setAlignment(Pos.TOP_CENTER);
+            button.setGraphic(panel);
+            button.getStyleClass().addAll("relic-offer", bypass ? "ambush-bypass" : "ambush-fight");
+            button.setMinSize(272, 180);
+            button.setPrefSize(272, 180);
+            button.setMaxSize(272, 180);
+        } else {
+            button.setGraphic(new VBox(12, title, description, voteList));
+            button.setPrefSize(405, 154);
+        }
         button.setOnAction(event -> session.vote(offer.name()));
         buttons.put(offer, button);
         voters.put(offer, voteList);
@@ -74,27 +149,43 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         clock.refresh();
         var run = session.run();
         TeamVoteKind kind = run.teamVoteKind();
+        boolean relic = kind == TeamVoteKind.RELIC;
+        boolean illustrated = relic || kind == TeamVoteKind.AMBUSH;
         if (shown != kind) {
             shown = kind;
-            title.setText(kind.title());
+            title.setText(relic ? "팀 유물 선택" : kind.title());
             instruction.setText("동점은 방장 표를 따릅니다. 표가 없으면 ‘" + kind.offers().getFirst().title() + "’가 선택됩니다.");
             offers.getChildren().setAll(kind.offers().stream().map(buttons::get).toList());
+            configureLayout(kind);
         }
         var ownVote = run.voteOf(session.room().nickname()).orElse("");
         party.getChildren().setAll(run.party().orElse(List.of()).stream()
                 .filter(member -> member.state() != MemberState.LEFT)
-                .map(member -> new Label(member.nickname() + " · HP " + member.hp() + "/" + member.maxHp()))
+                .map(member -> {
+                    var label = new Label(member.nickname() + " · HP " + member.hp() + "/" + member.maxHp());
+                    if (illustrated) label.getStyleClass().add("relic-party-tag");
+                    return label;
+                })
                 .toList());
         for (TeamOffer offer : kind.offers()) {
             Button button = buttons.get(offer);
             button.setDisable(!run.options().contains(offer.name()));
-            String names = String.join(", ", run.votes().stream().filter(vote -> vote.node().equals(offer.name()))
-                    .map(vote -> vote.nickname()).toList());
+            var names = run.votes().stream().filter(vote -> vote.node().equals(offer.name()))
+                    .map(vote -> vote.nickname()).toList();
             boolean selected = offer.name().equals(ownVote);
-            String summary = (selected ? "내 선택 · " : "") + (names.isEmpty() ? "아직 투표 없음" : names);
+            String summary = illustrated
+                    ? (selected ? "✓ 내 선택 · " : "") + names.size() + "표"
+                        + (names.isEmpty() ? "" : "\n" + String.join(", ", names))
+                    : (selected ? "내 선택 · " : "") + (names.isEmpty() ? "아직 투표 없음" : String.join(", ", names));
             voters.get(offer).setText(summary);
             button.getStyleClass().remove("event-picked");
             if (selected) button.getStyleClass().add("event-picked");
+            if (kind == TeamVoteKind.AMBUSH) {
+                var result = session.notice().map(Notice::kind).orElse(null);
+                button.pseudoClassStateChanged(RESOLVED,
+                        offer == TeamOffer.AMBUSH_SKIP && result == Notice.Kind.AMBUSH_BYPASS
+                        || offer == TeamOffer.AMBUSH_FIGHT && result == Notice.Kind.AMBUSH_FIGHT);
+            }
             button.setAccessibleText(offer.title() + " · " + offer.description() + " · " + summary);
         }
         locked.setText(switch (kind) {
@@ -106,5 +197,41 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                     : "덱 정리가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
             case AMBUSH, RELIC -> "";
         });
+    }
+
+    private void configureLayout(TeamVoteKind kind) {
+        boolean relic = kind == TeamVoteKind.RELIC;
+        boolean ambush = kind == TeamVoteKind.AMBUSH;
+        boolean illustrated = relic || ambush;
+        getStyleClass().removeAll("relic-altar", "ambush-crossroads");
+        if (relic) getStyleClass().add("relic-altar");
+        if (ambush) getStyleClass().add("ambush-crossroads");
+        var header = (VBox) getTop();
+        var content = (VBox) getCenter();
+        // The party row belongs to the header at the crossroads and to the center elsewhere.
+        header.getChildren().remove(party);
+        content.getChildren().remove(party);
+        clock.getStyleClass().remove("relic-clock");
+        if (illustrated) clock.getStyleClass().add("relic-clock");
+        header.setAlignment(illustrated ? Pos.TOP_CENTER : Pos.TOP_LEFT);
+        header.setSpacing(illustrated ? 5 : 8);
+        header.getChildren().setAll(switch (kind) {
+            case RELIC -> List.of(victory, title, subtitle, instruction, clock);
+            case AMBUSH -> List.of(title, ambushWarning, ambushGuide, instruction, clock, party);
+            default -> List.of(title, instruction, clock);
+        });
+        offers.setSpacing(ambush ? 310 : 18);
+        content.getChildren().setAll(switch (kind) {
+            case RELIC -> List.of(offers, party);
+            case AMBUSH -> List.of(offers);
+            default -> List.of(party, offers, locked);
+        });
+        content.setSpacing(relic ? 14 : 18);
+        if (relic) {
+            var fade = new FadeTransition(Duration.millis(240), offers);
+            fade.setFromValue(.45);
+            fade.setToValue(1);
+            fade.play();
+        }
     }
 }
