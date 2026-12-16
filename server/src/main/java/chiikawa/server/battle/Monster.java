@@ -1,5 +1,6 @@
 package chiikawa.server.battle;
 
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.model.MonsterAction;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.protocol.BattleEntries;
@@ -22,7 +23,13 @@ final class Monster extends Combatant {
 
     /** @param playerCount 전투를 시작한 인원 (1~3) */
     static Monster of(MonsterKind kind, int playerCount) {
-        return new Monster(kind, kind.maxHp(playerCount));
+        return of(kind, playerCount, Difficulty.DEFAULT);
+    }
+
+    /** 019: 난이도 배율을 최대 HP에 건다. 보통이면 기존 수치 그대로이다. */
+    static Monster of(MonsterKind kind, int playerCount, Difficulty difficulty) {
+        int base = kind.maxHp(playerCount);
+        return new Monster(kind, difficulty == null ? base : difficulty.scaleHp(base));
     }
 
     /** 002 전투의 몬스터(데카츠요). 시험에서 쓴다. */

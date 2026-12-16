@@ -1,5 +1,6 @@
 package chiikawa.client.window;
 
+import chiikawa.common.protocol.ShopActions;
 import chiikawa.client.BattleView;
 import chiikawa.client.BattleLogText;
 import chiikawa.client.RoomView;
@@ -23,6 +24,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /**
  * 창 하나의 화면 상태. 받은 메시지로 어느 화면을 보일지와 알림을 정하고, 서버 상태는 RoomView·BattleView에 맡긴다.
@@ -36,7 +39,8 @@ public final class GameSession {
 
     /** 이 거절을 받으면 서버가 더는 받아 주지 않으므로 연결을 닫는다. 닉네임 거절은 연결을 두고 다시 시도한다. */
     private static final Set<String> CLOSING_HELLO_REJECTS = Set.of(
-            RejectCode.ROOM_FULL.name(), RejectCode.GAME_IN_PROGRESS.name(), RejectCode.VERSION_MISMATCH.name());
+            RejectCode.ROOM_FULL.name(), RejectCode.GAME_IN_PROGRESS.name(), RejectCode.VERSION_MISMATCH.name(),
+            RejectCode.RESUME_INVALID.name(), RejectCode.RESUME_BUSY.name());
 
     private final Outbox outbox;
     private RoomView room = new RoomView();
@@ -48,6 +52,11 @@ public final class GameSession {
     private boolean connectionOpen;
     private String connectedHost;
     private int connectedPort;
+    // 서버가 이 창에만 발급한 값. 명시적으로 나가거나 다른 주소로 접속할 때 폐기한다.
+    private String sessionToken;
+    private String resumeNickname;
+    private long resumeDeadline;
+    private final LongSupplier nanoTime;
     /** HELLO를 보내고 답을 기다린다. 그동안 접속 버튼을 다시 누를 수 없다. */
     private boolean connecting;
     private List<StateChange> changes = List.of();
@@ -132,7 +141,34 @@ public final class GameSession {
     }
 
     public GameSession(Outbox outbox) {
+        this(outbox, System::nanoTime);
+    }
+
+    GameSession(Outbox outbox, LongSupplier nanoTime) {
+        this.nanoTime = Objects.requireNonNull(nanoTime);
         this.outbox = Objects.requireNonNull(outbox);
+    }
+
+    private void forgetSession() {
+        sessionToken = null;
+        resumeNickname = null;
+    }
+
+    /** 같은 주소, 포트, 닉네임으로만 재접속을 제안한다. 최종 만료 판단은 서버에서 한다. */
+    long resumeSeconds(String host, String portText, String nickname) {
+        if (resumeNickname == null || screen != ScreenState.CONNECT) return 0;
+        long remaining = resumeDeadline - nanoTime.getAsLong();
+        if (remaining <= 0) {
+            forgetSession();
+            return 0;
+        }
+        if (!connectedHost.equals(host.trim()) || !resumeNickname.equals(nickname.strip())) return 0;
+        try {
+            if (Integer.parseInt(portText.trim()) != connectedPort) return 0;
+        } catch (NumberFormatException invalidPort) {
+            return 0;
+        }
+        return TimeUnit.NANOSECONDS.toSeconds(remaining - 1) + 1;
     }
 
     public void onChange(Runnable listener) {
@@ -185,6 +221,7 @@ public final class GameSession {
 
     public void choose(String option) {
         if (!canChoose() || (!Message.SKIP.equals(option)
+                && !(run.phase().orElse(null) == RunPhase.SHOP && ShopActions.isAction(option))
                 && run.choices().stream().noneMatch(choice -> choice.id().equals(option)))) return;
         choicePending = true;
         sound(SoundCue.TAP);
@@ -302,7 +339,9 @@ public final class GameSession {
             changed();
             return;
         }
-        Message hello = Message.hello(nickname.trim());
+        boolean resume = resumeSeconds(host, portText, nickname) > 0;
+        Message hello = resume ? Message.resumeHello(resumeNickname, sessionToken)
+                : Message.helloWithResume(nickname.trim());
         try {
             new chiikawa.common.protocol.MessageCodec().encode(hello);
         } catch (chiikawa.common.protocol.MessageFormatException exception) {
@@ -311,6 +350,7 @@ public final class GameSession {
             changed();
             return;
         }
+        if (!resume) forgetSession();
         connecting = true;
         sound(SoundCue.TAP);
         if (connectionOpen && host.trim().equals(connectedHost) && port == connectedPort) {
@@ -334,6 +374,12 @@ public final class GameSession {
             notice = new Notice(UNREADY_FIRST_TEXT, Notice.Kind.INFO);
         }
         changed();
+    }
+
+    void changeDifficulty(chiikawa.common.model.Difficulty difficulty) {
+        if (room.canChangeDifficulty()) {
+            request(Message.difficulty(difficulty));
+        }
     }
 
     public void ready() {
@@ -389,6 +435,7 @@ public final class GameSession {
     /** 서버에서 받은 메시지 하나를 적용한다. */
     public void accept(Message message) {
         var previousPhase = run.phase();
+        boolean wasRefreshed = run.shopRefreshed();
         var previousScreen = screen;
         // MOVE precedes HAND and BATTLE_STATE. Reset here so the new hand is retained.
         if (message.type() == MessageType.RUN_LOG && message.field(Message.EVENT).orElse("").equals("MOVE")
@@ -469,6 +516,8 @@ public final class GameSession {
                 }
             }
             case WELCOME -> {
+                sessionToken = message.field(Message.SESSION).filter(value -> !value.isBlank()).orElse(null);
+                resumeNickname = null;
                 connecting = false;
                 if (screen != ScreenState.LOBBY) sound(SoundCue.JOIN);
                 screen = ScreenState.LOBBY;
@@ -513,7 +562,12 @@ public final class GameSession {
                     screen = ScreenState.CHOICE;
                 }
             }
+            case CHOICES -> {
+                if (!wasRefreshed && run.shopRefreshed()) choicePending = false;
+            }
             case RUN_LOG -> {
+                // 같은 종류의 칸이 투표 없이 연속으로 나올 수도 있다.
+                if ("MOVE".equals(message.field(Message.EVENT).orElse(""))) choicePending = false;
                 if ("EVENT_RESULT".equals(message.field(Message.EVENT).orElse(""))) {
                     var offer = chiikawa.common.model.TeamOffer.valueOf(message.field(Message.VALUE).orElseThrow());
                     notice = offer.isRelic() ? new Notice("팀 유물 획득! · " + offer.title(), Notice.Kind.RELIC)
@@ -551,7 +605,14 @@ public final class GameSession {
             changed();
             return;
         }
-        returnToConnect(new Notice(DISCONNECTED_TEXT, Notice.Kind.DISCONNECTED));
+        if (sessionToken != null && "IN_GAME".equals(room.phase())) {
+            resumeNickname = room.nickname();
+            resumeDeadline = nanoTime.getAsLong() + TimeUnit.SECONDS.toNanos(Protocol.RESUME_SECONDS);
+        } else if (screen != ScreenState.CONNECT) {
+            forgetSession();
+        }
+        // 재시도 중 통신이 또 끊기면 기존 만료 시각을 그대로 쓴다.
+        resetViews(new Notice(DISCONNECTED_TEXT, Notice.Kind.DISCONNECTED));
         sound(SoundCue.ERROR);
         changed();
     }
@@ -607,6 +668,8 @@ public final class GameSession {
     }
 
     private void helloRejected(String code) {
+        // 서버가 이전 연결의 끊김을 아직 감지하지 못했다면 남은 시간 안에 다시 시도한다.
+        if (!RejectCode.RESUME_BUSY.name().equals(code)) forgetSession();
         connecting = false;
         if (CLOSING_HELLO_REJECTS.contains(code)) {
             outbox.close();
@@ -621,6 +684,11 @@ public final class GameSession {
     }
 
     private void returnToConnect(Notice reason) {
+        forgetSession();
+        resetViews(reason);
+    }
+
+    private void resetViews(Notice reason) {
         lastRttMs = -1;
         chatEntries.clear();
         chatReceived = 0;

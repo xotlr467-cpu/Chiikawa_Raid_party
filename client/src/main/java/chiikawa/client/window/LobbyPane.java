@@ -2,6 +2,7 @@ package chiikawa.client.window;
 
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.PlayerEntry;
+import chiikawa.common.model.Difficulty;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ final class LobbyPane implements GameWindow.Screen {
     private final Map<Character, Label> pickedBy = new EnumMap<>(Character.class);
     private final Map<Character, CharacterSprite> sprites = new EnumMap<>(Character.class);
     private final Map<Character, String> readyOwners = new EnumMap<>(Character.class);
+    private final Map<Difficulty, Button> levels = new EnumMap<>(Difficulty.class);
     private final Label playersTitle = new Label();
     private final VBox playerRows = new VBox(8);
     private final Button ready = new Button("준비");
@@ -79,6 +81,19 @@ final class LobbyPane implements GameWindow.Screen {
         place(board, ready, width, height, 0.317, 0.883, 0.134, 0.060);
         place(board, unready, width, height, 0.317, 0.883, 0.134, 0.060);
         place(board, start, width, height, 0.466, 0.883, 0.156, 0.060);
+        HBox selector = new HBox(8);
+        selector.setAlignment(Pos.CENTER);
+        Label label = new Label("난이도 · 적 HP");
+        label.setStyle("-fx-font-size: 20px; -fx-text-fill: #563d37;");
+        selector.setStyle("-fx-background-color: #fff8eb; -fx-background-radius: 20;");
+        selector.getChildren().add(label);
+        for (Difficulty level : Difficulty.values()) {
+            Button button = new Button(level.displayName() + " " + level.hpPercent() + "%");
+            button.setOnAction(event -> session.changeDifficulty(level));
+            levels.put(level, button);
+            selector.getChildren().add(button);
+        }
+        place(board, selector, width, height, 0.156, 0.773, 0.495, 0.077);
         var scale = new javafx.scene.transform.Scale(1, 1, 0, 0);
         board.getTransforms().add(scale);
         root.getChildren().add(new javafx.scene.Group(board));
@@ -120,7 +135,11 @@ final class LobbyPane implements GameWindow.Screen {
     private Button characterCard(Character character, ImageCatalog images) {
         Label name = new Label(character.displayName());
         name.getStyleClass().add("card-name");
-        Label role = new Label(character.role() + " · HP " + character.maxHp());
+        Label role = new Label(character.role() + " · HP " + character.maxHp() + "\n" + switch (character) {
+            case CHIIKAWA -> "HP 절반 이하일 때\n라운드 시작 보호막 +3";
+            case HACHIWARE -> "매 전투 첫 차례에\n기력 +1";
+            case USAGI -> "내 차례 세 번째 공격\n타격당 피해 +3";
+        });
         role.getStyleClass().add("reception-card-role");
         Label picked = new Label();
         picked.getStyleClass().add("picked-by");
@@ -132,16 +151,18 @@ final class LobbyPane implements GameWindow.Screen {
         picked.setAlignment(Pos.TOP_CENTER);
         pickedBy.put(character, picked);
 
-        var sprite = images.sprite(character, 125);
+        var sprite = images.sprite(character, 92);
         sprites.put(character, sprite);
-        VBox content = new VBox(5, sprite, name, role, picked);
-        role.setWrapText(true);
+        VBox content = new VBox(2, sprite, name, role, picked);
+        role.setStyle("-fx-font-size: 18px; -fx-text-alignment: center;");
+        role.setMinHeight(Region.USE_PREF_SIZE);
         role.setMaxWidth(215);
         role.setAlignment(Pos.CENTER);
         content.setAlignment(Pos.CENTER);
 
         Button card = new Button(character.displayName());
         card.setGraphic(content);
+        card.setTooltip(new javafx.scene.control.Tooltip(character.passive()));
         card.setContentDisplay(ContentDisplay.GRAPHIC_ONLY); // 글자는 화면 읽기 도구용으로만 둔다
         card.getStyleClass().add("character-card");
         // 고른 사람 이름 길이와 상관없이 세 카드 크기를 같게 둔다.
@@ -159,6 +180,12 @@ final class LobbyPane implements GameWindow.Screen {
 
     @Override
     public void refresh() {
+        levels.forEach((level, button) -> {
+            boolean chosen = level == session.room().difficulty();
+            button.setDisable(chosen || !session.room().canChangeDifficulty());
+            button.setStyle("-fx-font-size: 19px; -fx-padding: 8 12; -fx-opacity: 1;"
+                    + (chosen ? "-fx-background-color: #865043; -fx-text-fill: white;" : ""));
+        });
         List<PlayerEntry> players = session.room().players();
         Optional<PlayerEntry> me = session.me();
         String myName = session.room().nickname();

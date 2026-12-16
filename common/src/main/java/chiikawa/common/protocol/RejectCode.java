@@ -33,9 +33,17 @@ public enum RejectCode {
     OPTION_INVALID("고를 수 없는 항목입니다"),
     // 014 상점
     NOT_ENOUGH_GOLD("골드가 부족합니다"),
+    // 027 상점 확장
+    RELIC_OWNED("팀 유물이 이미 있습니다"),
+    REFRESH_UNAVAILABLE("새로고침은 구매 전에 한 번만 할 수 있습니다"),
     CHAT_EMPTY("채팅 내용을 입력하세요"),
     CHAT_TOO_LONG("채팅은 200자까지 보낼 수 있습니다"),
-    CHAT_TOO_FAST("채팅은 1초에 한 번 보낼 수 있습니다");
+    CHAT_TOO_FAST("채팅은 1초에 한 번 보낼 수 있습니다"),
+    // 019 난이도
+    DIFFICULTY_INVALID("없는 난이도입니다"),
+    // 029 재접속
+    RESUME_BUSY("기존 연결을 확인 중입니다. 잠시 뒤 다시 시도하세요"),
+    RESUME_INVALID("돌아갈 자리가 없습니다. 다시 접속하세요");
 
     private final String defaultMessage;
 

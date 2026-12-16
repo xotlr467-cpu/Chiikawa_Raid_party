@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RematchProtocolTest {
     @Test void versionAndRejectionAreExplicit() {
-        assertEquals(9, Protocol.VERSION);
+        assertEquals(10, Protocol.VERSION);
         assertEquals("경기가 끝난 뒤 다시 할 수 있습니다", RejectCode.NOT_FINISHED.defaultMessage());
     }
     @Test void rematchAndConsensusRoundTrip() {

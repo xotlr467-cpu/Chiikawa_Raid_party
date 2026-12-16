@@ -1,8 +1,10 @@
 package chiikawa.server.run;
 
+import chiikawa.common.protocol.ShopActions;
 import static chiikawa.server.run.RunResult.Outgoing.all;
 import static chiikawa.server.run.RunResult.Outgoing.to;
 
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.model.RunPhase;
@@ -75,6 +77,7 @@ public final class Run {
     static final int BOX_DAMAGE_PERCENT = 10;
 
     private final RunMap map;
+    private final Difficulty difficulty;
     private final List<RunPlayer> players;
     private final Random random;
     private final RunStatistics statistics;
@@ -89,6 +92,10 @@ public final class Run {
     /** 보상·강화 중 사람별 후보. 연결된 사람만 있다. */
     private final Map<String, List<ChoiceOption>> offers = new LinkedHashMap<>();
     private final Set<String> picked = new HashSet<>();
+    /** 027: 이번 상점에서 새로고침을 쓴 사람. */
+    private final Set<String> refreshed = new HashSet<>();
+    /** 027: 이번 상점에서 살 수 있는 팀 유물. 팀에 유물이 있거나 누가 샀으면 null. */
+    private TeamOffer shopRelic;
     /** 새로 얻는 카드의 번호. 판 안에서 겹치지 않는다. */
     private int nextCardId;
     private final TeamRescue rescue = new TeamRescue();
@@ -100,11 +107,21 @@ public final class Run {
 
     /** @param roomPlayers 방 플레이어 (들어온 순서, 1~3명, 모두 캐릭터를 고른 상태) */
     public Run(List<PlayerEntry> roomPlayers, Random random) {
-        this(roomPlayers, RunMap.generate(random), random);
+        this(roomPlayers, random, Difficulty.DEFAULT);
+    }
+
+    /** 019: 방장이 고른 난이도로 판을 만든다. 모든 전투의 적 최대 HP에 배율을 건다. */
+    public Run(List<PlayerEntry> roomPlayers, Random random, Difficulty difficulty) {
+        this(roomPlayers, RunMap.generate(random), random, difficulty);
     }
 
     /** 시험에서 지도를 정해 둘 때 쓴다. */
     Run(List<PlayerEntry> roomPlayers, RunMap map, Random random) {
+        this(roomPlayers, map, random, Difficulty.DEFAULT);
+    }
+
+    Run(List<PlayerEntry> roomPlayers, RunMap map, Random random, Difficulty difficulty) {
+        this.difficulty = difficulty == null ? Difficulty.DEFAULT : difficulty;
         this.map = map;
         this.random = random;
         List<RunPlayer> created = new ArrayList<>();
@@ -114,6 +131,11 @@ public final class Run {
         this.players = List.copyOf(created);
         this.statistics = new RunStatistics(created.stream().map(RunPlayer::nickname).toList());
         this.nextCardId = 1 + created.stream().mapToInt(player -> player.deck().size()).sum();
+    }
+
+    /** 019: 이 판의 난이도. */
+    public Difficulty difficulty() {
+        return difficulty;
     }
 
     // ---- 요청 ----
@@ -172,7 +194,16 @@ public final class Run {
             return new RunResult.Rejected(RejectCode.ALREADY_CHOSEN);
         }
         List<Outgoing> out = new ArrayList<>();
-        if (Message.SKIP.equals(option)) {
+        if (phase == RunPhase.SHOP && ShopActions.isAction(option)) {
+            Optional<RejectCode> rejected = shopAction(chooser.get(), option, out);
+            if (rejected.isPresent()) {
+                return new RunResult.Rejected(rejected.get());
+            }
+            if (ShopActions.REFRESH.equals(option)) {
+                // 새로고침은 최종 행동이 아니다. 고른 것으로 치지 않는다.
+                return new RunResult.Accepted(out);
+            }
+        } else if (Message.SKIP.equals(option)) {
             out.add(all(Message.runLog(LogEvent.SKIP, nickname, "")));
         } else {
             Optional<ChoiceOption> chosen = offers.getOrDefault(nickname, List.of()).stream()
@@ -269,6 +300,26 @@ public final class Run {
         };
     }
 
+    /** 재접속한 사람의 현재 상태. 타이머, 투표, 지급된 카드 및 선택 결과를 바꾸지 않는다. */
+    public List<Message> reconnectSnapshot(String nickname, long timeLeftMs) {
+        var owner = find(nickname).filter(RunPlayer::connected).orElseThrow();
+        List<Outgoing> out = new ArrayList<>();
+        out.add(to(nickname, map.toMessage()));
+        if (phase.isOver()) out.add(to(nickname, statistics.snapshot().toMessage()));
+        out.add(to(nickname, snapshot(timeLeftMs)));
+        if (phase == RunPhase.BATTLE) {
+            out.add(to(nickname, battle.handSnapshot(nickname)));
+            out.add(to(nickname, battle.snapshot(timeLeftMs)));
+        } else if (choosing() && !picked.contains(nickname)) {
+            var candidates = offers.get(nickname);
+            out.add(to(nickname, phase == RunPhase.SHOP
+                    ? shopSnapshot(nickname).orElseThrow()
+                    : Message.choices(ChoiceKind.valueOf(phase.name()), candidates)));
+        }
+        sendDeck(owner, out);
+        return out.stream().map(Outgoing::message).toList();
+    }
+
     /** 지금 판 상태 (RUN_STATE). */
     public Message snapshot(long timeLeftMs) {
         boolean voting = phase.isVoting();
@@ -291,8 +342,8 @@ public final class Run {
         }
         List<String> shownOptions = voting ? options : List.of();
         long shownTimeLeftMs = timerLimitMs() > 0 && phase != RunPhase.BATTLE ? timeLeftMs : 0;
-        // 지도와 상인 투표에 현재 동료 HP를 함께 보낸다.
-        Message state = voting
+        // 투표와 상점에 현재 동료 HP를 함께 보낸다.
+        Message state = voting || phase == RunPhase.SHOP
                 ? Message.runState(phase, floor(), node, path, shownOptions, voteList, waiting, shownTimeLeftMs,
                         totalRounds(), party())
                 : Message.runState(phase, floor(), node, path, shownOptions, voteList, waiting, shownTimeLeftMs,
@@ -431,6 +482,12 @@ public final class Run {
         phase = kind;
         offers.clear();
         picked.clear();
+        refreshed.clear();
+        shopRelic = null;
+        if (kind == RunPhase.SHOP && relic == null) {
+            var pool = TeamOffer.relics();
+            shopRelic = pool.get(random.nextInt(pool.size()));
+        }
         for (RunPlayer player : players) {
             if (player.connected()) {
                 offers.put(player.nickname(), offerer.apply(player));
@@ -440,15 +497,91 @@ public final class Run {
         ChoiceKind choiceKind = ChoiceKind.valueOf(kind.name());
         offers.forEach((nickname, candidates) -> {
             out.add(to(nickname, kind == RunPhase.SHOP
-                    ? Message.shopChoices(candidates, Shop.prices(candidates), player(nickname).gold())
+                    ? shopChoices(nickname)
                     : Message.choices(choiceKind, candidates)));
             sendDeck(player(nickname), out);
         });
     }
 
+    private Message shopChoices(String nickname) {
+        List<ChoiceOption> candidates = offers.getOrDefault(nickname, List.of());
+        Message choices = Message.shopChoices(candidates, Shop.prices(candidates), player(nickname).gold(), shopRelic);
+        return refreshed.contains(nickname) ? choices.withField(Message.REFRESHED, "true") : choices;
+    }
+
+    /**
+     * 027 상점 특수 행동. 받아들이면 결제·효과·기록을 out에 담고 빈 값을, 아니면 거절 코드를 돌려준다.
+     * 새로고침 외에는 최종 행동이며 부른 쪽이 고른 것으로 처리한다. 게임 스레드에서만 부르므로
+     * 유물 동시 구매는 먼저 처리된 사람만 성공하고 뒤 사람은 {@link RejectCode#RELIC_OWNED}를 받는다.
+     */
+    private Optional<RejectCode> shopAction(RunPlayer player, String option, List<Outgoing> out) {
+        String nickname = player.nickname();
+        if (ShopActions.REFRESH.equals(option)) {
+            if (refreshed.contains(nickname)) return Optional.of(RejectCode.REFRESH_UNAVAILABLE);
+            if (player.gold() < ShopActions.REFRESH_PRICE) return Optional.of(RejectCode.NOT_ENOUGH_GOLD);
+            player.spendGold(ShopActions.REFRESH_PRICE);
+            refreshed.add(nickname);
+            offers.put(nickname, Rewards.refresh(player.character(), offers.get(nickname), random));
+            out.add(all(Message.runLog(LogEvent.SHOP_SERVICE, nickname, "REFRESH:" + ShopActions.REFRESH_PRICE)));
+            out.add(to(nickname, shopChoices(nickname)));
+            sendDeck(player, out);
+            return Optional.empty();
+        }
+        if (ShopActions.HEAL.equals(option)) {
+            if (player.hp() == 0 || player.hp() >= player.maxHp()) return Optional.of(RejectCode.OPTION_INVALID);
+            if (player.gold() < ShopActions.HEAL_PRICE) return Optional.of(RejectCode.NOT_ENOUGH_GOLD);
+            player.spendGold(ShopActions.HEAL_PRICE);
+            out.add(all(Message.runLog(LogEvent.SHOP_SERVICE, nickname, "HEAL:" + ShopActions.HEAL_PRICE)));
+            heal(player, Math.max(1, player.maxHp() * ShopActions.HEAL_PERCENT / 100), out);
+            sendDeck(player, out);
+            return Optional.empty();
+        }
+        if (ShopActions.RELIC.equals(option)) {
+            if (relic != null) return Optional.of(RejectCode.RELIC_OWNED);
+            if (shopRelic == null) return Optional.of(RejectCode.OPTION_INVALID);
+            if (player.gold() < ShopActions.RELIC_PRICE) return Optional.of(RejectCode.NOT_ENOUGH_GOLD);
+            TeamOffer bought = shopRelic;
+            player.spendGold(ShopActions.RELIC_PRICE);
+            shopRelic = null;
+            out.add(all(Message.runLog(LogEvent.SHOP_SERVICE, nickname, bought.name() + ":" + ShopActions.RELIC_PRICE)));
+            gainRelic(bought, out);
+            sendDeck(player, out);
+            // 아직 고르는 다른 사람의 상점에서 유물을 내린다.
+            for (String other : offers.keySet()) {
+                if (!other.equals(nickname) && !picked.contains(other) && find(other).map(RunPlayer::connected).orElse(false)) {
+                    out.add(to(other, shopChoices(other)));
+                }
+            }
+            return Optional.empty();
+        }
+        Optional<String> target = ShopActions.removeTarget(option);
+        if (target.isPresent()) {
+            Optional<Card> card = player.deck().stream().filter(entry -> entry.id().equals(target.get())).findFirst();
+            if (card.isEmpty() || player.deck().size() <= ShopActions.MIN_DECK_SIZE) {
+                return Optional.of(RejectCode.OPTION_INVALID);
+            }
+            if (player.gold() < ShopActions.REMOVE_PRICE) return Optional.of(RejectCode.NOT_ENOUGH_GOLD);
+            player.spendGold(ShopActions.REMOVE_PRICE);
+            player.removeCard(card.get().id());
+            out.add(all(Message.runLog(LogEvent.SHOP_SERVICE, nickname, "REMOVE:" + ShopActions.REMOVE_PRICE)));
+            out.add(all(Message.runLog(LogEvent.REMOVE, nickname, card.get().card().key())));
+            sendDeck(player, out);
+            return Optional.empty();
+        }
+        return Optional.of(RejectCode.OPTION_INVALID);
+    }
+
+    /** 027 재접속용: 이 사람의 지금 상점 CHOICES. 상점이 아니거나 이미 골랐으면 빈 값. */
+    public Optional<Message> shopSnapshot(String nickname) {
+        if (phase != RunPhase.SHOP || picked.contains(nickname) || !offers.containsKey(nickname)) {
+            return Optional.empty();
+        }
+        return Optional.of(shopChoices(nickname));
+    }
+
     private static void sendDeck(RunPlayer player, List<Outgoing> out) {
         var cards = player.deck().stream().map(card -> new HandCard(card.id(), card.card())).toList();
-        out.add(to(player.nickname(), Message.deck(cards)));
+        out.add(to(player.nickname(), Message.deck(cards, player.gold())));
     }
 
     /** FR-021: 연결된 사람 모두 최대 HP의 30%(내림)만큼 회복하고 기다리지 않고 다음으로 간다. */
@@ -855,7 +988,7 @@ public final class Run {
             return;
         }
         seqBase = timerSeq() + 1;
-        battle = new Battle(seats, monster, random, statistics, startShield(), rescue);
+        battle = new Battle(seats, monster, random, statistics, startShield(), rescue, difficulty);
         phase = RunPhase.BATTLE;
         BattleResult.Accepted start = (BattleResult.Accepted) battle.start();
         start.hands().forEach((nickname, message) -> out.add(to(nickname, message)));

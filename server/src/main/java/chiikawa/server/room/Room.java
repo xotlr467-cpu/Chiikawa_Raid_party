@@ -1,6 +1,7 @@
 package chiikawa.server.room;
 
 import chiikawa.common.model.Character;
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.Protocol;
@@ -21,6 +22,7 @@ public final class Room {
 
     private RoomPhase phase = RoomPhase.WAITING;
     private final List<Player> players = new ArrayList<>();
+    private Difficulty difficulty = Difficulty.DEFAULT;
 
     public RoomPhase phase() {
         return phase;
@@ -49,9 +51,40 @@ public final class Room {
         return players.isEmpty() ? Optional.empty() : Optional.of(players.get(0).nickname());
     }
 
-    /** 현재 방 상태를 담은 ROOM_STATE 메시지. */
+    /** 현재 방 상태를 담은 ROOM_STATE 메시지. 난이도가 보통이면 기존 형식 그대로이다 (019). */
     public Message snapshot() {
-        return Message.roomState(phase.name(), players(), leader().orElse(""));
+        return Message.roomState(phase.name(), players(), leader().orElse(""), difficulty);
+    }
+
+    /** 019: 방장이 고른 난이도. 처음은 보통이고, 다시 하기로 로비에 돌아와도 유지한다. */
+    public Difficulty difficulty() {
+        return difficulty;
+    }
+
+    /**
+     * 019 난이도 변경 (DIFFICULTY). 대기 중인 로비에서 방장만 바꿀 수 있다. 같은 값이면 변화 없음.
+     * 준비 상태는 그대로 둔다.
+     */
+    public RoomResult setDifficulty(String nickname, String difficultyName) {
+        Optional<Player> requester = find(nickname);
+        if (requester.isEmpty()) {
+            return RoomResult.reject(RejectCode.NOT_JOINED);
+        }
+        if (phase != RoomPhase.WAITING) {
+            return RoomResult.reject(RejectCode.GAME_IN_PROGRESS);
+        }
+        if (requester.get() != players.get(0)) {
+            return RoomResult.reject(RejectCode.NOT_LEADER);
+        }
+        Optional<Difficulty> next = Difficulty.fromName(difficultyName);
+        if (next.isEmpty()) {
+            return RoomResult.reject(RejectCode.DIFFICULTY_INVALID);
+        }
+        if (next.get() == difficulty) {
+            return RoomResult.Accepted.unchanged();
+        }
+        difficulty = next.get();
+        return changed(List.of());
     }
 
     /**
@@ -174,6 +207,7 @@ public final class Room {
         }
         if (players.isEmpty()) {
             phase = RoomPhase.WAITING;
+            difficulty = Difficulty.DEFAULT;
         }
         return changed(List.of());
     }

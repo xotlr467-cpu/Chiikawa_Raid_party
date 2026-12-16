@@ -2,6 +2,7 @@ package chiikawa.server.battle;
 
 import chiikawa.common.model.CardKind;
 import chiikawa.common.model.CardRef;
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.model.MonsterAction;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.TargetKind;
@@ -77,6 +78,12 @@ public final class Battle {
 
     public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics,
                   int openingShield, TeamRescue rescue) {
+        this(seats, monsterKind, random, statistics, openingShield, rescue, Difficulty.DEFAULT);
+    }
+
+    /** 019: 난이도에 따라 몬스터 최대 HP에 배율을 건다. */
+    public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics,
+                  int openingShield, TeamRescue rescue, Difficulty difficulty) {
         this.rescue = rescue;
         if (seats.isEmpty() || seats.size() > Protocol.MAX_PLAYERS) {
             throw new IllegalArgumentException("인원이 올바르지 않습니다: " + seats.size());
@@ -102,7 +109,7 @@ public final class Battle {
         }
         this.players = List.copyOf(created);
         int connected = (int) seats.stream().filter(Seat::connected).count();
-        this.monster = Monster.of(monsterKind, connected);
+        this.monster = Monster.of(monsterKind, connected, difficulty);
     }
 
     /** 방 플레이어의 시작값: 최대 HP, 시작 덱(카드 번호 c1부터 차례로). */
@@ -154,6 +161,11 @@ public final class Battle {
         return isPlayerTurn() ? Optional.of(players.get(turn).nickname()) : Optional.empty();
     }
 
+    /** 재접속한 본인에게만 보낼 손패. 새 카드는 뽑지 않는다. */
+    public Message handSnapshot(String nickname) {
+        return Message.hand(player(nickname).handCards());
+    }
+
     /** 차례가 바뀔 때마다 1 늘어나는 번호. 지난 턴의 시간 초과를 가려낼 때 쓴다. */
     public long turnSeq() {
         return turnSeq;
@@ -183,6 +195,7 @@ public final class Battle {
             throw new IllegalStateException("이미 시작했습니다");
         }
         round = 1;
+        applyRoundStartPassives();
         beginPlayerTurn(firstAliveFrom(0));
         refreshIntentTarget(true);
         return accepted(List.of(), players.get(turn));
@@ -366,7 +379,15 @@ public final class Battle {
         if (result == BattleOutcome.ONGOING) {
             round += 1;
             clearAllyShields();
+            applyRoundStartPassives();
             beginPlayerTurn(firstAliveFrom(0));
+        }
+    }
+
+    /** 021: 라운드 시작 패시브(치이카와 보호막). 시작 보호막(유물)과 합산된다. */
+    private void applyRoundStartPassives() {
+        for (BattlePlayer player : players) {
+            player.applyRoundStartPassive();
         }
     }
 

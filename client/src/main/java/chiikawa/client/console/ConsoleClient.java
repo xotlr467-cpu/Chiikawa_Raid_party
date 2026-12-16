@@ -1,4 +1,5 @@
 package chiikawa.client.console;
+import chiikawa.common.protocol.ShopActions;
 import chiikawa.common.model.RunRegion;
 
 import chiikawa.client.RoomView;
@@ -8,6 +9,7 @@ import chiikawa.client.RunLogText;
 import chiikawa.client.RunView;
 import chiikawa.client.ServerConnection;
 import chiikawa.common.model.Character;
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.ChatRules;
@@ -252,8 +254,13 @@ public final class ConsoleClient {
                     case "deck" -> {
                         var cards = run.deck();
                         output.println(cards.isEmpty() ? "보상이나 강화 단계부터 내 덱을 확인할 수 있습니다"
-                                : "내 덱 · " + cards.size() + "장");
-                        chiikawa.client.DeckText.rows(cards).forEach(output::println);
+                                : "내 덱 · " + cards.size() + "장"
+                                        + run.gold().map(gold -> " · 내 골드 " + gold).orElse(""));
+                        if (run.choiceKind().orElse(null) == ChoiceKind.SHOP) {
+                            cards.forEach(card -> output.println(card.id() + " " + card.card().displayName()));
+                        } else {
+                            chiikawa.client.DeckText.rows(cards).forEach(output::println);
+                        }
                     }
                     case "hand" -> printHand();
                     case "help" -> printBattleHelp();
@@ -273,6 +280,11 @@ public final class ConsoleClient {
                 }
                 return;
             }
+            if (command[0].equalsIgnoreCase("difficulty")) {
+                changeDifficulty(command);
+                output.flush();
+                return;
+            }
             switch (line.trim().toLowerCase(java.util.Locale.ROOT)) {
                 case "ready" -> connection.send(Message.ready());
                 case "unready" -> connection.send(Message.unready());
@@ -284,10 +296,27 @@ public final class ConsoleClient {
                 }
                 case "help" -> output.println("명령: select <chiikawa|hachiware|usagi> (캐릭터 선택), "
                         + "ready (준비 완료), unready (준비 취소), start (방장만: 모두 준비하면 게임 시작), "
+                        + "difficulty <easy|normal|hard|extreme> (방장만: 난이도), "
                         + "ping (응답 속도), say <내용> (채팅), help (도움말), leave (나가기)");
                 default -> output.println("알 수 없는 명령입니다. help를 입력하세요");
             }
         }
+    }
+
+    /** 019: 방장만 로비에서 난이도를 바꾼다. 바뀐 값은 서버의 ROOM_STATE로 모두에게 보인다. */
+    private void changeDifficulty(String[] command) throws IOException {
+        var difficulty = command.length == 2 ? Difficulty.fromName(command[1]) : java.util.Optional.<Difficulty>empty();
+        if (difficulty.isEmpty()) {
+            output.println("사용법: difficulty <easy|normal|hard|extreme> (지금: " + view.difficulty().displayName() + ")");
+        } else if (!view.isLeader()) {
+            output.println("방장만 난이도를 바꿀 수 있습니다 (방장: " + view.leader() + ")");
+        } else {
+            connection.send(Message.difficulty(difficulty.get()));
+        }
+    }
+
+    static String difficultyLine(Difficulty difficulty) {
+        return "난이도: " + difficulty.displayName() + " (적 최대 HP " + difficulty.hpPercent() + "%)";
     }
 
     /** 012: 방장이고 모두 준비했을 때만 확인을 묻는다. 실제 시작 여부는 서버가 다시 검사한다. */
@@ -356,6 +385,7 @@ public final class ConsoleClient {
                     output.println("시작 조건이 바뀌어 시작 확인을 취소했습니다");
                 }
                 if (!gameStarted && !view.phase().equals("IN_GAME")) {
+                    output.println(difficultyLine(view.difficulty()));
                     for (Character character : Character.values()) {
                         String selectedBy = view.players().stream()
                                 .filter(player -> player.character() == character)
@@ -376,7 +406,8 @@ public final class ConsoleClient {
                         output.println("방장(" + view.leader() + ")이 시작하기를 기다리고 있습니다");
                     }
                     output.println("명령 안내: select <chiikawa|hachiware|usagi> / ready / unready"
-                            + (view.isLeader() ? " / start" : "") + " / say <내용> / help / leave");
+                            + (view.isLeader() ? " / start / difficulty <easy|normal|hard|extreme>" : "")
+                            + " / say <내용> / help / leave");
                 }
             }
             case GAME_START -> {
@@ -555,6 +586,8 @@ public final class ConsoleClient {
         StringBuilder roads = new StringBuilder("길:");
         run.edges().forEach(edge -> roads.append(" ").append(edge.from()).append("→").append(edge.to()));
         output.println(roads);
+        // 018: 서버가 알려 준 내 잔액. 받은 적이 없으면(예전 서버) 보이지 않는다.
+        run.gold().ifPresent(gold -> output.println("내 골드 " + gold));
     }
 
     private void printVote() {
@@ -582,6 +615,13 @@ public final class ConsoleClient {
 
     /** pick 1~3은 받은 후보의 순서, pick r2·c7처럼 번호를 바로 써도 된다. 고를 수 있는지는 서버가 정한다. */
     private void pick(String[] command) throws IOException {
+        boolean shop = run.choiceKind().orElse(null) == ChoiceKind.SHOP;
+        if (shop && command.length == 3 && command[1].equalsIgnoreCase("remove")) {
+            var card = run.deck().stream().filter(entry -> entry.id().equals(command[2])).findFirst();
+            if (card.isEmpty()) output.println("덱에 있는 카드 번호를 입력하세요");
+            else connection.send(Message.choose(ShopActions.remove(card.get().id())));
+            return;
+        }
         if (command.length != 2) {
             output.println("사용법: pick <번호|skip> (예: pick 1)");
             return;
@@ -601,7 +641,12 @@ public final class ConsoleClient {
             }
             option = run.choices().get(index - 1).id();
         } else {
-            option = choice;
+            option = shop ? switch (choice.toLowerCase(java.util.Locale.ROOT)) {
+                case "heal" -> ShopActions.HEAL;
+                case "refresh" -> ShopActions.REFRESH;
+                case "relic" -> ShopActions.RELIC;
+                default -> choice;
+            } : choice;
         }
         try {
             connection.send(Message.choose(option));
@@ -625,9 +670,15 @@ public final class ConsoleClient {
             case REWARD -> "보상 카드를 한 장 고르세요 (덱에 더해집니다)";
             case UPGRADE -> "강화할 카드를 한 장 고르세요";
             case REMOVE -> "덱에서 제거할 카드를 한 장 고르세요";
-            case SHOP -> "상점 · 카드 한 장을 사거나 pick skip으로 무료로 지나가세요"
+            case SHOP -> "상점 · 상품 하나를 사거나 pick skip으로 무료로 지나가세요"
                     + run.gold().map(gold -> " (내 골드 " + gold + ")").orElse("");
         });
+        if (kind == ChoiceKind.SHOP) {
+            if (!run.shopRefreshed()) output.println("pick refresh · 카드 새로고침 1회 " + ShopActions.REFRESH_PRICE + "골드 (구매 전)");
+            output.println("pick heal · 최대 HP의 " + ShopActions.HEAL_PERCENT + "% 회복 " + ShopActions.HEAL_PRICE + "골드");
+            run.shopRelic().ifPresent(item -> output.println("pick relic · " + item.title() + " " + ShopActions.RELIC_PRICE + "골드 · " + item.description()));
+            output.println("pick remove <카드번호> · 카드 제거 " + ShopActions.REMOVE_PRICE + "골드 · deck으로 번호 확인");
+        }
         int order = 1;
         for (ChoiceOption option : run.choices()) {
             var card = kind == ChoiceKind.UPGRADE ? option.card().upgrade() : option.card();
@@ -650,7 +701,7 @@ public final class ConsoleClient {
         String kind = switch (run.phase().orElseThrow()) {
             case REWARD -> "보상을";
             case REMOVE -> "제거할 카드를";
-            case SHOP -> "상점에서 살 카드를";
+            case SHOP -> "상점 상품을";
             default -> "강화할 카드를";
         };
         if (run.waiting().isEmpty()) {

@@ -1,6 +1,12 @@
-# 랜덤 이벤트·팀 유물·아노코 2페이즈 (규약 v9)
+# 랜덤 이벤트·팀 유물·아노코 2페이즈 (규약 v10)
 
-서버와 클라이언트는 `HELLO version=9`을 사용한다. 이전 버전과 달리 지도 칸 종류, 상점 가격과 골드, 팀 투표 선택지와 신규 카드가 추가되므로 v8 이하는 `VERSION_MISMATCH`로 거절한다. UTF-8 한 줄, 최대 1024바이트 및 단계 타이머를 유지한다.
+서버와 클라이언트는 `HELLO version=10`을 사용한다. 난이도, 상점 행동과 재접속이 추가되므로 v9 이하는 `VERSION_MISMATCH`로 거절한다. UTF-8 한 줄, 최대 1024바이트 및 단계 타이머를 유지한다.
+
+## 로비와 재접속
+
+방장이 로비에서 `DIFFICULTY difficulty=EASY|NORMAL|HARD|EXTREME` 중 한 값을 요청한다. ROOM_STATE에서 difficulty를 생략하면 NORMAL이다.
+
+창은 HELLO에 `resume=1`을 추가해 WELCOME의 개인 session 값을 받는다. 게임 중 단절 후 60초 이내 같은 nickname과 session으로 HELLO를 보내면 공개 상태와 본인 손패·덱·선택 정보를 다시 받는다. 타이머는 계속 진행한다. 기존 연결 정리 중에는 RESUME_BUSY, 만료 또는 불일치에는 RESUME_INVALID를 반환한다. LEAVE는 즉시 자리를 지운다.
 
 ## 팀 투표
 

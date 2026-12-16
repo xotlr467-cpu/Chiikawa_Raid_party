@@ -30,7 +30,19 @@ final class BattlePlayer extends Combatant {
     /** 017: 다음 차례 시작에 더 받는 기력. */
     private int pendingEnergy;
     private int extraDrawsThisTurn;
+    /** 021: 이번 차례에 쓴 공격 카드(피해 효과가 있는 카드) 수. 우사기 패시브에 쓴다. */
+    private int attackCardsThisTurn;
+    /** 021: 이 전투에서 개인 차례를 한 번이라도 시작했는지. 하치와레 패시브에 쓴다. */
+    private boolean hadTurn;
     private State state = State.ALIVE;
+
+    /** 021 치이카와: HP 50% 이하로 라운드를 시작하면 받는 보호막. */
+    static final int CHIIKAWA_LOW_HP_SHIELD = 3;
+    /** 021 하치와레: 전투 첫 개인 차례에 더 받는 기력. */
+    static final int HACHIWARE_FIRST_TURN_ENERGY = 1;
+    /** 021 우사기: 몇 번째 공격 카드에 보너스가 붙는지와 타격당 보너스. */
+    static final int USAGI_BONUS_ATTACK_INDEX = 3;
+    static final int USAGI_BONUS_DAMAGE = 3;
 
     BattlePlayer(String nickname, Character character, CardPile pile) {
         this(nickname, character, character.maxHp(), character.maxHp(), pile);
@@ -138,14 +150,44 @@ final class BattlePlayer extends Combatant {
      */
     void startTurn() {
         energy = ENERGY_PER_TURN + pendingEnergy;
+        if (character == Character.HACHIWARE && !hadTurn) {
+            energy += HACHIWARE_FIRST_TURN_ENERGY;
+        }
+        hadTurn = true;
         pendingEnergy = 0;
         extraDrawsThisTurn = 0;
+        attackCardsThisTurn = 0;
         pile.draw(CARDS_PER_TURN);
+    }
+
+    /**
+     * 021: 공격 카드 한 장을 썼다고 센다.
+     * @return 우사기의 이번 차례 세 번째 공격 카드면 타격당 더할 피해, 아니면 0
+     */
+    int countAttackCard() {
+        int bonus = nextPassiveBonus();
+        attackCardsThisTurn++;
+        return bonus;
+    }
+
+    private int nextPassiveBonus() {
+        return character == Character.USAGI && attackCardsThisTurn + 1 == USAGI_BONUS_ATTACK_INDEX
+                ? USAGI_BONUS_DAMAGE : 0;
+    }
+
+    /** 021 치이카와: 라운드 시작 때 HP가 최대의 50% 이하면 보호막 +3. @return 더한 보호막 */
+    int applyRoundStartPassive() {
+        if (character == Character.CHIIKAWA && isAlive() && hp() * 2 <= maxHp()) {
+            setShield(shield() + CHIIKAWA_LOW_HP_SHIELD);
+            return CHIIKAWA_LOW_HP_SHIELD;
+        }
+        return 0;
     }
 
     /** 내 차례 끝: 손패를 버리고 남은 기력을 없앤다. 강화는 정해진 횟수가 지나면 사라진다. */
     void endTurn() {
         pile.discardHand();
+        attackCardsThisTurn = 0;
         energy = 0;
         if (buff() > 0) {
             buffTurnsLeft = Math.max(0, buffTurnsLeft - 1);
@@ -164,7 +206,7 @@ final class BattlePlayer extends Combatant {
     }
 
     BattlePlayerEntry toEntry() {
-        return new BattlePlayerEntry(nickname, character, hp(), maxHp(), shield(), buff() + nextAttackBonus, energy,
+        return new BattlePlayerEntry(nickname, character, hp(), maxHp(), shield(), buff() + nextAttackBonus + nextPassiveBonus(), energy,
                 pile.hand().size(), pile.deckSize(), pile.discardSize(), state.name());
     }
 }

@@ -234,7 +234,7 @@ class GameSessionTest {
         session.connect(" localhost ", "5000", " 태식 ");
 
         assertEquals(List.of("localhost:5000"), outbox.connected);
-        assertEquals(List.of(Message.hello("태식")), outbox.sent);
+        assertEquals(List.of(Message.helloWithResume("태식")), outbox.sent);
         assertTrue(session.connecting());
     }
 
@@ -290,7 +290,7 @@ class GameSessionTest {
 
         // 연결은 살아 있으므로 다시 연결하지 않고 HELLO만 보낸다.
         assertEquals(1, outbox.connected.size());
-        assertEquals(Message.hello("태식2"), outbox.sent.get(outbox.sent.size() - 1));
+        assertEquals(Message.helloWithResume("태식2"), outbox.sent.get(outbox.sent.size() - 1));
     }
 
     @Test
@@ -409,7 +409,7 @@ class GameSessionTest {
 
         session.connect("localhost", "5000", "태식");
         assertEquals(2, outbox.connected.size());
-        assertEquals(Message.hello("태식"), outbox.sent.get(outbox.sent.size() - 1));
+        assertEquals(Message.helloWithResume("태식"), outbox.sent.get(outbox.sent.size() - 1));
 
         // 새 방에서 다시 전투까지 간다 (SC-009).
         enterLobby().forEach(session::accept);

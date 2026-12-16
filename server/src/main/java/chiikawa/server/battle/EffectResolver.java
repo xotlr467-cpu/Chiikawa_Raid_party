@@ -3,6 +3,7 @@ package chiikawa.server.battle;
 import chiikawa.common.model.CardEffect;
 import chiikawa.common.model.CardKind;
 import chiikawa.common.model.CardRef;
+import chiikawa.common.model.EffectKind;
 import chiikawa.common.protocol.BattleEntries.EffectEntry;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,9 @@ final class EffectResolver {
         List<EffectEntry> log = new ArrayList<>();
         boolean attacked = false;
         int attackBonus = 0;
+        // 021: 피해 효과가 있는 카드가 공격 카드다. 우사기의 이번 차례 세 번째 공격 카드면 타격당 +3.
+        boolean attackCard = card.effects().stream().anyMatch(e -> e.kind() == EffectKind.DAMAGE);
+        int passiveBonus = attackCard ? user.countAttackCard() : 0;
         for (CardEffect effect : card.effects()) {
             List<BattlePlayer> receivers = effect.onSelf() ? List.of(user) : targets;
             switch (effect.kind()) {
@@ -42,7 +46,7 @@ final class EffectResolver {
                         user.setNextAttackBonus(0);
                     }
                     attacked = true;
-                    int damage = effect.amount() + user.buff() + attackBonus;
+                    int damage = effect.amount() + user.buff() + attackBonus + passiveBonus;
                     for (int i = 0; i < effect.hits() && monster.hp() > 0; i++) {
                         hit(monster, damage, log);
                     }

@@ -29,6 +29,15 @@ public enum Character {
         return role;
     }
 
+    /** 021: 기본 패시브 설명. 규칙은 서버 전투(Battle·BattlePlayer·EffectResolver)가 적용한다. */
+    public String passive() {
+        return switch (this) {
+            case CHIIKAWA -> "패시브: HP 50% 이하로 라운드를 시작하면 보호막 +3";
+            case HACHIWARE -> "패시브: 매 전투 첫 차례에 기력 +1";
+            case USAGI -> "패시브: 내 차례 세 번째 공격 카드는 타격당 피해 +3";
+        };
+    }
+
     /** 대소문자와 앞뒤 공백을 무시하고 이름으로 찾는다. 없으면 빈 값. */
     public static Optional<Character> fromName(String name) {
         if (name == null) {

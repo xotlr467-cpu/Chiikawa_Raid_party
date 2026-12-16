@@ -16,6 +16,7 @@ import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.Message;
+import chiikawa.common.protocol.ShopActions;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.protocol.RejectCode;
@@ -205,5 +206,83 @@ class RunShopTest {
         assertEquals(Shop.BATTLE_GOLD, Shop.goldFor(NodeKind.BATTLE));
         assertEquals(Shop.MID_BOSS_GOLD, Shop.goldFor(NodeKind.MID_BOSS));
         assertEquals(0, Shop.goldFor(NodeKind.FINAL_BOSS));
+    }
+
+    @Test
+    void 새로고침은_내_후보만_한번_교체하고_구매_기회를_남긴다() {
+        Run run = run("가", "나");
+        List<Outgoing> start = toShop(run);
+        String old = field(shopChoices(start, "가"), Message.OPTIONS);
+        Message refreshed = shopChoices(accepted(run.choose("가", ShopActions.REFRESH)), "가");
+        assertEquals("true", field(refreshed, Message.REFRESHED));
+        var cards = ChoiceOption.decodeList(field(refreshed, Message.OPTIONS));
+        assertEquals(3, cards.size());
+        assertTrue(cards.stream().noneMatch(candidate -> ChoiceOption.decodeList(old).stream()
+                .anyMatch(previous -> previous.card().equals(candidate.card()))));
+        assertEquals(refreshed, run.shopSnapshot("가").orElseThrow());
+        var restored = run.reconnectSnapshot("가", 1000);
+        assertTrue(restored.contains(refreshed));
+        assertEquals(String.valueOf(run.gold("가")), restored.stream()
+                .filter(m -> m.type() == MessageType.DECK).findFirst().orElseThrow().field(Message.GOLD).orElseThrow());
+        assertEquals(shopChoices(start, "나"), run.shopSnapshot("나").orElseThrow());
+        assertEquals(RejectCode.REFRESH_UNAVAILABLE, rejected(run.choose("가", ShopActions.REFRESH)));
+        assertEquals(Shop.BATTLE_GOLD - ShopActions.REFRESH_PRICE, run.gold("가"));
+        run.player("가").addGold(100);
+        accepted(run.choose("가", "r1"));
+        assertTrue(run.shopSnapshot("가").isEmpty());
+        assertTrue(run.reconnectSnapshot("가", 500).stream().noneMatch(m -> m.type() == MessageType.CHOICES));
+        assertEquals(RejectCode.ALREADY_CHOSEN, rejected(run.choose("가", ShopActions.REFRESH)));
+    }
+
+    @Test
+    void 회복은_유효한_경우만_과금한다() {
+        Run run = run("가", "나");
+        toShop(run);
+        RunPlayer player = run.player("가");
+        player.setHp(1);
+        assertEquals(RejectCode.NOT_ENOUGH_GOLD, rejected(run.choose("가", ShopActions.HEAL)));
+        player.addGold(100);
+        player.setHp(player.maxHp());
+        assertEquals(RejectCode.OPTION_INVALID, rejected(run.choose("가", ShopActions.HEAL)));
+        player.setHp(1);
+        accepted(run.choose("가", ShopActions.HEAL));
+        assertEquals(1 + player.maxHp() * 30 / 100, player.hp());
+        assertEquals(Shop.BATTLE_GOLD + 100 - ShopActions.HEAL_PRICE, player.gold());
+        assertEquals(RejectCode.ALREADY_CHOSEN, rejected(run.choose("가", ShopActions.HEAL)));
+    }
+
+    @Test
+    void 지정한_카드만_제거하고_최소_덱_크기를_지킨다() {
+        Run run = run("가", "나");
+        toShop(run);
+        RunPlayer player = run.player("가");
+        player.addGold(100);
+        String id = player.deck().getLast().id();
+        int size = player.deck().size();
+        assertEquals(RejectCode.OPTION_INVALID, rejected(run.choose("가", ShopActions.remove("c9999"))));
+        accepted(run.choose("가", ShopActions.remove(id)));
+        assertEquals(size - 1, player.deck().size());
+        assertTrue(player.deck().stream().noneMatch(card -> card.id().equals(id)));
+        assertEquals(Shop.BATTLE_GOLD + 100 - ShopActions.REMOVE_PRICE, player.gold());
+        RunPlayer other = run.player("나");
+        other.addGold(100);
+        while (other.deck().size() > ShopActions.MIN_DECK_SIZE) other.removeCard(other.deck().getFirst().id());
+        assertEquals(RejectCode.OPTION_INVALID, rejected(run.choose("나", ShopActions.remove(other.deck().getFirst().id()))));
+        assertEquals(Shop.BATTLE_GOLD + 100, other.gold());
+    }
+
+    @Test
+    void 팀_유물은_첫_한_명만_결제한다() {
+        Run run = run("가", "나");
+        String relic = field(shopChoices(toShop(run), "가"), Message.RELIC);
+        run.player("가").addGold(Shop.BATTLE_GOLD);
+        run.player("나").addGold(Shop.BATTLE_GOLD);
+        List<Outgoing> out = accepted(run.choose("가", ShopActions.RELIC));
+        assertEquals(relic, field(last(out, MessageType.RUN_STATE), Message.RELIC));
+        assertTrue(shopChoices(out, "나").field(Message.RELIC).isEmpty());
+        assertEquals(Shop.BATTLE_GOLD * 2 - ShopActions.RELIC_PRICE, run.gold("가"));
+        assertEquals(RejectCode.RELIC_OWNED, rejected(run.choose("나", ShopActions.RELIC)));
+        assertEquals(Shop.BATTLE_GOLD * 2, run.gold("나"));
+        accepted(run.choose("나", Message.SKIP));
     }
 }

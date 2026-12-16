@@ -17,6 +17,8 @@ public enum MessageType {
     CHOOSE(true),
     CHAT(true),
     REMATCH(true),
+    // 019: 방장이 로비에서 난이도를 바꾼다
+    DIFFICULTY(true),
 
     // 서버 → 클라이언트
     WELCOME(false),

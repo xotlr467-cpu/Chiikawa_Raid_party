@@ -34,8 +34,9 @@ public final class RunEntries {
     /**
      * 판 기록의 종류. 014: {@code GOLD}는 전투 승리로 받은 골드(값은 받은 양),
      * {@code BUY}는 상점 구매(값은 {@code 카드키:가격}).
+     * 027: {@code SHOP_SERVICE}는 상점 회복·제거·새로고침·유물 결제(값은 {@code 행동:가격}, 유물은 행동 자리에 유물 이름).
      */
-    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, CHEST_RELIC, HP_COST, GOLD, BUY }
+    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, CHEST_RELIC, HP_COST, GOLD, BUY, SHOP_SERVICE }
 
     /** 014: 상점 가격 목록(후보 순서와 같음). 0 이상의 정수 쉼표 목록. */
     public static String encodePrices(List<Integer> prices) {
