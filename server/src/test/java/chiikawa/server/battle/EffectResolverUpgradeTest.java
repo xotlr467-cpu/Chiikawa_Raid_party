@@ -45,12 +45,12 @@ class EffectResolverUpgradeTest {
     }
 
     @Test
-    void 우라_강화는_기력_2를_얻고_HP_2를_잃는다() {
+    void 우라_강화는_기력_2를_얻고_HP_1을_잃는다() {
         user.setEnergy(1);
-        assertEquals(List.of(new EffectEntry("태식", "ENERGY", 2), new EffectEntry("태식", "LOSE_HP", 2)),
+        assertEquals(List.of(new EffectEntry("태식", "ENERGY", 2), new EffectEntry("태식", "LOSE_HP", 1)),
                 EffectResolver.resolve(upgraded(CardKind.URA), user, List.of(), monster));
         assertEquals(3, user.energy());
-        assertEquals(28, user.hp());
+        assertEquals(29, user.hp());
     }
 
     @Test

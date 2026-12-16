@@ -16,3 +16,7 @@
 - 2026-12-14 사용자 제공 connect-v1.png를 참조하여 내장 image_gen으로 양옆 풍경 확장 편집. 원본은 보존.
 - 사용 프롬프트: Edit target: provided game login background. Outpaint a small additional 6 percent canvas width on EACH left and right side, keeping height identical and preserving the entire original central image, character designs, facial expressions, positions, propellers, colors and texture. Final wide aspect ratio approximately 1.90:1. Extend only blue pastel sky, soft clouds, pale cream middle, green shrubs and grassy flower foreground seamlessly at left and right edges. Preserve large blank cream center for UI. Do not add characters or text or UI. Do not stretch or crop the original artwork. Match colored-pencil watercolor storybook texture exactly.
 - 생성 편집 특성상 원본 픽셀의 완전한 동일성을 보장하지 않으며, 캐릭터·구도·색감은 생성 결과 시각 검토.
+
+## 12월 14~15일 배경 묶음
+
+사용자가 제공한 `chiikawa-dec14-15-images.zip`에서 지도, 토벌 수첩, 2~5층 전투 배경 PNG 6개를 가져왔다.

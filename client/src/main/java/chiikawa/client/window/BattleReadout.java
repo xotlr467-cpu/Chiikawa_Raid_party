@@ -11,7 +11,7 @@ import java.util.Optional;
 /**
  * 전투 화면 위쪽의 차례 순서와 몬스터 다음 행동 예고를 서버가 보낸 상태(BattleView)에서 그대로 읽는다.
  * 서버 규칙: 살아 있는 사람이 들어온 순서대로 행동하고 마지막에 몬스터가 행동한다.
- * 한 명 공격의 대상은 서버가 무작위로 고르므로 누구인지 미리 말하지 않는다. JavaFX를 모른다.
+ * 단일 공격은 서버가 확정한 대상만 표시한다. JavaFX를 모른다.
  */
 final class BattleReadout {
     private BattleReadout() {}
@@ -26,7 +26,7 @@ final class BattleReadout {
 
     /**
      * 다음 행동 예고. base는 행동에 적힌 피해, effective는 지금 쌓인 몬스터 강화를 더한 피해다(보호막에 막히기 전 값).
-     * warned는 모두 공격이 닿을 살아 있는 우리 편 이름이다(한 명 공격·강화·보호막 행동이면 비어 있다).
+     * warned는 공격받을 생존자 이름이다. 대상 정보가 없는 구버전 단일 공격은 비워 둔다.
      */
     record Intent(MonsterAction action, Reach reach, int base, int effective, List<String> warned) {
         int bonus() { return effective - base; }
@@ -50,7 +50,8 @@ final class BattleReadout {
             List<String> parts = new ArrayList<>();
             switch (reach) {
                 case ALL -> parts.add("모두에게 피해 " + effective + breakdown);
-                case RANDOM_ONE -> parts.add("무작위 한 명에게 피해 " + effective + breakdown);
+                case RANDOM_ONE -> parts.add((warned.isEmpty() ? "무작위 한 명" : warned.getFirst())
+                        + "에게 피해 " + effective + breakdown);
                 case NONE -> { if (sayNoAttack) parts.add("공격 안 함"); }
             }
             if (action.shield() > 0) parts.add("보호막 " + action.shield());
@@ -90,8 +91,12 @@ final class BattleReadout {
         Reach reach = action.damageAll() > 0 ? Reach.ALL : action.damageOne() > 0 ? Reach.RANDOM_ONE : Reach.NONE;
         int base = action.hit();
         int effective = reach == Reach.NONE ? 0 : base + monster.buff();
-        List<String> warned = reach != Reach.ALL ? List.of() : battle.players().stream()
-                .filter(player -> "ALIVE".equals(player.state())).map(player -> player.nickname()).toList();
+        String target = battle.intentTarget();
+        List<String> warned = battle.players().stream()
+                .filter(player -> "ALIVE".equals(player.state()))
+                .map(player -> player.nickname())
+                .filter(name -> reach == Reach.ALL || (reach == Reach.RANDOM_ONE && name.equals(target)))
+                .toList();
         return Optional.of(new Intent(action, reach, reach == Reach.NONE ? 0 : base, effective, warned));
     }
 }

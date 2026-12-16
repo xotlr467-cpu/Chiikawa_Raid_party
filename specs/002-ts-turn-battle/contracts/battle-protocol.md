@@ -123,3 +123,9 @@ A,B ← BATTLE_STATE round=2|turn=태식|timeLeftMs=60000|...|monster=큰괴물:
 ```
 
 (예시의 카드 번호와 손패 내용은 섞기 결과에 따라 달라진다.)
+
+## 2026-12-16 전투 확장
+
+- 서버는 `BATTLE_STATE`의 기존 필드 뒤에 해당하는 선택 필드를 순서대로 덧붙인다. 단일 공격이면 `intentTarget=<생존자 닉네임>`, 팀 구조 기회와 쓰러진 동료가 있으면 `rescueAvailable=true`를 보낸다. 필드가 없으면 각각 대상 미지정, 구조 불가로 처리한다.
+- 내 턴에 `PLAY card=RESCUE|target=<닉네임>`으로 쓰러진 팀원 한 명을 구조한다. 한 판에 팀 1회, 기력 2가 필요하며 턴은 유지된다. 서버는 `BATTLE_LOG actor=<시전자>|action=RESCUE|effects=<대상>:HEAL:<회복량>` 다음에 갱신한 `BATTLE_STATE`를 보낸다.
+- 일반 몬스터 키에 `ACORN`과 `SPORE`, 행동 키에 `ROLL`과 `SPORE_CLOUD`가 추가됐다. 새 키를 해석할 수 있도록 서버와 클라이언트를 함께 갱신한다.

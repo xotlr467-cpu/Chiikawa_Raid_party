@@ -575,7 +575,7 @@ class BattleTest {
             accepted(battle.play("가", ura.id(), null));
 
             assertEquals(1, battle.player("가").energy());
-            assertEquals(hpBefore - 2, battle.player("가").hp());
+            assertEquals(hpBefore - 1, battle.player("가").hp());
         }
 
         @Test
@@ -895,7 +895,7 @@ class BattleTest {
                 battle.endTurn("나");
                 battle.player("가").setHp(30);
             }
-            battle.player("가").setHp(2);
+            battle.player("가").setHp(1);
 
             BattleResult.Accepted result = accepted(battle.play("가", uraId(battle), null));
 

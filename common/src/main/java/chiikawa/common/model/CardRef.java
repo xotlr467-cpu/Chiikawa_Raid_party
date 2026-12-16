@@ -63,6 +63,11 @@ public record CardRef(CardKind kind, int level) {
         return kind.target();
     }
 
+    /** 등급은 종류에 따른다. 강화해도 바뀌지 않는다. */
+    public CardRarity rarity() {
+        return kind.rarity();
+    }
+
     public List<CardEffect> effects() {
         return kind.effectsAt(level);
     }

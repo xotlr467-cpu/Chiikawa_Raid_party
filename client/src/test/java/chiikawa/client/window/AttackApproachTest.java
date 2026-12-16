@@ -70,6 +70,30 @@ class AttackApproachTest {
         assertEquals(0, AttackApproach.travel(0, 0, 100, 200, 100));
     }
 
+    @Test void monsterTravelKeepsTheGapFromTheWholePartysRightEdge() {
+        // 몬스터 왼쪽 600, 파티(다운 포함) 오른쪽 끝 400, 간격 20: 420까지 왼쪽으로 180 이동.
+        assertEquals(-180, AttackApproach.monsterTravel(600, 400, 20), 1e-9);
+        // 간격 0이면 파티 오른쪽 끝에 정확히 맞닿는다.
+        assertEquals(-200, AttackApproach.monsterTravel(600, 400, 0), 1e-9);
+        // 이동 후 왼쪽 끝은 언제나 파티 오른쪽 끝 + 간격.
+        assertEquals(400 + 35, 700 + AttackApproach.monsterTravel(700, 400, 35), 1e-9);
+    }
+
+    @Test void monsterTravelIsZeroWhenTooNarrowAndNeverMovesRight() {
+        assertEquals(0, AttackApproach.monsterTravel(420, 400, 20)); // 딱 간격만큼 떨어져 있음
+        assertEquals(0, AttackApproach.monsterTravel(410, 400, 20)); // 간격보다 좁음
+        assertEquals(0, AttackApproach.monsterTravel(300, 400, 20)); // 이미 파티와 겹침
+    }
+
+    @Test void monsterTravelTreatsNegativeGapAsZeroAndIgnoresInvalidInput() {
+        // 음수 간격이어도 파티 안으로 파고들지 않는다.
+        assertEquals(-200, AttackApproach.monsterTravel(600, 400, -50), 1e-9);
+        assertEquals(0, AttackApproach.monsterTravel(Double.NaN, 400, 20));
+        assertEquals(0, AttackApproach.monsterTravel(600, Double.NaN, 20));
+        assertEquals(0, AttackApproach.monsterTravel(600, 400, Double.NaN));
+        assertEquals(0, AttackApproach.monsterTravel(600, Double.NEGATIVE_INFINITY, 20));
+    }
+
     @Test void holdEndsTheReturnWithTheAttackGifWithinBounds() {
         assertEquals(840 - AttackApproach.BACK_MS, AttackApproach.hold(840));
         assertEquals(AttackApproach.HOLD_MS, AttackApproach.hold(0)); // 그림 없음

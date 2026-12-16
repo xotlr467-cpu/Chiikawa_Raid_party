@@ -21,6 +21,7 @@ import chiikawa.common.protocol.RunEntries.MemberState;
 import chiikawa.common.protocol.RunEntries.PartyMember;
 import chiikawa.common.protocol.RunEntries.Vote;
 import chiikawa.server.battle.Battle;
+import chiikawa.server.battle.TeamRescue;
 import chiikawa.server.battle.BattleOutcome;
 import chiikawa.server.battle.BattleResult;
 import chiikawa.server.battle.Card;
@@ -71,6 +72,7 @@ public final class Run {
     private final Set<String> picked = new HashSet<>();
     /** 새로 얻는 카드의 번호. 판 안에서 겹치지 않는다. */
     private int nextCardId;
+    private final TeamRescue rescue = new TeamRescue();
     private Battle battle;
     private int finishedRounds;
     /** 마감이 바뀔 때마다 늘어나는 번호의 바탕. 전투 중에는 전투의 차례 번호를 더한다. */
@@ -551,7 +553,7 @@ public final class Run {
             return;
         }
         seqBase = timerSeq() + 1;
-        battle = new Battle(seats, monster, random, statistics, relic == TeamOffer.RELIC_SHIELD ? 3 : 0);
+        battle = new Battle(seats, monster, random, statistics, relic == TeamOffer.RELIC_SHIELD ? 3 : 0, rescue);
         phase = RunPhase.BATTLE;
         BattleResult.Accepted start = (BattleResult.Accepted) battle.start();
         start.hands().forEach((nickname, message) -> out.add(to(nickname, message)));

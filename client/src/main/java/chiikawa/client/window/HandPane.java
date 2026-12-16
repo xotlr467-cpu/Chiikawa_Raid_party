@@ -72,7 +72,10 @@ public final class HandPane extends VBox {
             top.setPrefWidth(CARD_WIDTH - 20);
             top.setMinHeight(44);
             StackPane.setAlignment(cost, Pos.CENTER_LEFT);
-            var picture = new StackPane(images.card(choice.kind(), CARD_WIDTH - 20, PICTURE_HEIGHT));
+            var badgeText = choice.damageBadge();
+            var art = images.card(choice.kind(), CARD_WIDTH - 20, badgeText.isPresent() ? 80 : PICTURE_HEIGHT);
+            var picture = new StackPane(art);
+            if (badgeText.isPresent()) StackPane.setAlignment(art, Pos.TOP_CENTER);
             picture.setMinHeight(PICTURE_HEIGHT);
             picture.getStyleClass().add("hand-card-picture");
             if (maxLevel) {
@@ -82,8 +85,37 @@ public final class HandPane extends VBox {
                 StackPane.setMargin(level, new Insets(5));
                 picture.getChildren().add(level);
             }
-            var description = new Label(choice.description());
+            // 등급은 왼쪽 위: 오른쪽 위 v3, 아래쪽 예상 피해와 겹치지 않는다.
+            choice.rarityBadge().ifPresent(text -> {
+                var rarity = new Label(text);
+                rarity.getStyleClass().addAll("card-rarity", choice.rarity().styleClass());
+                rarity.setMouseTransparent(true);
+                StackPane.setAlignment(rarity, Pos.TOP_LEFT);
+                StackPane.setMargin(rarity, new Insets(5));
+                picture.getChildren().add(rarity);
+            });
+            // 번들 글꼴에서 곱셈 기호가 공백으로 표시되어 화면에는 x를 쓴다.
+            badgeText.ifPresent(badge -> {
+                var amount = new Label(badge.replace('×', 'x'));
+                amount.getStyleClass().add("hand-card-preview-amount");
+                var note = new Label(choice.damageNote());
+                note.getStyleClass().add("hand-card-preview-note");
+                var preview = new VBox(0, amount, note);
+                preview.setAlignment(Pos.CENTER);
+                preview.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+                preview.setMouseTransparent(true);
+                preview.getStyleClass().add("hand-card-preview");
+                if (choice.buff() > 0) preview.getStyleClass().add("hand-card-preview-buffed");
+                StackPane.setAlignment(preview, Pos.BOTTOM_CENTER);
+                StackPane.setMargin(preview, new Insets(0, 4, 4, 4));
+                picture.getChildren().add(preview);
+            });
+            var description = new Label(choice.description().replace('×', 'x'));
             description.getStyleClass().add("hand-card-text");
+            if (choice.rarity().special()) {
+                description.setStyle("-fx-font-size: 15px;");
+                description.setText(description.getText().replaceFirst(", ", "\n").replace("자신 ", "").replace("아군 전원 ", "전체 "));
+            }
             description.setWrapText(true);
             description.setMaxWidth(CARD_WIDTH - 20);
             description.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -96,7 +128,14 @@ public final class HandPane extends VBox {
             button.setGraphic(content);
             button.getStyleClass().add("hand-card");
             if (choice.upgraded()) button.getStyleClass().add("hand-card-upgraded");
-            button.setAccessibleText(choice.id() + " " + choice.name() + " 기력 " + choice.cost() + " " + choice.description());
+            if (choice.rarity().special()) button.getStyleClass().add("hand-card-" + choice.rarity().styleClass());
+            var detailText = choice.damageDetail();
+            button.setAccessibleText(choice.id() + " " + choice.name()
+                    + choice.rarityBadge().map(text -> " " + text).orElse("")
+                    + " 기력 " + choice.cost() + " " + choice.description()
+                    + detailText.map(detail -> " " + detail).orElse(""));
+            detailText.ifPresent(detail -> button.setTooltip(
+                    new javafx.scene.control.Tooltip(choice.name() + " · " + choice.description().replace('×', 'x') + "\n" + detail)));
             button.setMinSize(CARD_WIDTH, CARD_HEIGHT);
             button.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
             button.setMaxSize(CARD_WIDTH, CARD_HEIGHT);

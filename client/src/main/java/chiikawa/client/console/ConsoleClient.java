@@ -506,7 +506,8 @@ public final class ConsoleClient {
         output.println(monster.name() + (battle.bossPhase() == 2 ? " · 2페이즈" : "")
                 + " HP " + monster.hp() + "/" + monster.maxHp()
                 + " 보호막 " + monster.shield() + " | 다음 행동: " + monster.intent().displayName()
-                + " (" + monster.intent().description() + ")");
+                + " (" + monster.intent().description() + ")"
+                + (ongoing && !battle.intentTarget().isEmpty() ? " 대상 " + battle.intentTarget() : ""));
         int order = 1;
         for (var player : battle.players()) {
             String state = switch (player.state()) {
@@ -518,6 +519,7 @@ public final class ConsoleClient {
                     + "] HP " + player.hp() + "/" + player.maxHp() + " 보호막 " + player.shield()
                     + " 기력 " + player.energy() + " 손패 " + player.handSize() + state);
         }
+        if (battle.rescueAvailable()) output.println("동료 부활 (팀 1회, 기력 2) · play RESCUE <닉네임>");
         output.println(ongoing ? "명령 안내: hand / play <번호> [닉네임] / end / status / map / help / leave"
                 : "명령 안내: ping (응답 속도), say <내용> (채팅) / leave (나가기)");
     }
@@ -631,7 +633,8 @@ public final class ConsoleClient {
                 case REMOVE -> option.id() + " ";
             };
             output.println("  " + order++ + ". " + prefix
-                    + card.displayName() + " (기력 " + card.cost() + ") - " + card.description());
+                    + card.displayName() + " (기력 " + card.cost() + ") - " + card.description()
+                    + (card.rarity().special() ? " [" + card.rarity().displayName() + "]" : ""));
         }
         output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave / deck");
     }
@@ -668,7 +671,8 @@ public final class ConsoleClient {
         for (var card : battle.hand()) {
             var ref = card.card(); // 강화된 카드는 "콩+"와 강화 효과로 보인다
             output.println(card.id() + " " + ref.displayName() + " (기력 "
-                    + ref.cost() + ") - " + ref.description());
+                    + ref.cost() + ") - " + ref.description()
+                    + (ref.rarity().special() ? " [" + ref.rarity().displayName() + "]" : ""));
         }
     }
 

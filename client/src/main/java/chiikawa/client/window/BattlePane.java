@@ -64,6 +64,9 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
     private final HBox turnOrder = new HBox(4);
     private final HBox party = new HBox(6);
     private final StackPane foe = new StackPane();
+    private final javafx.scene.layout.Pane comboLayer = new javafx.scene.layout.Pane();
+    private BattleSpeed speed = BattleSpeed.NORMAL;
+    private final Button speedButton = new Button();
     private final Button endTurn = new Button("턴 종료");
     private final ToggleButton logToggle = new ToggleButton("전투 기록");
     private final ListView<String> logs = new ListView<>();
@@ -108,7 +111,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         logToggle.selectedProperty().addListener((observable, was, open) -> showHistory(open));
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var toolbar = new HBox(14, heading, spacer, clock, logToggle, endTurn, leave);
+        speedButton.setId("battle-speed");
+        speedButton.setMinWidth(90);
+        speedButton.setOnAction(event -> setSpeed(speed.next()));
+        setSpeed(speed);
+        var toolbar = new HBox(10, heading, spacer, clock, speedButton, logToggle, endTurn, leave);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         toolbar.setPadding(new Insets(0, 0, 1, 0));
         turnOrder.getStyleClass().add("turn-order");
@@ -128,7 +135,8 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         landscape.setManaged(false);
         landscape.setMouseTransparent(true);
         landscape.setPreserveRatio(true);
-        var arena = new StackPane(landscape, stage);
+        comboLayer.setMouseTransparent(true);
+        var arena = new StackPane(landscape, stage, comboLayer);
         var bounds = new javafx.scene.shape.Rectangle();
         bounds.widthProperty().bind(arena.widthProperty());
         bounds.heightProperty().bind(arena.heightProperty());
@@ -155,6 +163,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             if (newScene == null) {
                 countdown.stop();
                 effects.clear();
+                effects.clearCombos();
                 if (hpAnimation != null) hpAnimation.stop();
                 displayedHp.clear();
                 stopApproaches();
@@ -217,10 +226,20 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             var energy = new Label("기력 " + player.energy());
             energy.getStyleClass().add("energy-pill");
             var line = new HBox(6, energy, buff(player.buff()));
+            if ("DOWN".equals(player.state()) && battle.rescueAvailable()) {
+                var revive = new Button("부활 · 기력 " + chiikawa.common.protocol.Message.RESCUE_COST);
+                revive.setId("rescue-" + order);
+                revive.setAccessibleText(player.nickname() + " 부활 · 기력 2 · 팀 1회");
+                revive.setTooltip(new javafx.scene.control.Tooltip("한 판에 팀 1회 · 최대 HP의 30%로 부활"));
+                revive.setDisable(!session.canRescue(player.nickname()));
+                revive.setOnAction(event -> session.rescue(player.nickname()));
+                line.getChildren().setAll(revive);
+            }
             line.setAlignment(Pos.CENTER);
             var sprite = sprites.compute(player.nickname(), (nickname, existing) ->
                     existing != null && existing.character() == player.character() ? existing
                             : images.sprite(player.character(), PLAYER_IMAGE));
+            sprite.setRate(speed.rate());
             sprite.setActive("ALIVE".equals(player.state()));
             sprite.setOpacity("ALIVE".equals(player.state()) ? 1 : 0.4);
             pictures.put(player.nickname(), sprite);
@@ -238,6 +257,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             if (battle.monsterKind() != null && (monsterSprite == null || spriteKind != battle.monsterKind())) {
                 spriteKind = battle.monsterKind();
                 monsterSprite = images.monsterSprite(spriteKind, monster.name(), MONSTER_IMAGE);
+                monsterSprite.setRate(speed.rate());
             }
             if (monsterSprite != null) monsterSprite.setActive(monster.hp() > 0);
             if (battle.monsterKind() == null && (legacyMonster == null || !monster.name().equals(legacyName))) {
@@ -259,6 +279,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         }
         showTurnOrder(BattleReadout.turnOrder(battle));
         BattleReadout.intent(battle).ifPresent(this::warnAllies);
+        hpAnimation.setRate(speed.rate());
         hpAnimation.play();
         var lines = session.battleLogLines();
         if (!shownLogs.equals(lines)) {
@@ -287,6 +308,27 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         }
         raiseApproaches();
         effects.show(session.takeChanges(), targets, endTurn);
+        for (var burst : session.takeCombos()) {
+            effects.combo(comboLayer, burst, comboBounds(burst.giver()), comboBounds(burst.striker()),
+                    comboBounds(BattleEntries.MONSTER_TARGET));
+        }
+    }
+
+    private Bounds comboBounds(String key) {
+        var node = pictures.get(key);
+        return node == null ? null : home(node, comboLayer);
+    }
+
+    private void setSpeed(BattleSpeed next) {
+        speed = next;
+        speedButton.setText("속도 " + speed.label());
+        speedButton.setAccessibleText(speed.accessibleText());
+        speedButton.setTooltip(new javafx.scene.control.Tooltip("연출만 변경 · 턴 제한 시간은 그대로입니다"));
+        effects.setRate(speed.rate());
+        sprites.values().forEach(sprite -> sprite.setRate(speed.rate()));
+        if (monsterSprite != null) monsterSprite.setRate(speed.rate());
+        if (hpAnimation != null) hpAnimation.setRate(speed.rate());
+        lunges.values().forEach(lunge -> lunge.timeline().setRate(speed.rate()));
     }
 
     private void refreshBackground() {
@@ -478,7 +520,17 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                 front = Math.min(front, spot.getWidth());
             }
             if (home == null || foes == null) continue;
-            double distance = AttackApproach.travel(home.getMinX(), home.getMaxX(), foes.getMinX(), foes.getMaxX(), front);
+            double distance;
+            if (BattleEntries.MONSTER_TARGET.equals(each.attacker())) {
+                // 실제 피격자는 그대로 두고 이동만 파티 전체의 바깥쪽에서 멈춘다.
+                // 쓰러진 동료와 이름표, 공격 GIF가 칸을 넘어오는 폭도 확보한다.
+                var group = home(party, mover.getParent());
+                if (group == null) continue;
+                double overhang = mover instanceof CharacterSprite sprite ? sprite.attackOverhang() : 0;
+                distance = AttackApproach.monsterTravel(home.getMinX(), group.getMaxX(), 12 + overhang);
+            } else {
+                distance = AttackApproach.travel(home.getMinX(), home.getMaxX(), foes.getMinX(), foes.getMaxX(), front);
+            }
             if (Math.abs(distance) < 1) continue;
             var previous = lunges.remove(mover);
             if (previous != null) previous.timeline().stop(); // 이어지는 공격은 지금 자리에서 다시 출발한다.
@@ -509,6 +561,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
             lunges.put(mover, lunge);
             // 상대 위를 지나는 동안 바로 다음 대상 고르기 누름을 가로채지 않는다.
             mover.setMouseTransparent(true);
+            timeline.setRate(speed.rate());
             timeline.play();
             started.add(lunge);
         }
@@ -548,7 +601,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
         for (var lunge : lunges.values()) {
             var box = targets.get(lunge.attacker());
             if (box != null) box.setViewOrder(-1);
-            if (BattleEntries.MONSTER_TARGET.equals(lunge.attacker())) foe.setViewOrder(-1);
+            if (BattleEntries.MONSTER_TARGET.equals(lunge.attacker())) foe.setViewOrder(1);
             else party.setViewOrder(-1);
         }
     }

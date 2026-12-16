@@ -70,6 +70,13 @@ public final class GameSession {
         return pending;
     }
 
+    /** 승인된 전투 기록으로 고른 협동 콤보. 동작(takeMotions)과 같은 때 한 번만 꺼낸다. */
+    private final CoopCombo combo = new CoopCombo();
+
+    List<CoopCombo.Burst> takeCombos() {
+        return combo.take();
+    }
+
     /** 효과음은 한 번만 꺼낸다. 다른 일로 화면을 다시 그려도 되풀이되지 않는다. */
     List<SoundCue> takeSounds() {
         var pending = List.copyOf(sounds);
@@ -208,6 +215,16 @@ public final class GameSession {
         targetSelection = null;
         sound(SoundCue.TAP);
         request(Message.endTurn());
+    }
+
+    boolean canRescue(String nickname) {
+        return canAct() && targetSelection == null && battle.rescueAvailable()
+                && battle.players().stream().anyMatch(p -> p.nickname().equals(nickname) && p.state().equals("DOWN"))
+                && battle.players().stream().anyMatch(p -> p.nickname().equals(battle.nickname()) && p.energy() >= Message.RESCUE_COST);
+    }
+
+    void rescue(String nickname) {
+        if (canRescue(nickname)) request(Message.play(Message.RESCUE, nickname));
     }
 
     public void playCard(String cardId) {
@@ -376,6 +393,7 @@ public final class GameSession {
             changes = List.of();
             motions.clear();
             approaches.clear();
+            combo.reset();
             targetSelection = null;
         }
         var previous = message.type() == MessageType.BATTLE_STATE ? StateChange.Snapshot.capture(battle) : null;
@@ -401,8 +419,13 @@ public final class GameSession {
         switch (message.type()) {
             case BATTLE_LOG -> {
                 if (screen == ScreenState.BATTLE) {
+                    if (Message.RESCUE.equals(message.field(Message.ACTION).orElse(""))) {
+                        notice = new Notice(chiikawa.client.BattleLogText.format(message, null) + " · 팀 구조 사용 완료", Notice.Kind.INFO);
+                        sound(SoundCue.HEAL);
+                    }
                     motions.addAll(MotionEvent.from(message));
                     AttackApproach.from(message).ifPresent(approaches::add);
+                    if ("ONGOING".equals(battle.result())) combo.log(message);
                     if (isCard(message.field(Message.ACTION).orElse(""))) sound(SoundCue.CARD);
                 }
             }
@@ -429,6 +452,7 @@ public final class GameSession {
                     changes = List.of();
                     motions.clear();
                     approaches.clear();
+                    combo.reset();
                     targetSelection = null;
                     choicePending = false;
                     rematchReady = List.of();
@@ -447,6 +471,8 @@ public final class GameSession {
             // A new battle may start from map, reward, upgrade or directly after another battle.
             case BATTLE_STATE -> {
                 changes = StateChange.between(previous, StateChange.Snapshot.capture(battle), battle.nickname());
+                if ("ONGOING".equals(battle.result())) combo.sync(battle.players());
+                else combo.endBattle();
                 if (screen == ScreenState.LOBBY || screen == ScreenState.MAP
                         || screen == ScreenState.EVENT || screen == ScreenState.CHOICE) {
                     screen = ScreenState.BATTLE;
@@ -458,6 +484,7 @@ public final class GameSession {
                 }
             }
             case BATTLE_END -> {
+                combo.endBattle(); // 협동 강화는 전투 안에서만 이어진다.
                 // 마지막 전투의 승리는 판 승리 가락(RUN_STATE)이 대신한다. 패배도 판 패배 가락 하나만 낸다.
                 if (screen == ScreenState.BATTLE && "VICTORY".equals(battle.result()) && !finalBoss()) {
                     sound(SoundCue.BATTLE_WIN);
@@ -600,6 +627,7 @@ public final class GameSession {
         changes = List.of();
         motions.clear();
         approaches.clear();
+        combo.reset();
         sounds.clear();
         targetSelection = null;
         choicePending = false;

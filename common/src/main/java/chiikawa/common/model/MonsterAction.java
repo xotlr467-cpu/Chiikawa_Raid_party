@@ -8,6 +8,8 @@ import java.util.List;
  * 예고 설명 글자는 수치로 만든다. 행동 처리(대상 고르기, 강화 더하기)는 서버가 맡는다.
  */
 public enum MonsterAction {
+    ROLL("도토리 구르기", 5, 0, 3, 0),
+    SPORE_CLOUD("포자 구름", 0, 3, 0, 0),
     CLUB("몽둥이질", 6, 0, 0, 0),
     CACKLE("낄낄대기", 0, 0, 0, 3),
     POUNCE("덮치기", 7, 0, 0, 0),

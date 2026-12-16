@@ -59,6 +59,12 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String PARTY = "party";
     public static final String RELIC = "relic";
     public static final String BOSS_PHASE = "bossPhase";
+    /** BATTLE_STATE의 선택 항목: 몬스터가 예고한 한 명 공격의 대상 닉네임. 한 명 공격 예고가 없으면 항목이 없다. */
+    public static final String INTENT_TARGET = "intentTarget";
+    public static final String RESCUE_AVAILABLE = "rescueAvailable";
+    /** PLAY의 카드 번호 대신 보내는 팀 구조 행동. */
+    public static final String RESCUE = "RESCUE";
+    public static final int RESCUE_COST = 2;
 
     public static Message ping(String token) { return of(MessageType.PING, TOKEN, token); }
     public static Message pong(String token) { return of(MessageType.PONG, TOKEN, token); }

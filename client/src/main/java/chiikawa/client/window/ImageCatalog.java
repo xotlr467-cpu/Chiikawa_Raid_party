@@ -59,6 +59,9 @@ public final class ImageCatalog {
 
     /** 곧 쓸 모션을 화면 밖에서 미리 풀어 읽는다. 첫 재생 때 화면이 멈추지 않게 한다. */
     void preload(String resource) {
+        // macOS에서 첫 AWT 초기화를 작업 스레드가 맡으면 FX 스레드와 서로 기다릴 수 있다.
+        // BufferedImage.createGraphics에 필요한 환경을 FX 스레드에서 먼저 초기화한다.
+        java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment();
         motions.preload(resource);
     }
 

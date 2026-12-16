@@ -27,13 +27,14 @@ class AnokoPhaseTest {
     void crossingHalfStartsPhaseTwoWithWarningBeforeItsAttack() {
         var battle = fight();
         assertEquals("1", battle.snapshot(0).field(Message.BOSS_PHASE).orElseThrow());
-        battle.monster().setHp(27);
+        int half = MonsterKind.ANOKO.maxHp(1) / 2;
+        battle.monster().setHp(half + 5);
         long turn = battle.turnSeq();
         assertInstanceOf(BattleResult.Accepted.class, battle.play("ts", "c1", null));
         var codec = new MessageCodec();
         var state = codec.decode(codec.encode(battle.snapshot(0)));
         assertEquals("2", state.field(Message.BOSS_PHASE).orElseThrow());
-        assertEquals(22, battle.monster().hp());
+        assertEquals(half, battle.monster().hp());
         assertEquals(turn, battle.turnSeq());
         assertEquals(40, battle.player("ts").hp());
         assertEquals(MonsterAction.ROAR, MonsterEntry.decode(state.field(Message.MONSTER).orElseThrow()).intent());

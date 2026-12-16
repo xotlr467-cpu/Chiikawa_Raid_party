@@ -158,7 +158,7 @@ class ConsoleBattleTest {
             console.await("c7 연타 (기력 1) - 피해 3 × 2번");
             console.sent.println("HAND cards=c8:DODGE");
             console.sent.println(STATE.replace("turn=ts", "turn=jy").replace("round=1", "round=2"));
-            console.await("c8 피하기 (기력 1) - 자신 보호막 4"); // 같은 사람이 다음 라운드를 시작해도 자동 표시.
+            console.await("c8 피하기 (기력 1) - 자신 보호막 6"); // 같은 사람이 다음 라운드를 시작해도 자동 표시.
             console.sent.println("BATTLE_LOG actor=jy|action=COMBO|effects=@MONSTER:DAMAGE:3,@MONSTER:DAMAGE:2");
             console.await("jy: 연타 → 큰괴물 피해 3, 2"); // 설명의 3×2가 아니라 서버가 보낸 실피해다.
             console.sent.println("HAND cards=");

@@ -625,6 +625,24 @@
     -fx-font-weight: normal;
     -fx-padding: 1 7;
 }
+/* 손패 공격 카드의 예상 피해 (그림 아래, 몬스터 보호막 적용 전) */
+.hand-card-preview {
+    -fx-background-color: rgba(120, 40, 40, 0.86);
+    -fx-background-radius: 8;
+    -fx-padding: 1 7 2 7;
+}
+.hand-card-preview-buffed {
+    -fx-background-color: rgba(176, 92, 18, 0.9);
+}
+.hand-card-preview-amount {
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.hand-card-preview-note {
+    -fx-text-fill: #fff3e5;
+    -fx-font-size: 12px;
+}
 .button.target-button {
     -fx-background-color: leaf-edge, linear-gradient(to bottom, #66a64f, leaf);
     -fx-text-fill: #ffffff;
@@ -936,3 +954,20 @@
 .game-board:map-storybook .chat-bar .toggle-button:armed { -fx-background-color: #decea9; }
 .game-board:map-storybook .chat-panel { -fx-background-color: #fff4de; -fx-border-color: #b99b6e; -fx-effect: null; }
 .game-board:map-storybook .chat-panel .viewport { -fx-background-color: #fff8e9; }
+
+/* 카드 등급 (기본/희귀/전설): 그림 왼쪽 위 작은 표. v3(오른쪽 위)·예상 피해(아래)와 겹치지 않는다. */
+.card-rarity {
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-padding: 1 7;
+}
+.card-rarity.rarity-basic { -fx-background-color: #efe6d4; -fx-border-color: #b9a888; -fx-text-fill: #6b5a42; }
+.card-rarity.rarity-rare { -fx-background-color: #dcecff; -fx-border-color: #5b8fc9; -fx-text-fill: #2d5f99; }
+.card-rarity.rarity-legendary { -fx-background-color: #ffe9a8; -fx-border-color: #d69a1c; -fx-text-fill: #8a5a00; }
+.button.hand-card.hand-card-rarity-rare { -fx-effect: dropshadow(gaussian, rgba(91, 143, 201, 0.45), 8, 0.2, 0, 0); }
+.button.hand-card.hand-card-rarity-legendary { -fx-effect: dropshadow(gaussian, rgba(214, 154, 28, 0.6), 10, 0.25, 0, 0); }
+.button.choice-card.choice-card-rarity-rare { -fx-background-color: #5b8fc9, cream-deep, paper; }
+.button.choice-card.choice-card-rarity-legendary { -fx-background-color: #d69a1c, cream-deep, paper; }

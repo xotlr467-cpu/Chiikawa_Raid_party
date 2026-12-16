@@ -73,7 +73,7 @@ class BattleSeatTest {
         Message state = state(accepted(battle.start()));
 
         MonsterEntry monster = MonsterEntry.decode(state.field(Message.MONSTER).orElseThrow());
-        assertEquals(new MonsterEntry("아노코", 150, 150, 0, 0, MonsterAction.ROAR), monster);
+        assertEquals(new MonsterEntry("아노코", 145, 145, 0, 0, MonsterAction.ROAR), monster);
         assertEquals("ANOKO", state.field(Message.MONSTER_KIND).orElseThrow());
         assertEquals(MonsterKind.ANOKO, battle.monsterKind());
     }
