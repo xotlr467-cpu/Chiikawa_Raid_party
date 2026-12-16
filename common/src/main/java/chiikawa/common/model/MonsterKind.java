@@ -11,9 +11,13 @@ public enum MonsterKind {
             MonsterAction.CLUB, MonsterAction.CLUB, MonsterAction.CACKLE),
     CHIMERA("키메라", Tier.NORMAL, List.of(24, 38, 66),
             MonsterAction.POUNCE, MonsterAction.HARDEN, MonsterAction.POUNCE),
+    ACORN("도토링", Tier.NORMAL, List.of(22, 35, 61),
+            MonsterAction.ROLL, MonsterAction.POUNCE, MonsterAction.ROLL),
+    SPORE("보라송이", Tier.NORMAL, List.of(25, 40, 68),
+            MonsterAction.SPORE_CLOUD, MonsterAction.POUNCE, MonsterAction.HARDEN),
     DEKATSUYO("데카츠요", Tier.MID_BOSS, List.of(40, 85, 200),
             MonsterAction.PUNCH, MonsterAction.SWING, MonsterAction.CHARGE),
-    ANOKO("아노코", Tier.FINAL_BOSS, List.of(45, 150, 430),
+    ANOKO("아노코", Tier.FINAL_BOSS, List.of(42, 145, 350),
             MonsterAction.ROAR, MonsterAction.SMASH, MonsterAction.QUAKE, MonsterAction.SMASH);
 
     /** 몬스터 단계. */
@@ -52,6 +56,6 @@ public enum MonsterKind {
 
     /** 일반 전투 칸에 나오는 몬스터. */
     public static List<MonsterKind> normals() {
-        return List.of(GOBLIN, CHIMERA);
+        return List.of(GOBLIN, CHIMERA, ACORN, SPORE);
     }
 }

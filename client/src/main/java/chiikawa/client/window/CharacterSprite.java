@@ -20,6 +20,8 @@ final class CharacterSprite extends StackPane {
     private boolean active = true;
     private String monsterPath;
     private final double size;
+    /** GIF 재생 배율. 전투 속도에 맞춰 다가가기와 같은 배율로 돌린다. */
+    private double rate = 1;
 
     CharacterSprite(ImageCatalog images, chiikawa.common.model.MonsterKind kind, String name, double size) {
         this(images, null, images.monster(kind, name, size), name, size);
@@ -58,6 +60,14 @@ final class CharacterSprite extends StackPane {
     Character character() { return character; }
     CharacterMotion motion() { return motion; }
     boolean isActive() { return active; }
+    double rate() { return rate; }
+
+    /** 재생 중인 GIF와 앞으로 낼 GIF의 배율을 바꾼다. 0 이하는 무시한다. */
+    void setRate(double rate) {
+        if (!(rate > 0) || this.rate == rate) return;
+        this.rate = rate;
+        if (animation != null) animation.setRate(rate);
+    }
 
     /** 그 동작 GIF 한 번의 길이(ms). 그림이 없으면 0이다. */
     double clipMillis(CharacterMotion requested) {
@@ -113,7 +123,22 @@ final class CharacterSprite extends StackPane {
         animation.getKeyFrames().add(new KeyFrame(Duration.millis(elapsed)));
         animation.setCycleCount(requested == CharacterMotion.IDLE ? Animation.INDEFINITE : 1);
         if (requested != CharacterMotion.IDLE) animation.setOnFinished(event -> idle());
+        animation.setRate(rate);
         if (getScene() != null) animation.playFromStart();
+    }
+
+    private boolean mirrorAttack() {
+        return "images/monster/GOBLIN/".equals(monsterPath);
+    }
+
+    /** 공격 전체에서 그림이 왼쪽으로 칸을 벗어나는 최대 거리. */
+    double attackOverhang() {
+        if (monsterPath == null) return 0;
+        var idle = images.clip(monsterClip(CharacterMotion.IDLE)).map(ImageCatalog.MotionClip::box).orElse(null);
+        return images.clip(monsterClip(CharacterMotion.ATTACK)).map(clip -> {
+            var box = MotionPlacement.of(size, idle, clip.box());
+            return Math.max(0, mirrorAttack() ? box.x() + box.width() - size : -box.x());
+        }).orElse(0.0);
     }
 
     /**
@@ -124,7 +149,7 @@ final class CharacterSprite extends StackPane {
         MotionPlacement.Box reference = monsterPath == null ? null
                 : images.clip(monsterClip(CharacterMotion.IDLE)).map(ImageCatalog.MotionClip::box).orElse(null);
         MotionPlacement placement = MotionPlacement.of(size, reference, clip.box());
-        boolean mirror = "images/monster/GOBLIN/".equals(monsterPath) && motion == CharacterMotion.ATTACK;
+        boolean mirror = mirrorAttack() && motion == CharacterMotion.ATTACK;
         picture.setScaleX(mirror ? -1 : 1);
         picture.setFitWidth(placement.width());
         picture.setFitHeight(placement.height());

@@ -84,20 +84,30 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             var card = option.card();
             var description = new Label(upgrade ? "v" + card.level() + " " + card.description()
                     + "\n→ v" + (card.level() + 1) + " " + card.upgrade().description() : card.description());
+            description.setText(description.getText().replace('×', 'x').replace("→ ", "다음 "));
             description.setWrapText(true);
             description.setMaxWidth(210);
             var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost());
             name.setWrapText(true);
             name.getStyleClass().add("choice-card-title");
             description.getStyleClass().add("choice-card-text");
-            var content = new VBox(10, images.card(card.kind(), 190, 110), name, description);
+            // 등급은 그림 왼쪽 위에 겹쳐 보인다. 이름 줄(번호·v표기·기력)과 겹치지 않는다.
+            var rarity = new Label(card.rarity().displayName());
+            rarity.getStyleClass().addAll("card-rarity", card.rarity().styleClass());
+            rarity.setMouseTransparent(true);
+            var picture = new javafx.scene.layout.StackPane(images.card(card.kind(), 190, 110), rarity);
+            javafx.scene.layout.StackPane.setAlignment(rarity, javafx.geometry.Pos.TOP_LEFT);
+            javafx.scene.layout.StackPane.setMargin(rarity, new Insets(4));
+            var content = new VBox(10, picture, name, description);
             var button = new Button();
             button.getStyleClass().add("choice-card");
+            if (card.rarity().special()) button.getStyleClass().add("choice-card-" + card.rarity().styleClass());
             button.setGraphic(content);
             button.setPrefSize(240, 270);
             button.setMinSize(240, 270);
             button.setMaxSize(240, 270);
-            button.setAccessibleText(action + " " + option.id() + " " + card.displayName() + " " + description.getText());
+            button.setAccessibleText(action + " " + option.id() + " " + card.displayName() + " "
+                    + card.rarity().displayName() + " " + description.getText());
             button.setDisable(!session.canChoose());
             button.setOnAction(event -> session.choose(option.id()));
             cards.getChildren().add(button);

@@ -39,12 +39,14 @@ public final class Battle {
     private final Monster monster;
     private final Random random;
     private final RunStatistics statistics;
-    private final int openingShield;
+    private final TeamRescue rescue;
     private int round;
     /** 지금 차례인 플레이어의 인덱스, 또는 MONSTER_TURN, NO_TURN. */
     private int turn = NO_TURN;
     private long turnSeq;
     private BattleOutcome result = BattleOutcome.ONGOING;
+    /** 예고한 한 명 공격의 대상. 한 명 공격 예고가 없거나 전투가 끝났으면 null. 실행할 때 이 사람을 친다. */
+    private BattlePlayer intentTarget;
 
     /**
      * 002 전투: 시작 덱, 최대 HP, 데카츠요으로 시작한다. 시험에서 쓴다.
@@ -70,6 +72,12 @@ public final class Battle {
     }
 
     public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics, int openingShield) {
+        this(seats, monsterKind, random, statistics, openingShield, null);
+    }
+
+    public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics,
+                  int openingShield, TeamRescue rescue) {
+        this.rescue = rescue;
         if (seats.isEmpty() || seats.size() > Protocol.MAX_PLAYERS) {
             throw new IllegalArgumentException("인원이 올바르지 않습니다: " + seats.size());
         }
@@ -93,7 +101,6 @@ public final class Battle {
             created.add(player);
         }
         this.players = List.copyOf(created);
-        this.openingShield = openingShield;
         int connected = (int) seats.stream().filter(Seat::connected).count();
         this.monster = Monster.of(monsterKind, connected);
     }
@@ -156,8 +163,18 @@ public final class Battle {
     public Message snapshot(long timeLeftMs) {
         var state = Message.battleState(round, turnKey(), isPlayerTurn() ? timeLeftMs : 0, result.name(),
                 monster.toEntry(), players.stream().map(BattlePlayer::toEntry).toList(), monster.kind());
-        return monster.kind() == MonsterKind.ANOKO
-                ? state.withField(Message.BOSS_PHASE, String.valueOf(monster.phase())) : state;
+        if (monster.kind() == MonsterKind.ANOKO) {
+            state = state.withField(Message.BOSS_PHASE, String.valueOf(monster.phase()));
+        }
+        if (canRescue()) state = state.withField(Message.RESCUE_AVAILABLE, "true");
+        Optional<String> target = intentTarget();
+        return target.isPresent() ? state.withField(Message.INTENT_TARGET, target.get()) : state;
+    }
+
+    /** 예고한 한 명 공격의 대상 닉네임. 한 명 공격 예고가 없거나 시작 전·끝난 뒤면 빈 값. */
+    public Optional<String> intentTarget() {
+        return result == BattleOutcome.ONGOING && intentTarget != null
+                ? Optional.of(intentTarget.nickname()) : Optional.empty();
     }
 
     /** 전투 시작. 한 번만 부른다. */
@@ -167,6 +184,7 @@ public final class Battle {
         }
         round = 1;
         beginPlayerTurn(firstAliveFrom(0));
+        refreshIntentTarget(true);
         return accepted(List.of(), players.get(turn));
     }
 
@@ -181,6 +199,7 @@ public final class Battle {
             return notAllowed.get();
         }
         BattlePlayer user = players.get(turn);
+        if (Message.RESCUE.equals(cardId)) return rescueAlly(user, target);
         Optional<Card> card = user.pile().findInHand(cardId);
         if (card.isEmpty()) {
             return new BattleResult.Rejected(RejectCode.CARD_NOT_IN_HAND);
@@ -205,6 +224,23 @@ public final class Battle {
             return finishTurn(logs);
         }
         return accepted(logs, user);
+    }
+
+    private boolean canRescue() {
+        return rescue != null && rescue.available() && result == BattleOutcome.ONGOING
+                && players.stream().anyMatch(p -> p.state() == BattlePlayer.State.DOWN);
+    }
+
+    private BattleResult rescueAlly(BattlePlayer user, String target) {
+        if (!canRescue() || target == null) return new BattleResult.Rejected(RejectCode.TARGET_INVALID);
+        var fallen = findPlayer(target).filter(p -> p.state() == BattlePlayer.State.DOWN);
+        if (fallen.isEmpty()) return new BattleResult.Rejected(RejectCode.TARGET_INVALID);
+        if (user.energy() < Message.RESCUE_COST) return new BattleResult.Rejected(RejectCode.NOT_ENOUGH_ENERGY);
+        int hp = rescue.use(fallen.get());
+        user.setEnergy(user.energy() - Message.RESCUE_COST);
+        var log = Message.battleLog(user.nickname(), Message.RESCUE,
+                List.of(new BattleEntries.EffectEntry(target, "HEAL", hp)));
+        return accepted(List.of(log));
     }
 
     /** 턴 종료. 검사 순서는 data-model.md "요청별 검사 순서"의 END_TURN이다. */
@@ -302,7 +338,10 @@ public final class Battle {
         List<BattlePlayer> alive = players.stream().filter(BattlePlayer::isAlive).toList();
         // 행동 정의(MonsterAction)의 효과를 적힌 순서대로: 한 명 피해, 모두 피해, 보호막, 다음 공격 강화
         if (action.damageOne() > 0) {
-            monsterAttack(List.of(alive.get(random.nextInt(alive.size()))), action.damageOne(), effects);
+            // 예고한 대상을 친다. 예고 뒤 대상이 싸울 수 없게 됐으면(시험 등) 그때 다시 고른다.
+            BattlePlayer target = intentTarget != null && intentTarget.isAlive()
+                    ? intentTarget : alive.get(random.nextInt(alive.size()));
+            monsterAttack(List.of(target), action.damageOne(), effects);
         }
         if (action.damageAll() > 0) {
             monsterAttack(alive, action.damageAll(), effects);
@@ -318,10 +357,19 @@ public final class Battle {
         logs.add(Message.battleLog(monster.logName(), action.name(), effects));
         statistics.blocked(effects);
         monster.advancePattern();
+        intentTarget = null; // 새 예고의 대상은 settle이 고른다
         settle(logs);
         if (result == BattleOutcome.ONGOING) {
             round += 1;
+            clearAllyShields();
             beginPlayerTurn(firstAliveFrom(0));
+        }
+    }
+
+    /** 몬스터 행동을 다 받은 뒤 다음 라운드로 넘어갈 때만 아군 보호막을 비운다. */
+    private void clearAllyShields() {
+        for (BattlePlayer player : players) {
+            player.setShield(0);
         }
     }
 
@@ -348,13 +396,32 @@ public final class Battle {
         } else if (firstAliveFrom(0) == NO_TURN) {
             finishBattle(BattleOutcome.DEFEAT);
         } else {
+            int phaseBefore = monster.phase();
             monster.updatePhase();
+            refreshIntentTarget(monster.phase() != phaseBefore);
         }
+    }
+
+    /**
+     * 한 명 공격 예고의 대상을 맞춘다. 대상은 한 번 정하면 그대로 두고, 대상이 쓰러지거나 나갔을 때,
+     * 새 예고가 나왔을 때(대상이 비어 있음), 페이즈가 바뀌어 예고가 달라졌을 때(force)만 다시 고른다.
+     */
+    private void refreshIntentTarget(boolean force) {
+        if (round == 0 || result != BattleOutcome.ONGOING || monster.intent().damageOne() == 0) {
+            intentTarget = null;
+            return;
+        }
+        if (!force && intentTarget != null && intentTarget.isAlive()) {
+            return;
+        }
+        List<BattlePlayer> alive = players.stream().filter(BattlePlayer::isAlive).toList();
+        intentTarget = alive.isEmpty() ? null : alive.get(random.nextInt(alive.size()));
     }
 
     /** 차례 번호가 바뀌므로 GameLoop가 타이머를 멈추고, 이미 큐에 들어간 시간 초과도 무시된다. */
     private void finishBattle(BattleOutcome outcome) {
         result = outcome;
+        intentTarget = null;
         beginTurn(NO_TURN);
     }
 
@@ -362,7 +429,6 @@ public final class Battle {
         beginTurn(index);
         var player = players.get(index);
         player.startTurn();
-        if (round == 1) player.setShield(openingShield);
     }
 
     private void beginTurn(int nextTurn) {

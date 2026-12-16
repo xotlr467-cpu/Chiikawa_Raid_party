@@ -76,9 +76,9 @@ class EffectResolverTest {
 
     @Test
     void halfHalfHitsThenShieldsUser() {
-        assertEquals(List.of(effect(M, "DAMAGE", 7), effect("태식", "SHIELD", 5)), onMonster(CardKind.HALF_HALF));
+        assertEquals(List.of(effect(M, "DAMAGE", 7), effect("태식", "SHIELD", 6)), onMonster(CardKind.HALF_HALF));
         assertEquals(78, monster.hp());
-        assertEquals(5, user.shield());
+        assertEquals(6, user.shield());
     }
 
     // ---- 보호막 ----
@@ -208,9 +208,9 @@ class EffectResolverTest {
     void cheerHeals() {
         ally.setHp(30);
 
-        assertEquals(List.of(effect("지용", "HEAL", 4)), onAllies(CardKind.CHEER, ally));
+        assertEquals(List.of(effect("지용", "HEAL", 2)), onAllies(CardKind.CHEER, ally));
 
-        assertEquals(34, ally.hp());
+        assertEquals(32, ally.hp());
     }
 
     @Test
@@ -237,8 +237,8 @@ class EffectResolverTest {
 
     @Test
     void dodgeShieldsUser() {
-        assertEquals(List.of(effect("태식", "SHIELD", 4)), onAllies(CardKind.DODGE, user));
-        assertEquals(4, user.shield());
+        assertEquals(List.of(effect("태식", "SHIELD", 6)), onAllies(CardKind.DODGE, user));
+        assertEquals(6, user.shield());
     }
 
     @Test
@@ -246,10 +246,10 @@ class EffectResolverTest {
         user.setEnergy(1);
         user.setShield(5);
 
-        assertEquals(List.of(effect("태식", "ENERGY", 1), effect("태식", "LOSE_HP", 2)), onAllies(CardKind.URA, user));
+        assertEquals(List.of(effect("태식", "ENERGY", 1), effect("태식", "LOSE_HP", 1)), onAllies(CardKind.URA, user));
 
         assertEquals(2, user.energy());
-        assertEquals(28, user.hp());
+        assertEquals(29, user.hp());
         assertEquals(5, user.shield());
     }
 

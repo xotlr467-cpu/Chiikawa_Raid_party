@@ -75,7 +75,7 @@ class CardRefTest {
         assertEquals(2, combo.effects().getFirst().hits());
         assertEquals("피해 5 × 2번", combo.description());
         var ura = CardRef.parse("URA++");
-        assertEquals("기력 +3, 자신 HP 2 잃음", ura.description());
-        assertEquals(2, ura.effects().getLast().amount());
+        assertEquals("기력 +3, 자신 HP 1 잃음", ura.description());
+        assertEquals(1, ura.effects().getLast().amount());
     }
 }

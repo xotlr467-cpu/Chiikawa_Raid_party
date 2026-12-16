@@ -28,6 +28,8 @@ public final class BattleView {
     private String result = "ONGOING";
     private MonsterEntry monster;
     private MonsterKind monsterKind;
+    private boolean rescueAvailable;
+    private String intentTarget = "";
     private int bossPhase = 1;
     private List<BattlePlayerEntry> players = List.of();
     private List<HandCard> hand = List.of();
@@ -63,6 +65,8 @@ public final class BattleView {
                 if (nextResult.equals("ONGOING")) {
                     throw new IllegalArgumentException("전투 종료 결과가 아닙니다");
                 }
+                rescueAvailable = false;
+                intentTarget = "";
                 result = nextResult;
                 turn = "";
                 receivedTimeLeftMs = 0;
@@ -97,6 +101,9 @@ public final class BattleView {
         result = nextResult;
         monster = nextMonster;
         monsterKind = nextKind;
+        rescueAvailable = nextResult.equals("ONGOING") && message.field(Message.RESCUE_AVAILABLE).map(Boolean::parseBoolean).orElse(false);
+        intentTarget = nextResult.equals("ONGOING") && nextMonster.intent().damageOne() > 0
+                ? message.field(Message.INTENT_TARGET).orElse("") : "";
         bossPhase = nextBossPhase;
         players = nextPlayers;
         receivedTimeLeftMs = nextTimeLeftMs;
@@ -111,6 +118,8 @@ public final class BattleView {
     public synchronized MonsterEntry monster() { return monster; }
     /** 몬스터 종류. 받지 못했으면(버전 1 형식) null이다. */
     public synchronized MonsterKind monsterKind() { return monsterKind; }
+    public synchronized boolean rescueAvailable() { return rescueAvailable; }
+    public synchronized String intentTarget() { return intentTarget; }
     public synchronized int bossPhase() { return bossPhase; }
     public synchronized List<BattlePlayerEntry> players() { return players; }
     public synchronized List<HandCard> hand() { return hand; }

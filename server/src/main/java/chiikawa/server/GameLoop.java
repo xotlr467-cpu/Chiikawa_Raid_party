@@ -454,6 +454,7 @@ public final class GameLoop {
         }
         return switch (action) {
             case "TIMEOUT" -> "[시간 초과] " + actor;
+            case Message.RESCUE -> "[동료 구조] " + actor + targetsOf(message);
             case "DOWN" -> "[쓰러짐] " + actor;
             case "LEFT" -> "[연결 끊김] " + actor;
             default -> "[카드] " + actor + " " + CardRef.parse(action).displayName() + targetsOf(message);

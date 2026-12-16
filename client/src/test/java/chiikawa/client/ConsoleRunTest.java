@@ -138,7 +138,7 @@ class ConsoleRunTest {
             console.sent.println("CHOICES kind=REWARD|options=r1:KONG,r2:TEARY_PUNCH+,r3:CHEER");
             console.await("보상 카드를 한 장 고르세요");
             assertEquals("  1. 콩 (기력 1) - 피해 5", console.await("1. 콩"));
-            assertEquals("  2. 울먹 펀치+ (기력 1) - 피해 7, 자신 보호막 6", console.await("2. 울먹 펀치+"));
+            assertEquals("  2. 울먹 펀치+ (기력 1) - 피해 7, 자신 보호막 6, 자신 회복 2 [희귀]", console.await("2. 울먹 펀치+"));
             console.await("명령 안내: pick <1~3> / pick skip / leave");
             console.type("pick 4");
             console.await("1~3 중에서 고르거나 skip을 입력하세요");

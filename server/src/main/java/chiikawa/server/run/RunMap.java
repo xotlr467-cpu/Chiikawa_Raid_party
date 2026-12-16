@@ -82,8 +82,12 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         return MIN_BRANCHES + random.nextInt(MAX_BRANCHES - MIN_BRANCHES + 1);
     }
 
-    private static MonsterKind normalMonster(Random random) {
-        List<MonsterKind> normals = MonsterKind.normals();
+    private static MonsterKind normalMonster(int floor, Random random) {
+        List<MonsterKind> normals = switch (floor) {
+            case 1 -> List.of(MonsterKind.GOBLIN, MonsterKind.CHIMERA, MonsterKind.ACORN);
+            case 4 -> List.of(MonsterKind.CHIMERA, MonsterKind.ACORN, MonsterKind.SPORE);
+            default -> MonsterKind.normals();
+        };
         return normals.get(random.nextInt(normals.size()));
     }
 
@@ -91,7 +95,7 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         List<MapNode> nodes = new ArrayList<>();
         int count = branches(random);
         for (int i = 1; i <= count; i++) {
-            nodes.add(new MapNode(floor + "-" + i, NodeKind.BATTLE, normalMonster(random)));
+            nodes.add(new MapNode(floor + "-" + i, NodeKind.BATTLE, normalMonster(floor, random)));
         }
         return nodes;
     }
@@ -109,7 +113,7 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         List<MapNode> nodes = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             NodeKind kind = kinds.get(i);
-            nodes.add(new MapNode(floor + "-" + (i + 1), kind, kind == NodeKind.BATTLE ? normalMonster(random) : null));
+            nodes.add(new MapNode(floor + "-" + (i + 1), kind, kind == NodeKind.BATTLE ? normalMonster(floor, random) : null));
         }
         return nodes;
     }

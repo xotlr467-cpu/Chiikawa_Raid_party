@@ -119,23 +119,22 @@ public final class AttackApproachSmoke {
     private static void monsterSingle(Node jy, Node monster, Bounds homeMonster, boolean animated) {
         state(M, MonsterKind.GOBLIN); pane.refresh();
         holder.applyCss(); holder.layout();
-        var ts = pane.picture("ts");
-        Bounds homeTs = scene(ts);
+        Bounds homeP3 = scene(pane.picture("p3"));
         // 보호막에 모두 막힌 한 명 공격.
         session.accept(Message.battleLog(M, "PUNCH", List.of(new EffectEntry("ts", "BLOCKED", 8))));
         pane.refresh();
         require(pane.approachingCount() == 1, "monster approach started");
         after(AttackApproach.OUT_MS + 60, () -> {
             var now = scene(monster);
-            double overlap = Math.min(homeTs.getWidth(), homeMonster.getWidth()) * AttackApproach.OVERLAP;
-            near(now.getMinX(), homeTs.getMaxX() - overlap, "monster stands at ts's front edge");
+            require(now.getMinX() > homeP3.getMaxX() && monster.getTranslateX() < 0, "single attack clears non-target p3");
+            require(monster.localToScene(monster.getBoundsInLocal()).getMinX() > homeP3.getMaxX(), "GIF clears p3");
             if (animated) require(motion(monster) == CharacterMotion.ATTACK, "monster attack at arrival");
             shot("monster-single.png");
         });
         after(AttackApproach.OUT_MS + AttackApproach.HOLD_MAX_MS + AttackApproach.BACK_MS + 120, () -> {
             require(monster.getTranslateX() == 0 && pane.approachingCount() == 0, "monster returned");
             if (animated) require(motion(monster) == CharacterMotion.IDLE, "monster idle at rest");
-            passed.add("monster->player (fully shielded): stops at target front edge, returns and idles");
+            passed.add("monster->player (fully shielded): stops outside the party, returns and idles");
             monsterAll(monster, homeMonster);
         });
     }
@@ -150,8 +149,8 @@ public final class AttackApproachSmoke {
         pane.refresh();
         require(pane.approachingCount() == 1, "one approach for all-target attack");
         after(AttackApproach.OUT_MS + 60, () -> {
-            double overlap = Math.min(homeP3.getWidth(), homeMonster.getWidth()) * AttackApproach.OVERLAP;
-            near(scene(monster).getMinX(), homeP3.getMaxX() - overlap, "monster stops at the party's front (p3)");
+            require(monster.getTranslateX() < 0 && monster.localToScene(monster.getBoundsInLocal()).getMinX()
+                    > homeP3.getMaxX(), "all-target attack clears p3");
             shot("monster-all.png");
         });
         after(AttackApproach.OUT_MS + AttackApproach.HOLD_MAX_MS + AttackApproach.BACK_MS + 120, () -> {

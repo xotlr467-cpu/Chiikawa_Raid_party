@@ -8,7 +8,7 @@ import java.util.List;
 /** 전투 중 플레이어 한 명의 상태. 규칙은 Battle이 처리하고 여기서는 값의 범위만 지킨다. */
 final class BattlePlayer extends Combatant {
 
-    /** DOWN·LEFT는 ALIVE로 되돌아가지 않는다. 쓰러진 뒤 끊기면 LEFT로 바뀌지만 그 반대는 없다. */
+    /** 팀 구조로 DOWN에서 ALIVE로 돌아갈 수 있다. LEFT는 복귀할 수 없다. */
     enum State {
         ALIVE,
         DOWN,
@@ -77,6 +77,15 @@ final class BattlePlayer extends Combatant {
         }
     }
 
+    void revive(int hp) {
+        if (state != State.DOWN) throw new IllegalStateException("쓰러진 동료만 구조할 수 있습니다");
+        setHp(hp);
+        setShield(0);
+        setBuff(0);
+        buffTurnsLeft = 0;
+        state = State.ALIVE;
+    }
+
     void markLeft() {
         state = State.LEFT;
     }
@@ -85,10 +94,12 @@ final class BattlePlayer extends Combatant {
         return pile;
     }
 
-    /** 내 차례 시작: 기력을 채우고 보호막을 없앤 뒤 카드를 뽑는다. */
+    /**
+     * 내 차례 시작: 기력을 채우고 카드를 뽑는다. 보호막은 건드리지 않는다.
+     * 앞 차례 동료가 걸어 준 보호막이 몬스터 행동까지 남아야 하므로, 보호막은 Battle이 라운드 사이에 비운다.
+     */
     void startTurn() {
         energy = ENERGY_PER_TURN;
-        setShield(0);
         pile.draw(CARDS_PER_TURN);
     }
 

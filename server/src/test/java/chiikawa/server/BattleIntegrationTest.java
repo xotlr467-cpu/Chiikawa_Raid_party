@@ -255,7 +255,7 @@ class BattleIntegrationTest {
         assertEquals(current.field(Message.MONSTER), next.field(Message.MONSTER));
         var beforeSecond = beforePlayers.get(1);
         assertEquals(new BattleEntries.BattlePlayerEntry(beforeSecond.nickname(), beforeSecond.character(), beforeSecond.hp(),
-                beforeSecond.maxHp(), 0, beforeSecond.buff(), 3, 5, beforeSecond.deckSize() - 5,
+                beforeSecond.maxHp(), beforeSecond.shield(), beforeSecond.buff(), 3, 5, beforeSecond.deckSize() - 5,
                 beforeSecond.discardSize(), beforeSecond.state()), afterPlayers.get(1));
         for (int i = 2; i < peers.size(); i++) { assertEquals(beforePlayers.get(i), afterPlayers.get(i)); }
         assertEquals("ts", next.field(Message.TURN).orElseThrow());

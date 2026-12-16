@@ -11,49 +11,96 @@ import static chiikawa.common.model.TargetKind.*;
 public enum CardKind {
     KONG("콩",1,MONSTER,"피해 5",new CardEffect(DAMAGE,5,1,false)),
     GUARD("막기",1,ALLY,"보호막 6",new CardEffect(SHIELD,6,1,false)),
-    CHEER("호호",1,ALLY,"회복 4",new CardEffect(HEAL,4,1,false)),
+    CHEER("호호",1,ALLY,"회복 2",new CardEffect(HEAL,2,1,false)),
     GUARD_ALL("다 같이 막기",2,ALL_ALLIES,"아군 전원 보호막 5",new CardEffect(SHIELD,5,1,false)),
     HIT("치기",1,MONSTER,"피해 6",new CardEffect(DAMAGE,6,1,false)),
     CROUCH("웅크리기",1,SELF,"자신 보호막 5",new CardEffect(SHIELD,5,1,true)),
     BOOST("북돋기",1,ALLY,"강화 3",new CardEffect(BUFF,3,1,false)),
-    HALF_HALF("반반",2,MONSTER,"피해 7, 자신 보호막 5",new CardEffect(DAMAGE,7,1,false),new CardEffect(SHIELD,5,1,true)),
+    HALF_HALF("반반",2,MONSTER,"피해 7, 자신 보호막 6",new CardEffect(DAMAGE,7,1,false),new CardEffect(SHIELD,6,1,true)),
     COMBO("연타",1,MONSTER,"피해 3 × 2번",new CardEffect(DAMAGE,3,2,false)),
     SCRATCH("할퀴기",1,MONSTER,"피해 6",new CardEffect(DAMAGE,6,1,false)),
-    DODGE("피하기",1,SELF,"자신 보호막 4",new CardEffect(SHIELD,4,1,true)),
+    DODGE("피하기",1,SELF,"자신 보호막 6",new CardEffect(SHIELD,6,1,true)),
     FLURRY("난타",2,MONSTER,"피해 4 × 3번",new CardEffect(DAMAGE,4,3,false)),
-    URA("우라!",0,SELF,"기력 +1, 자신 HP 2 잃음",new CardEffect(GAIN_ENERGY,1,1,true),new CardEffect(LOSE_HP,2,1,true)),
-    // 004: 보상으로만 얻는 카드 (캐릭터마다 2종)
-    TEARY_PUNCH("울먹 펀치",1,MONSTER,"피해 4, 자신 보호막 3",new CardEffect(DAMAGE,4,1,false),new CardEffect(SHIELD,3,1,true)),
-    CHEER_SONG("응원가",2,ALL_ALLIES,"아군 전원 회복 3",new CardEffect(HEAL,3,1,false)),
-    BIG_HIT("힘껏 치기",2,MONSTER,"피해 12",new CardEffect(DAMAGE,12,1,false)),
-    RALLY("다 같이 힘내",2,ALL_ALLIES,"아군 전원 강화 2",new CardEffect(BUFF,2,1,false)),
-    YAHA("야하!",0,MONSTER,"피해 3",new CardEffect(DAMAGE,3,1,false)),
-    RAMPAGE("날뛰기",2,MONSTER,"피해 5 × 3번",new CardEffect(DAMAGE,5,3,false));
+    URA("우라!",0,SELF,"기력 +1, 자신 HP 1 잃음",new CardEffect(GAIN_ENERGY,1,1,true),new CardEffect(LOSE_HP,1,1,true)),
+    // 004: 보상으로만 얻는 카드 (캐릭터마다 2종). 희귀는 작은 부가 효과, 전설은 기력 1을 돌려받는다.
+    // 특수 효과는 강화(v2, v3)해도 수치가 그대로이다.
+    TEARY_PUNCH("울먹 펀치",1,MONSTER,"피해 4, 자신 보호막 3",CardRarity.RARE,
+            new Special("자신 회복 2",new CardEffect(HEAL,2,1,true)),
+            new CardEffect(DAMAGE,4,1,false),new CardEffect(SHIELD,3,1,true)),
+    CHEER_SONG("응원가",2,ALL_ALLIES,"아군 전원 회복 3",CardRarity.LEGENDARY,
+            new Special("기력 +1",new CardEffect(GAIN_ENERGY,1,1,true)),
+            new CardEffect(HEAL,3,1,false)),
+    BIG_HIT("힘껏 치기",2,MONSTER,"피해 12",CardRarity.RARE,
+            new Special("자신 보호막 3",new CardEffect(SHIELD,3,1,true)),
+            new CardEffect(DAMAGE,12,1,false)),
+    RALLY("다 같이 힘내",2,ALL_ALLIES,"아군 전원 강화 2",CardRarity.LEGENDARY,
+            new Special("기력 +1",new CardEffect(GAIN_ENERGY,1,1,true)),
+            new CardEffect(BUFF,2,1,false)),
+    YAHA("야하!",0,MONSTER,"피해 3",CardRarity.RARE,
+            new Special("자신 보호막 2",new CardEffect(SHIELD,2,1,true)),
+            new CardEffect(DAMAGE,3,1,false)),
+    RAMPAGE("날뛰기",2,MONSTER,"피해 5 × 3번",CardRarity.LEGENDARY,
+            new Special("기력 +1",new CardEffect(GAIN_ENERGY,1,1,true)),
+            new CardEffect(DAMAGE,5,3,false));
 
+    /** 희귀·전설 카드의 특수 효과. 설명 글자는 기본 설명 뒤에 붙고, 강화 규칙을 적용하지 않는다. */
+    private record Special(String text, CardEffect... effects) {
+    }
 
     private final String displayName;
     private final int cost;
     private final TargetKind target;
+    private final CardRarity rarity;
     private final String description;
     private final List<CardEffect> effects;
     private final List<CardEffect> upgradedEffects;
     private final String upgradedDescription;
     private final List<CardEffect> maxLevelEffects;
     private final String maxLevelDescription;
+    private final List<CardEffect> specialEffects;
+    private final String specialDescription;
 
     CardKind(String displayName,int cost,TargetKind target,String description,CardEffect... effects) {
-        this.displayName=displayName; this.cost=cost; this.target=target;
-        this.description=description; this.effects=List.of(effects);
-        this.upgradedEffects=this.effects.stream().map(CardKind::upgrade).toList();
-        this.upgradedDescription=describeUpgrade(description,this.effects,upgradedEffects);
-        this.maxLevelEffects = upgradedEffects.stream().map(CardKind::upgrade).toList();
-        this.maxLevelDescription = describeUpgrade(description, this.effects, maxLevelEffects);
+        this(displayName, cost, target, description, CardRarity.BASIC, null, effects);
     }
+
+    CardKind(String displayName,int cost,TargetKind target,String description,CardRarity rarity,
+             Special special,CardEffect... effects) {
+        this.displayName=displayName; this.cost=cost; this.target=target; this.rarity=rarity;
+        List<CardEffect> base = List.of(effects);
+        this.specialEffects = special == null ? List.of() : List.of(special.effects());
+        this.specialDescription = special == null ? "" : special.text();
+        List<CardEffect> upgraded = base.stream().map(CardKind::upgrade).toList();
+        List<CardEffect> maxLevel = upgraded.stream().map(CardKind::upgrade).toList();
+        this.description = withSpecial(description, specialDescription);
+        this.effects = withSpecial(base, specialEffects);
+        this.upgradedEffects = withSpecial(upgraded, specialEffects);
+        this.upgradedDescription = withSpecial(describeUpgrade(description, base, upgraded), specialDescription);
+        this.maxLevelEffects = withSpecial(maxLevel, specialEffects);
+        this.maxLevelDescription = withSpecial(describeUpgrade(description, base, maxLevel), specialDescription);
+    }
+
+    private static String withSpecial(String description, String special) {
+        return special.isEmpty() ? description : description + ", " + special;
+    }
+
+    private static List<CardEffect> withSpecial(List<CardEffect> effects, List<CardEffect> special) {
+        List<CardEffect> all = new ArrayList<>(effects);
+        all.addAll(special);
+        return List.copyOf(all);
+    }
+
     public String displayName() { return displayName; }
     public int cost() { return cost; }
     public TargetKind target() { return target; }
+    public CardRarity rarity() { return rarity; }
+    /** 특수 효과가 있으면 그 설명까지 포함한다. */
     public String description() { return description; }
     public List<CardEffect> effects() { return effects; }
+    /** 희귀·전설 카드의 특수 효과. 단계와 관계없이 같다. 기본 카드는 빈 목록. */
+    public List<CardEffect> specialEffects() { return specialEffects; }
+    /** 특수 효과 설명. 기본 카드는 빈 글자. */
+    public String specialDescription() { return specialDescription; }
     /** 강화된 카드의 효과. 비용과 대상은 그대로이다. */
     public List<CardEffect> upgradedEffects() { return upgradedEffects; }
     public String upgradedDescription() { return upgradedDescription; }

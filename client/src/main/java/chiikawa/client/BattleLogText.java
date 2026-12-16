@@ -52,6 +52,7 @@ public final class BattleLogText {
             try { return MonsterAction.valueOf(action).displayName(); }
             catch (IllegalArgumentException monsterUnknown) {
                 return switch (action) {
+                    case Message.RESCUE -> "동료 부활";
                     case "DOWN" -> "쓰러짐";
                     case "LEFT" -> "연결 끊김(쓰러짐)";
                     case "TIMEOUT" -> "시간 초과";

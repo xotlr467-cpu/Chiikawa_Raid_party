@@ -35,6 +35,18 @@ class BattleReadoutTest {
     }
 
     @Test
+    void announcedSingleTargetGetsWarningAndDamage() {
+        var view = new BattleView();
+        view.accept(Message.welcome("jy"));
+        view.accept(Message.battleState(1, "jy", 45000, "ONGOING",
+                new MonsterEntry("도토링", 35, 35, 0, 0, MonsterAction.ROLL), three("ALIVE"))
+                .withField(Message.INTENT_TARGET, "ts"));
+        var intent = BattleReadout.intent(view).orElseThrow();
+        assertEquals(List.of("ts"), intent.warned());
+        assertTrue(intent.text().contains("ts에게 피해 5"));
+    }
+
+    @Test
     void livingPlayersInServerOrderThenMonster() {
         var order = BattleReadout.turnOrder(view("p3", "p3", MonsterAction.PUNCH, 0, three("DOWN")));
         assertEquals(List.of("jy", "p3", M), order.stream().map(BattleReadout.TurnSlot::key).toList());

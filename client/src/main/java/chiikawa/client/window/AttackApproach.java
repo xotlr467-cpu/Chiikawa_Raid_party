@@ -77,4 +77,15 @@ record AttackApproach(String attacker, List<String> targets) {
         if (targetCenter >= attackerCenter) return Math.max(0, targetMinX + overlap - attackerMaxX);
         return Math.min(0, targetMaxX - overlap - attackerMinX);
     }
+
+    /**
+     * 몬스터를 왼쪽으로 옮길 거리(0 이하). 몬스터 왼쪽 끝(left)이 파티 전체(생존·다운 모두)의 오른쪽 끝(rightmostAlly)에서
+     * gap만큼 떨어진 곳까지만 다가가, 맞지 않은 캐릭터를 포함해 아무도 가리지 않는다.
+     * 이미 그보다 가깝거나 값이 유효하지 않으면 움직이지 않으며, 오른쪽으로 물러나지도 않는다. 음수 gap은 0으로 본다.
+     */
+    static double monsterTravel(double left, double rightmostAlly, double gap) {
+        if (!Double.isFinite(left) || !Double.isFinite(rightmostAlly) || Double.isNaN(gap)) return 0;
+        double dx = rightmostAlly + Math.max(0, gap) - left;
+        return dx < 0 ? dx : 0;
+    }
 }

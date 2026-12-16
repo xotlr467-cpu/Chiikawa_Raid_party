@@ -74,14 +74,14 @@ class BattlePlayerTest {
     }
 
     @Test
-    void startTurnGivesEnergyClearsShieldAndDrawsFive() {
+    void startTurnGivesEnergyKeepsShieldAndDrawsFive() {
         BattlePlayer usagi = withStartingDeck(Character.USAGI);
         usagi.setShield(9);
 
         usagi.startTurn();
 
         assertEquals(3, usagi.energy());
-        assertEquals(0, usagi.shield());
+        assertEquals(9, usagi.shield(), "보호막은 Battle이 라운드 사이에 비운다");
         assertEquals(5, usagi.toEntry().handSize());
         assertEquals(5, usagi.toEntry().deckSize());
     }
