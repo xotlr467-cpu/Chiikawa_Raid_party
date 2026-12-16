@@ -19,16 +19,7 @@ public final class ImagePaths {
         return "images/monster/" + kind.name() + ".png";
     }
 
-    // expansion.png의 행 순서. 기존 카드는 개별 파일을 유지한다.
-    private static final java.util.List<CardKind> TILES = java.util.List.of(
-            CardKind.RICE_BALL, CardKind.COURAGE, CardKind.TEARS, CardKind.PROTECT, CardKind.HEART,
-            CardKind.PLAN, CardKind.STRIKE, CardKind.SONG, CardKind.FOCUS, CardKind.FRIENDSHIP,
-            CardKind.CARROT, CardKind.URYAYA, CardKind.SPIN, CardKind.FRENZY, CardKind.FINISH);
-
-    static int tile(CardKind kind) { return TILES.indexOf(kind); }
-
     public static String card(CardKind kind) {
-        if (tile(kind) >= 0) return "images/cards/expansion.png";
         return "images/cards/" + kind.name() + ".png";
     }
 }

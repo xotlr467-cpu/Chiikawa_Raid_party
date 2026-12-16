@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** 서버 실행 진입점. 인자: [포트] (없으면 5000). */
+/** 서버 실행 진입점. 인자: [포트] (없으면 5001). */
 public final class ServerMain {
 
     private ServerMain() {

@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 public final class Protocol {
 
     public static final int VERSION = 9;
-    public static final int DEFAULT_PORT = 5000;
+    public static final int DEFAULT_PORT = 5001;
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;
     public static final int MAX_NICKNAME_LENGTH = 12;

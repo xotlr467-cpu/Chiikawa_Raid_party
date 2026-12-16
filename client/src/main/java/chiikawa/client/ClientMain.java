@@ -7,7 +7,7 @@ import java.io.PrintWriter;
 import java.io.Reader;
 import java.nio.charset.Charset;
 
-/** 확인용 콘솔 실행 진입점. 인자: 주소(기본 localhost), 포트(기본 5000). */
+/** 확인용 콘솔 실행 진입점. 인자: 주소(기본 localhost), 포트(기본 5001). */
 public final class ClientMain {
     private ClientMain() {}
 

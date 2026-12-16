@@ -115,13 +115,7 @@ public final class ImageCatalog {
     }
 
     public Node card(CardKind kind, double width, double height) {
-        Node node = view(ImagePaths.card(kind), kind.displayName(), "image-fallback-card", width, height);
-        int tile = ImagePaths.tile(kind);
-        if (tile >= 0 && node instanceof ImageView view) {
-            double w = view.getImage().getWidth() / 5, h = view.getImage().getHeight() / 3;
-            view.setViewport(new javafx.geometry.Rectangle2D(tile % 5 * w, tile / 5 * h, w, h));
-        }
-        return node;
+        return view(ImagePaths.card(kind), kind.displayName(), "image-fallback-card", width, height);
     }
 
     private Node view(String path, String name, String fallbackStyle, double width, double height) {
@@ -177,7 +171,10 @@ public final class ImageCatalog {
         if (url == null) {
             return Optional.empty();
         }
-        Image image = new Image(url.toExternalForm());
+        // 카드 원본을 표시 크기의 두 배 정도로 읽어 축소 시 윤곽선이 깨지는 현상을 줄인다.
+        Image image = path.startsWith("images/cards/")
+                ? new Image(url.toExternalForm(), 256, 256, true, true)
+                : new Image(url.toExternalForm());
         return image.isError() ? Optional.empty() : Optional.of(image);
     }
 }
