@@ -169,11 +169,12 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
             shown = kind;
             shownOffers = current;
             title.setText(relic ? "팀 유물 선택" : kind.title());
-            instruction.setText(current.isEmpty() ? ""
-                    : "동점은 방장 표를 따릅니다. 표가 없으면 ‘" + current.getFirst().title() + "’가 선택됩니다.");
             offers.getChildren().setAll(current.stream().map(buttons::get).toList());
             if (kindChanged) configureLayout(kind);
         }
+        instruction.setText(defaultOf(current, run.options())
+                .map(offer -> "동점은 방장 표를 따릅니다. 표가 없으면 ‘" + offer.title() + "’가 선택됩니다.")
+                .orElse(""));
         var ownVote = run.voteOf(session.room().nickname()).orElse("");
         party.getChildren().setAll(run.party().orElse(List.of()).stream()
                 .filter(member -> member.state() != MemberState.LEFT)
@@ -205,35 +206,65 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
             }
             button.setAccessibleText(offer.title() + " · " + descriptions.get(offer).getText() + " · " + summary);
         }
-        locked.setText(switch (kind) {
-            case MERCHANT -> buttons.get(TeamOffer.UPGRADE).isDisabled()
-                    ? "팀원 모두가 HP를 지불하고 강화할 카드가 한 장씩 있어야 합니다."
-                    : "강화가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
-            case CAMP -> buttons.get(TeamOffer.REMOVE).isDisabled()
-                    ? "팀원 모두가 HP를 지불하고, 카드 제거 후에도 덱에 카드 5장 이상이 있어야 합니다."
-                    : "덱 정리가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
-            case TRAINING -> buttons.get(TeamOffer.TRAINING_FOCUS).isDisabled()
-                    ? "집중 수련은 팀원 모두에게 강화할 카드가 한 장씩 있어야 합니다."
-                    : "집중 수련이 정해지면 각자 강화할 카드를 고릅니다.";
-            case ELDER -> buttons.get(TeamOffer.ELDER_ADVICE).isDisabled()
-                    ? "장로의 조언은 카드 제거 후에도 덱에 카드 5장 이상이 있어야 합니다."
-                    : "장로의 조언이 정해지면 각자 제거할 카드를 고릅니다.";
-            case CHIMERA_LAIR -> buttons.get(TeamOffer.LAIR_BAIT).isDisabled()
-                    ? "미끼를 던지려면 팀원 모두 덱에 카드가 6장 이상 있어야 합니다."
-                    : "미끼를 던지면 덱의 무작위 카드 한 장을 잃습니다.";
-            case SHRINE, LIBRARY -> "카드를 고르는 선택지는 결과가 정해진 뒤 각자 고릅니다.";
-            case SPRING, ACORN_NEST, SPORE_CAVE, MYSTERY_BOX -> "결과는 서버가 정해 모두에게 알립니다.";
-            case AMBUSH, RELIC -> "";
-        });
+        locked.setText(lockedText(kind, run.options()));
         if ((kind == TeamVoteKind.MERCHANT || kind == TeamVoteKind.CAMP)
                 && run.relic().orElse(null) == TeamOffer.RELIC_WHETSTONE)
             locked.setText("튼튼한 숫돌로 HP를 지불하지 않습니다.");
     }
 
-    /** 유물 후보는 서버가 무작위로 정하므로 받은 선택지를 그대로 보여 준다. 다른 투표는 고정 두 칸이다. */
+    /**
+     * 유물 후보는 서버가 무작위로 정하므로 받은 선택지를 그대로 보여 준다. 다른 투표는 고정 두 칸이고,
+     * 둘 다 막혀 서버가 무료 통과를 보내면 화면 폭을 넘지 않도록 통과 칸 하나만 보인다.
+     * 막힌 이유는 {@link #lockedText}가 안내한다.
+     */
     static List<TeamOffer> offersOf(TeamVoteKind kind, List<String> options) {
-        if (kind != TeamVoteKind.RELIC) return kind.offers();
-        return options.stream().filter(TeamOffer::isKey).map(TeamOffer::valueOf).filter(TeamOffer::isRelic).toList();
+        if (kind == TeamVoteKind.RELIC) {
+            return options.stream().filter(TeamOffer::isKey).map(TeamOffer::valueOf).filter(TeamOffer::isRelic).toList();
+        }
+        if (options.contains(TeamOffer.EVENT_PASS.name())) return List.of(TeamOffer.EVENT_PASS);
+        return kind.offers();
+    }
+
+    /** 무투표 기본값: 서버 선택지 중 화면에 있는 첫 항목. */
+    static java.util.Optional<TeamOffer> defaultOf(List<TeamOffer> shown, List<String> options) {
+        return shown.stream().filter(offer -> options.contains(offer.name())).findFirst();
+    }
+
+    /** 잠금 안내. 선택지 버튼이 막혔는지는 서버가 보낸 OPTIONS로만 판단한다. */
+    static String lockedText(TeamVoteKind kind, List<String> options) {
+        java.util.function.Predicate<TeamOffer> blocked = offer -> !options.contains(offer.name());
+        if (options.contains(TeamOffer.EVENT_PASS.name())) {
+            String reason = switch (kind) {
+                case TRAINING -> "팀원 모두에게 강화할 카드가 한 장 이상 있어야 집중 수련을 할 수 있습니다.";
+                default -> "지금은 팀원 모두가 할 수 있는 선택지가 없습니다.";
+            };
+            return reason + " HP와 덱을 그대로 두고 그냥 지나갑니다.";
+        }
+        return switch (kind) {
+            case MERCHANT -> blocked.test(TeamOffer.UPGRADE)
+                    ? "팀원 모두가 HP를 지불하고 강화할 카드가 한 장씩 있어야 합니다."
+                    : "강화가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
+            case CAMP -> blocked.test(TeamOffer.REMOVE)
+                    ? "팀원 모두가 HP를 지불하고, 카드 제거 후에도 덱에 카드 5장 이상이 있어야 합니다."
+                    : "덱 정리가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
+            case SPRING -> blocked.test(TeamOffer.SPRING_BATHE)
+                    ? "샘물에 카드 적시기는 팀원 모두에게 강화할 카드가 한 장 이상 있어야 합니다."
+                    : "결과는 서버가 정해 모두에게 알립니다.";
+            case TRAINING -> blocked.test(TeamOffer.TRAINING_FOCUS)
+                    ? "집중 수련은 팀원 모두에게 강화할 카드가 한 장씩 있어야 합니다."
+                    : blocked.test(TeamOffer.TRAINING_SPAR)
+                    ? "실전 대련은 팀원 모두에게 서로 다른 강화할 카드가 두 장 이상 있어야 합니다."
+                    : "집중 수련이 정해지면 각자 강화할 카드를 고릅니다.";
+            case ELDER -> blocked.test(TeamOffer.ELDER_ADVICE)
+                    ? "장로의 조언은 카드 제거 후에도 덱에 카드 5장 이상이 있어야 합니다."
+                    : "장로의 조언이 정해지면 각자 제거할 카드를 고릅니다.";
+            case CHIMERA_LAIR -> blocked.test(TeamOffer.LAIR_BAIT)
+                    ? "미끼를 던지려면 팀원 모두 덱에 카드가 6장 이상 있어야 합니다."
+                    : "미끼를 던지면 덱의 무작위 카드 한 장을 잃습니다.";
+            case SHRINE, LIBRARY -> "카드를 고르는 선택지는 결과가 정해진 뒤 각자 고릅니다.";
+            case ACORN_NEST, SPORE_CAVE, MYSTERY_BOX -> "결과는 서버가 정해 모두에게 알립니다.";
+            case AMBUSH, RELIC -> "";
+        };
     }
 
     private void configureLayout(TeamVoteKind kind) {

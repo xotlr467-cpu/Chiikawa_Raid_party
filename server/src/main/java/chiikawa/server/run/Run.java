@@ -228,7 +228,11 @@ public final class Run {
         leaving.get().disconnect();
         statistics.leave(nickname);
         votes.remove(nickname);
-        if (phase == RunPhase.EVENT) options = teamOptions();
+        if (phase == RunPhase.EVENT) {
+            // 남은 팀원 기준으로 선택지를 다시 정하고, 사라진 선택지(예: 무료 통과)에 걸린 표는 버린다.
+            options = teamOptions();
+            votes.values().removeIf(choice -> !options.contains(choice));
+        }
         List<Outgoing> out = new ArrayList<>();
         if (phase == RunPhase.BATTLE) {
             afterBattleAction(battle.leave(nickname), out);
@@ -596,14 +600,20 @@ public final class Run {
                                     && player.deck().stream().anyMatch(card -> card.card().canUpgrade()));
                     case REMOVE -> players.stream().filter(RunPlayer::connected).allMatch(player ->
                             player.hp() > eventCost(offer, player) && player.deck().size() > MIN_DECK_SIZE);
-                    case TRAINING_FOCUS -> players.stream().filter(RunPlayer::connected).allMatch(player ->
-                            player.deck().stream().anyMatch(card -> card.card().canUpgrade()));
+                    case TRAINING_FOCUS, SPRING_BATHE -> everyoneUpgradable(1);
+                    case TRAINING_SPAR -> everyoneUpgradable(2);
                     case ELDER_ADVICE, LAIR_BAIT -> players.stream().filter(RunPlayer::connected)
                             .allMatch(player -> player.deck().size() > MIN_DECK_SIZE);
                     default -> true;
                 }).map(TeamOffer::name).toList();
-        // 016: 선택지가 모두 막히면 첫 항목만 남겨 투표가 비지 않게 한다.
-        return available.isEmpty() ? List.of(candidates.getFirst().name()) : available;
+        // 선택지가 모두 막히면 HP·덱을 건드리지 않는 무료 통과만 남겨 투표가 비지 않게 한다.
+        return available.isEmpty() ? List.of(TeamOffer.EVENT_PASS.name()) : available;
+    }
+
+    /** 연결된 팀원 모두 서로 다른 강화 가능 카드를 {@code count}장 이상 가졌는지. */
+    private boolean everyoneUpgradable(int count) {
+        return players.stream().filter(RunPlayer::connected).allMatch(player ->
+                player.deck().stream().filter(card -> card.card().canUpgrade()).count() >= count);
     }
 
     /** 이벤트 HP 양. 약초 지도는 약초 회복을 늘리고, 숫돌은 강화·정리 비용을 없앤다. */
@@ -707,6 +717,7 @@ public final class Run {
                 goNext(out);
             }
             case ELDER_ADVICE -> openChoice(RunPhase.REMOVE, out, Run::removable);
+            case EVENT_PASS -> goNext(out);
             default -> throw new IllegalStateException("처리하지 않은 팀 선택: " + offer);
         }
     }
@@ -866,7 +877,7 @@ public final class Run {
         options.forEach(option -> counts.put(option, 0));
         for (RunPlayer player : players) {
             String chosen = votes.get(player.nickname());
-            if (player.connected() && chosen != null) {
+            if (player.connected() && chosen != null && counts.containsKey(chosen)) {
                 counts.merge(chosen, 1, Integer::sum);
             }
         }

@@ -50,6 +50,18 @@
 - 수상한 상자 `MYSTERY_BOX` — `BOX_PRY` / `BOX_OPEN`
 - 숲의 장로 `ELDER` — `ELDER_TEA` / `ELDER_ADVICE`
 
+### 강화 선택지 잠금과 무료 통과
+
+`OPTIONS`에는 연결된 팀원 모두가 실행할 수 있는 선택지만 담기며, 없는 키로 온 `VOTE`는 `OPTION_INVALID`로 거절한다.
+
+- `SPRING_BATHE` — 연결된 팀원 모두 강화 가능 카드 1장 이상
+- `TRAINING_FOCUS` — 연결된 팀원 모두 강화 가능 카드 1장 이상
+- `TRAINING_SPAR` — 연결된 팀원 모두 서로 다른 강화 가능 카드 2장 이상
+
+두 선택지가 모두 막히면 `OPTIONS`는 `EVENT_PASS` 하나만 담는다. `EVENT_PASS`는 HP·덱을 바꾸지 않고 다음 칸으로 간다(`EVENT_RESULT` 값도 `EVENT_PASS`).
+이때 클라이언트는 화면 폭을 넘지 않도록 통과 버튼 하나만 보이고, 막힌 이유는 잠금 안내 문구로 알린다.
+투표 마감에도 같은 결과다. 팀원이 나가 조건이 풀리면 `OPTIONS`를 다시 정하고, 사라진 선택지에 걸린 표는 버린다.
+
 ## 신규 카드와 전투 기록
 
 기존 카드 키 인코딩과 강화 단계를 유지한다. 추가 카드 키는 아래와 같다.
