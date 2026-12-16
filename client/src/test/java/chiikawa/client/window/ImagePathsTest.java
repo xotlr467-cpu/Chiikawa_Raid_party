@@ -42,7 +42,8 @@ class ImagePathsTest {
         for (CardKind kind : CardKind.values()) {
             String path = ImagePaths.card(kind);
             org.junit.jupiter.api.Assertions.assertNotNull(getClass().getResource("/" + path), path);
-            paths.add(path + "#" + ImagePaths.tile(kind));
+            assertEquals("images/cards/" + kind.name() + ".png", path);
+            paths.add(path);
         }
 
         assertEquals(Character.values().length + CardKind.values().length, paths.size());
