@@ -568,7 +568,7 @@ public final class ConsoleClient {
             String name;
             if (event) {
                 var offer = chiikawa.common.model.TeamOffer.valueOf(option);
-                name = offer.title() + " · " + offer.description();
+                name = offer.title() + " · " + offer.descriptionWith(run.relic().orElse(null));
             } else {
                 name = run.mapNode(option).map(RunLogText::node).orElse("");
             }

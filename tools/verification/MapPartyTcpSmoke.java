@@ -139,6 +139,9 @@ public final class MapPartyTcpSmoke {
                 if (event.equals("EVENT_RESULT")) {
                     e.eventOffer = TeamOffer.valueOf(value);
                     if (e.eventOffer.isRelic()) e.relic = e.eventOffer;
+                    if (e.eventOffer == TeamOffer.RELIC_ACORN) {
+                        e.max.replaceAll((name, max) -> e.left.contains(name) ? max : max + 10);
+                    }
                 }
                 if (event.equals("REVIVE")) { e.hp.put(target, Integer.parseInt(value)); e.revives++; }
                 if (event.equals("HP_COST")) {
@@ -152,7 +155,11 @@ public final class MapPartyTcpSmoke {
                     boolean herbs = e.eventOffer == TeamOffer.HERBS;
                     int restPercent = e.relic == TeamOffer.RELIC_REST ? 40 : 30;
                     int want = Math.min(herbs ? TeamOffer.HERBS.hpAmount(max) : max * restPercent / 100, max - before);
-                    if (heal != want) throw new AssertionError("회복 " + heal + " != " + want + " (" + before + "/" + max + ")");
+                    // 회복을 더하는 팀 유물(약초 주머니·약초 지도·지름길·텐트·도토리)은 서버 단위 시험에서 확인한다.
+                    boolean extraHeal = e.relic != null && e.relic != TeamOffer.RELIC_SHIELD && e.relic != TeamOffer.RELIC_REST
+                            && e.relic != TeamOffer.RELIC_BELL && e.relic != TeamOffer.RELIC_WHETSTONE
+                            && e.relic != TeamOffer.RELIC_BANNER;
+                    if (extraHeal ? heal < 0 || before + heal > max : heal != want) throw new AssertionError("회복 " + heal + " != " + want + " (" + before + "/" + max + ")");
                     e.hp.put(target, before + heal);
                     if (!herbs) {
                         e.rests++;

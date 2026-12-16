@@ -2,7 +2,10 @@ package chiikawa.common.model;
 
 import java.util.List;
 
-/** 두 선택지의 첫 항목은 무투표 또는 방장 표가 없는 동점에서 적용한다. */
+/**
+ * 두 선택지의 첫 항목은 무투표 또는 방장 표가 없는 동점에서 적용한다.
+ * RELIC의 두 항목은 예전 기본값일 뿐이고, 실제 후보는 서버가 {@link TeamOffer#relics()}에서 무작위로 두 개 골라 OPTIONS로 보낸다.
+ */
 public enum TeamVoteKind {
     MERCHANT("숲속 상인", TeamOffer.HERBS, TeamOffer.UPGRADE),
     CAMP("숲속 쉼터", TeamOffer.CAMP_SKIP, TeamOffer.REMOVE),

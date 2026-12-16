@@ -28,6 +28,7 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
     private final GameSession session;
     private final RunClock clock;
     private final HBox party = new HBox(12);
+    private final Map<TeamOffer, Label> descriptions = new EnumMap<>(TeamOffer.class);
     private final Map<TeamOffer, Button> buttons = new EnumMap<>(TeamOffer.class);
     private final Map<TeamOffer, Label> voters = new EnumMap<>(TeamOffer.class);
     private final Label title = new Label();
@@ -38,6 +39,7 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
     private final Label ambushGuide = new Label("동료들과 함께 어떻게 행동할지 결정하세요.");
     private final HBox offers = new HBox(18);
     private TeamVoteKind shown;
+    private List<TeamOffer> shownOffers = List.of();
     private final Label locked = new Label();
 
     TeamVotePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
@@ -76,6 +78,7 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         var title = new Label(offer.title());
         title.getStyleClass().add("section-title");
         var description = new Label(offer.description());
+        descriptions.put(offer, description);
         description.setWrapText(true);
         description.setMaxWidth(340);
         var voteList = new Label();
@@ -84,10 +87,19 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         var button = new Button();
         button.getStyleClass().add("choice-card");
         if (offer.isRelic()) {
-            boolean shield = offer == TeamOffer.RELIC_SHIELD;
+            int tile = List.of(TeamOffer.RELIC_HERB_POUCH, TeamOffer.RELIC_BELL,
+                    TeamOffer.RELIC_HERB_MAP, TeamOffer.RELIC_WHETSTONE, TeamOffer.RELIC_DETOUR,
+                    TeamOffer.RELIC_TENT, TeamOffer.RELIC_BANNER, TeamOffer.RELIC_ACORN).indexOf(offer);
+            boolean shield = offer == TeamOffer.RELIC_SHIELD || offer == TeamOffer.RELIC_BANNER;
             var artwork = new ImageView();
             String file = shield ? "relic_wooden_shield.png" : "relic_campfire.png";
-            images.image("backgrounds/" + file).ifPresent(artwork::setImage);
+            images.image("backgrounds/" + (tile < 0 ? file : "relics.png")).ifPresent(image -> {
+                artwork.setImage(image);
+                if (tile >= 0) {
+                    double w = image.getWidth() / 4, h = image.getHeight() / 2;
+                    artwork.setViewport(new javafx.geometry.Rectangle2D(tile % 4 * w, tile / 4 * h, w, h));
+                }
+            });
             artwork.setPreserveRatio(true);
             artwork.setFitWidth(148);
             artwork.setFitHeight(148);
@@ -151,12 +163,16 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         TeamVoteKind kind = run.teamVoteKind();
         boolean relic = kind == TeamVoteKind.RELIC;
         boolean illustrated = relic || kind == TeamVoteKind.AMBUSH;
-        if (shown != kind) {
+        List<TeamOffer> current = offersOf(kind, run.options());
+        if (shown != kind || !current.equals(shownOffers)) {
+            boolean kindChanged = shown != kind;
             shown = kind;
+            shownOffers = current;
             title.setText(relic ? "팀 유물 선택" : kind.title());
-            instruction.setText("동점은 방장 표를 따릅니다. 표가 없으면 ‘" + kind.offers().getFirst().title() + "’가 선택됩니다.");
-            offers.getChildren().setAll(kind.offers().stream().map(buttons::get).toList());
-            configureLayout(kind);
+            instruction.setText(current.isEmpty() ? ""
+                    : "동점은 방장 표를 따릅니다. 표가 없으면 ‘" + current.getFirst().title() + "’가 선택됩니다.");
+            offers.getChildren().setAll(current.stream().map(buttons::get).toList());
+            if (kindChanged) configureLayout(kind);
         }
         var ownVote = run.voteOf(session.room().nickname()).orElse("");
         party.getChildren().setAll(run.party().orElse(List.of()).stream()
@@ -167,8 +183,9 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                     return label;
                 })
                 .toList());
-        for (TeamOffer offer : kind.offers()) {
+        for (TeamOffer offer : current) {
             Button button = buttons.get(offer);
+            descriptions.get(offer).setText(offer.descriptionWith(run.relic().orElse(null)));
             button.setDisable(!run.options().contains(offer.name()));
             var names = run.votes().stream().filter(vote -> vote.node().equals(offer.name()))
                     .map(vote -> vote.nickname()).toList();
@@ -186,7 +203,7 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                         offer == TeamOffer.AMBUSH_SKIP && result == Notice.Kind.AMBUSH_BYPASS
                         || offer == TeamOffer.AMBUSH_FIGHT && result == Notice.Kind.AMBUSH_FIGHT);
             }
-            button.setAccessibleText(offer.title() + " · " + offer.description() + " · " + summary);
+            button.setAccessibleText(offer.title() + " · " + descriptions.get(offer).getText() + " · " + summary);
         }
         locked.setText(switch (kind) {
             case MERCHANT -> buttons.get(TeamOffer.UPGRADE).isDisabled()
@@ -197,6 +214,15 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                     : "덱 정리가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
             case AMBUSH, RELIC -> "";
         });
+        if ((kind == TeamVoteKind.MERCHANT || kind == TeamVoteKind.CAMP)
+                && run.relic().orElse(null) == TeamOffer.RELIC_WHETSTONE)
+            locked.setText("튼튼한 숫돌로 HP를 지불하지 않습니다.");
+    }
+
+    /** 유물 후보는 서버가 무작위로 정하므로 받은 선택지를 그대로 보여 준다. 다른 투표는 고정 두 칸이다. */
+    static List<TeamOffer> offersOf(TeamVoteKind kind, List<String> options) {
+        if (kind != TeamVoteKind.RELIC) return kind.offers();
+        return options.stream().filter(TeamOffer::isKey).map(TeamOffer::valueOf).filter(TeamOffer::isRelic).toList();
     }
 
     private void configureLayout(TeamVoteKind kind) {
