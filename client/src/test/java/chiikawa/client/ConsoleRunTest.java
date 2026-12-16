@@ -54,10 +54,10 @@ class ConsoleRunTest {
         try (Console console = new Console()) {
             startRun(console);
             console.type("map");
-            assertEquals("5층   5-1 최종보스(아노코)", console.await("5층"));
-            assertEquals("3층   3-1 중간보스(데카츠요)", console.await("3층"));
-            assertEquals("2층   2-1 휴식  2-2 일반 전투(고블린)", console.await("2층"));
-            assertEquals("1층  >1-1 일반 전투(고블린) >1-2 일반 전투(키메라)", console.await("1층"));
+            assertEquals("5층 설산   5-1 최종보스(아노코)", console.await("5층"));
+            assertEquals("3층 해변   3-1 중간보스(데카츠요)", console.await("3층"));
+            assertEquals("2층 숲   2-1 휴식  2-2 일반 전투(고블린)", console.await("2층"));
+            assertEquals("1층 숲  >1-1 일반 전투(고블린) >1-2 일반 전투(키메라)", console.await("1층"));
             assertEquals("시작 *", console.await("시작"));
             console.await("길: 1-1→2-1 1-2→2-1");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
@@ -70,7 +70,7 @@ class ConsoleRunTest {
             console.sent.println("GAME_START players=ts:USAGI:READY,jy:CHIIKAWA:READY");
             console.sent.println(MAP);
             console.sent.println(VOTE);
-            console.await("1층  >1-1 일반 전투(고블린) >1-2 일반 전투(키메라)");
+            console.await("1층 숲  >1-1 일반 전투(고블린) >1-2 일반 전투(키메라)");
             console.await("갈 칸을 고르세요");
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }

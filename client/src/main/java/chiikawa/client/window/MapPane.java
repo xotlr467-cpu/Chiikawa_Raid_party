@@ -1,4 +1,5 @@
 package chiikawa.client.window;
+import chiikawa.common.model.RunRegion;
 
 import chiikawa.client.RunLogText;
 import chiikawa.common.model.TeamOffer;
@@ -297,7 +298,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                 scroll.setVvalue(Math.max(0, 1 - current / (double) Math.max(1, top - 1)));
             }
             for (int floor = 1; floor <= top; floor++) {
-                var label = new Label(floor + "층");
+                var label = new Label(floor + "층\n" + RunRegion.at(floor).title());
                 label.getStyleClass().add("trail-floor");
                 label.setManaged(false);
                 label.setMouseTransparent(true);

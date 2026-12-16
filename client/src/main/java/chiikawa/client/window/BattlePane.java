@@ -1,4 +1,5 @@
 package chiikawa.client.window;
+import chiikawa.common.model.RunRegion;
 
 import chiikawa.common.protocol.BattleEntries;
 import java.util.ArrayList;
@@ -192,7 +193,7 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
                 .filter(card -> card.id().equals(selection.cardId())).findFirst()
                 .map(card -> CardChoice.from(card, battle).description())
                 .orElse("");
-        String location = session.run().mapNode(session.run().node()).map(node -> session.run().floor() + "층 · "
+        String location = session.run().mapNode(session.run().node()).map(node -> RunRegion.at(session.run().floor()).title() + " " + session.run().floor() + "층 · "
                 + switch (node.kind()) {
                     case MID_BOSS -> "중간보스";
                     case FINAL_BOSS -> "최종보스";
@@ -333,11 +334,11 @@ public final class BattlePane extends BorderPane implements GameWindow.Screen {
 
     private void refreshBackground() {
         int floor = session.run().floor();
-        int backgroundFloor = floor >= 2 && floor <= 5 ? floor : 1;
+        int backgroundFloor = floor;
         if (backgroundFloor == landscapeFloor) return;
         landscapeFloor = backgroundFloor;
         var meadow = "backgrounds/meadow-v1.png";
-        var path = backgroundFloor == 1 ? meadow : "backgrounds/battle-floor-" + backgroundFloor + ".png";
+        var path = RunRegion.at(floor).background();
         landscape.setImage(images.image(path).or(() -> images.image(meadow)).orElse(null));
     }
 
