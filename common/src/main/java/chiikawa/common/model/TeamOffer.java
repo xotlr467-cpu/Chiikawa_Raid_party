@@ -37,7 +37,10 @@ public enum TeamOffer {
     BOX_PRY("조심히 비틀어 열기", "팀원 모두 최대 HP의 5%를 지불하고 각자 무작위 카드 한 장 획득", 5),
     BOX_OPEN("단숨에 열기", "반반 확률로 팀원 모두 최대 HP의 20% 회복 또는 10% 피해", 20),
     ELDER_TEA("장로의 차 마시기", "HP가 절반 이하인 팀원만 최대 HP의 35% 회복", 35),
-    ELDER_ADVICE("장로의 조언 듣기", "HP 지불 없이 각자 카드 한 장 제거", 0);
+    ELDER_ADVICE("장로의 조언 듣기", "HP 지불 없이 각자 카드 한 장 제거", 0),
+
+    /** 팀 이벤트의 선택지가 모두 막혔을 때만 서버가 대신 내놓는 무료 통과. */
+    EVENT_PASS("그냥 지나가기", "할 수 있는 일이 없어 HP와 덱을 그대로 두고 다음 칸으로 이동", 0);
 
     private final String title;
     private final String description;
