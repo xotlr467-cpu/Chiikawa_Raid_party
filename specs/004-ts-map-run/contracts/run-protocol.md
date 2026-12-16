@@ -157,3 +157,5 @@ B   → CHOOSE option=SKIP
 A,B ← RUN_LOG event=SKIP|target=지용|value=
 A,B ← RUN_STATE phase=VOTE|floor=1|node=1-2|path=1-2|options=2-1,2-2|votes=|waiting=|timeLeftMs=20000|totalRounds=3
 ```
+
+- 보물상자 칸은 `CHEST`이며 카드와 회복은 기존 기록을 사용한다. 유물은 `RUN_LOG event=CHEST_RELIC`로 칸 번호와 TeamOffer 유물 키를 전송한다.

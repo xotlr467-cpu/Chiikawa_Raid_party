@@ -23,6 +23,7 @@ public final class RunLogText {
         String value = message.field(Message.VALUE).orElseThrow();
         return switch (message.field(Message.EVENT).orElseThrow()) {
             case "MOVE" -> target + " " + NodeKind.valueOf(value).displayName() + " 칸으로 갑니다";
+            case "CHEST_RELIC" -> "보물상자 · " + TeamOffer.valueOf(value).title() + " 획득";
             case "HEAL" -> target + " HP " + value + " 회복";
             case "REVIVE" -> target + " HP " + value + "으로 다시 일어남";
             case "GAIN" -> target + " 카드 얻음: " + CardRef.parse(value).displayName();

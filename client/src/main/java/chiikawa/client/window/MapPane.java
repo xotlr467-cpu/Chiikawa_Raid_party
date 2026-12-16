@@ -329,6 +329,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                 }
                 var symbol = new Label(switch (entry.kind()) {
                     case REST -> "♥";
+                    case CHEST -> "★";
                     case UPGRADE -> "✦";
                     case EVENT -> "?";
                     case DECK_CAMP -> "✧";

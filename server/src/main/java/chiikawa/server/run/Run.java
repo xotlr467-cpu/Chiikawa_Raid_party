@@ -479,9 +479,29 @@ public final class Run {
         out.add(all(Message.runLog(RunEntries.LogEvent.MOVE, id, target.kind().name())));
         switch (target.kind()) {
             case REST -> rest(out);
+            case CHEST -> openChest(out);
             case UPGRADE -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
             case EVENT, DECK_CAMP, AMBUSH -> openTeamVote(out);
             default -> startBattle(target.monster(), out);
+        }
+    }
+
+    /** 보상 종류는 팀 공통. 유물은 이미 가진 것을 덮어쓰지 않는다. */
+    private void openChest(List<Outgoing> out) {
+        switch (random.nextInt(relic == null ? 3 : 2)) {
+            case 0 -> {
+                for (RunPlayer player : players) {
+                    if (player.connected()) apply(player, Rewards.offer(player.character(), false, random).getFirst(), out);
+                }
+                goNext(out);
+            }
+            case 1 -> rest(out);
+            default -> {
+                var pool = TeamVoteKind.RELIC.offers();
+                relic = pool.get(random.nextInt(pool.size()));
+                out.add(all(Message.runLog(LogEvent.CHEST_RELIC, node, relic.name())));
+                goNext(out);
+            }
         }
     }
 
