@@ -56,6 +56,19 @@ public final class Run {
     /** 휴식 칸에서 회복하는 HP (최대 HP의 %, 내림). */
     static final int REST_HEAL_PERCENT = 30;
     static final int MIN_DECK_SIZE = 5;
+    /** 중간보스 뒤 팀 유물 투표에 나오는 서로 다른 유물 수. */
+    static final int RELIC_OFFER_COUNT = 2;
+    /** 부활 방울이 있을 때 부활 HP (최대 HP의 %). */
+    static final int BELL_REVIVE_PERCENT = 50;
+    /** 약초 주머니: 전투 승리 뒤 회복 (최대 HP의 %). */
+    static final int POUCH_HEAL_PERCENT = 10;
+    /** 약초 지도: 상인 약초 회복 (최대 HP의 %). */
+    static final int HERB_MAP_PERCENT = 30;
+    /** 지름길 지도·휴대 텐트: 떠날 때 회복 (최대 HP의 %). */
+    static final int LEAVE_HEAL_PERCENT = 15;
+    static final int SHIELD_RELIC_AMOUNT = 3;
+    static final int BANNER_SHIELD_AMOUNT = 8;
+    static final int ACORN_MAX_HP = 10;
 
     private final RunMap map;
     private final List<RunPlayer> players;
@@ -63,6 +76,8 @@ public final class Run {
     private final RunStatistics statistics;
     private RunPhase phase = RunPhase.VOTE;
     private TeamOffer relic;
+    /** 이번 중간보스 유물 투표에 나온 후보. 유물 투표가 열릴 때 무작위로 정한다. */
+    private List<TeamOffer> relicOffers = List.of();
     private String node = Message.START;
     private final List<String> path = new ArrayList<>();
     private List<String> options = List.of();
@@ -316,6 +331,17 @@ public final class Run {
         return battle;
     }
 
+    /** 시험에서 열린 유물 투표의 후보를 정해 둘 때 쓴다. */
+    void offerRelicsForTest(TeamOffer first, TeamOffer second) {
+        if (phase != RunPhase.EVENT || TeamVoteKind.at(map.node(node).kind()) != TeamVoteKind.RELIC
+                || !first.isRelic() || !second.isRelic() || first == second) {
+            throw new IllegalStateException("유물 투표 중이 아닙니다");
+        }
+        relicOffers = List.of(first, second);
+        options = teamOptions();
+        votes.clear();
+    }
+
     // ---- 진행 ----
 
     private RunResult inBattle(Supplier<BattleResult> action) {
@@ -367,9 +393,12 @@ public final class Run {
 
     /** FR-016: 연결된 사람 중 쓰러진 사람을 살리고, 사람마다 보상 후보를 보낸다. */
     private void startReward(List<Outgoing> out) {
+        // 약초 주머니는 싸움을 버틴 사람만 회복한다. 부활보다 먼저 처리한다.
+        if (relic == TeamOffer.RELIC_HERB_POUCH) healLiving(POUCH_HEAL_PERCENT, out);
+        int revivePercent = relic == TeamOffer.RELIC_BELL ? BELL_REVIVE_PERCENT : REVIVE_PERCENT;
         for (RunPlayer player : players) {
             if (player.connected() && player.hp() == 0) {
-                int hp = Math.max(1, player.maxHp() * REVIVE_PERCENT / 100);
+                int hp = Math.max(1, player.maxHp() * revivePercent / 100);
                 player.setHp(hp);
                 out.add(all(Message.runLog(LogEvent.REVIVE, player.nickname(), String.valueOf(hp))));
             }
@@ -525,8 +554,8 @@ public final class Run {
             }
             case 1 -> rest(out);
             default -> {
-                var pool = TeamVoteKind.RELIC.offers();
-                relic = pool.get(random.nextInt(pool.size()));
+                var pool = TeamOffer.relics();
+                gainRelic(pool.get(random.nextInt(pool.size())), out);
                 out.add(all(Message.runLog(LogEvent.CHEST_RELIC, node, relic.name())));
                 goNext(out);
             }
@@ -536,20 +565,44 @@ public final class Run {
     private void openTeamVote(List<Outgoing> out) {
         seqBase = timerSeq() + 1;
         phase = RunPhase.EVENT;
+        if (TeamVoteKind.at(map.node(node).kind()) == TeamVoteKind.RELIC) relicOffers = drawRelics();
         options = teamOptions();
         out.add(all(state()));
     }
 
+    /** 팀 유물 후보에서 서로 다른 둘을 무작위로 뽑는다. 첫 항목이 무투표 기본값이 된다. */
+    private List<TeamOffer> drawRelics() {
+        List<TeamOffer> pool = new ArrayList<>(TeamOffer.relics());
+        List<TeamOffer> drawn = new ArrayList<>();
+        while (drawn.size() < RELIC_OFFER_COUNT && !pool.isEmpty()) {
+            drawn.add(pool.remove(random.nextInt(pool.size())));
+        }
+        return List.copyOf(drawn);
+    }
+
     private List<String> teamOptions() {
-        return TeamVoteKind.at(map.node(node).kind()).offers().stream()
+        TeamVoteKind kind = TeamVoteKind.at(map.node(node).kind());
+        List<TeamOffer> candidates = kind == TeamVoteKind.RELIC ? relicOffers : kind.offers();
+        return candidates.stream()
                 .filter(offer -> switch (offer) {
                     case UPGRADE -> players.stream().filter(RunPlayer::connected).allMatch(player ->
-                            player.hp() > offer.hpAmount(player.maxHp())
+                            player.hp() > eventCost(offer, player)
                                     && player.deck().stream().anyMatch(card -> card.card().canUpgrade()));
                     case REMOVE -> players.stream().filter(RunPlayer::connected).allMatch(player ->
-                            player.hp() > offer.hpAmount(player.maxHp()) && player.deck().size() > MIN_DECK_SIZE);
+                            player.hp() > eventCost(offer, player) && player.deck().size() > MIN_DECK_SIZE);
                     default -> true;
                 }).map(TeamOffer::name).toList();
+    }
+
+    /** 이벤트 HP 양. 약초 지도는 약초 회복을 늘리고, 숫돌은 강화·정리 비용을 없앤다. */
+    private int eventCost(TeamOffer offer, RunPlayer player) {
+        if (offer == TeamOffer.HERBS && relic == TeamOffer.RELIC_HERB_MAP) {
+            return Math.max(1, player.maxHp() * HERB_MAP_PERCENT / 100);
+        }
+        if ((offer == TeamOffer.UPGRADE || offer == TeamOffer.REMOVE) && relic == TeamOffer.RELIC_WHETSTONE) {
+            return 0;
+        }
+        return offer.hpAmount(player.maxHp());
     }
 
     private void finishTeamVote(String choice, List<Outgoing> out) {
@@ -557,6 +610,11 @@ public final class Run {
         votes.clear();
         options = List.of();
         out.add(all(Message.runLog(LogEvent.EVENT_RESULT, node, offer.name())));
+        if (offer.isRelic()) {
+            gainRelic(offer, out);
+            goNext(out);
+            return;
+        }
         switch (offer) {
             case HERBS -> {
                 applyEventHp(offer, true, out);
@@ -575,11 +633,39 @@ public final class Run {
                 out.add(all(Message.runLog(LogEvent.MOVE, node, NodeKind.BATTLE.name())));
                 startBattle(MonsterKind.GOBLIN, out);
             }
-            case RELIC_SHIELD, RELIC_REST -> {
-                relic = offer;
+            case CAMP_SKIP -> {
+                if (relic == TeamOffer.RELIC_TENT) healLiving(LEAVE_HEAL_PERCENT, out);
                 goNext(out);
             }
-            case CAMP_SKIP, AMBUSH_SKIP -> goNext(out);
+            case AMBUSH_SKIP -> {
+                if (relic == TeamOffer.RELIC_DETOUR) healLiving(LEAVE_HEAL_PERCENT, out);
+                goNext(out);
+            }
+            default -> throw new IllegalStateException("처리하지 않은 팀 선택: " + offer);
+        }
+    }
+
+    /** 팀 유물은 한 판에 하나다. 즉시 효과가 있는 유물은 여기서 적용한다. */
+    private void gainRelic(TeamOffer offer, List<Outgoing> out) {
+        relic = offer;
+        if (offer == TeamOffer.RELIC_ACORN) {
+            for (RunPlayer player : players) {
+                if (!player.connected()) continue;
+                player.raiseMaxHp(ACORN_MAX_HP);
+                int before = player.hp();
+                player.setHp(before + ACORN_MAX_HP);
+                out.add(all(Message.runLog(LogEvent.HEAL, player.nickname(), String.valueOf(player.hp() - before))));
+            }
+        }
+    }
+
+    /** 연결되어 있고 쓰러지지 않은 팀원 모두 최대 HP의 percent%(내림, 최소 1) 회복. */
+    private void healLiving(int percent, List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (!player.connected() || player.hp() == 0) continue;
+            int before = player.hp();
+            player.setHp(before + Math.max(1, player.maxHp() * percent / 100));
+            out.add(all(Message.runLog(LogEvent.HEAL, player.nickname(), String.valueOf(player.hp() - before))));
         }
     }
 
@@ -587,7 +673,8 @@ public final class Run {
         for (RunPlayer player : players) {
             if (!player.connected() || player.hp() == 0) continue;
             int before = player.hp();
-            int amount = offer.hpAmount(player.maxHp());
+            int amount = eventCost(offer, player);
+            if (amount == 0) continue;
             player.setHp(heal ? before + amount : before - amount);
             out.add(all(Message.runLog(heal ? LogEvent.HEAL : LogEvent.HP_COST, player.nickname(),
                     String.valueOf(Math.abs(player.hp() - before)))));
@@ -601,12 +688,20 @@ public final class Run {
             return;
         }
         seqBase = timerSeq() + 1;
-        battle = new Battle(seats, monster, random, statistics, relic == TeamOffer.RELIC_SHIELD ? 3 : 0, rescue);
+        battle = new Battle(seats, monster, random, statistics, startShield(), rescue);
         phase = RunPhase.BATTLE;
         BattleResult.Accepted start = (BattleResult.Accepted) battle.start();
         start.hands().forEach((nickname, message) -> out.add(to(nickname, message)));
         start.toAll().forEach(message -> out.add(all(message)));
         out.add(all(state()));
+    }
+
+    /** 첫 라운드 보호막. 나무 방패는 모든 전투, 토벌 깃발은 보스 칸 전투에만. */
+    private int startShield() {
+        if (relic == TeamOffer.RELIC_SHIELD) return SHIELD_RELIC_AMOUNT;
+        NodeKind kind = map.node(node).kind();
+        boolean boss = kind == NodeKind.MID_BOSS || kind == NodeKind.FINAL_BOSS;
+        return relic == TeamOffer.RELIC_BANNER && boss ? BANNER_SHIELD_AMOUNT : 0;
     }
 
     /** FR-007: 연결된 사람의 표만 센다. 동점이면 P1의 표, 아니면 동점 칸 중 앞 칸. 표가 없으면 첫 칸. */

@@ -516,9 +516,8 @@ public final class GameSession {
             case RUN_LOG -> {
                 if ("EVENT_RESULT".equals(message.field(Message.EVENT).orElse(""))) {
                     var offer = chiikawa.common.model.TeamOffer.valueOf(message.field(Message.VALUE).orElseThrow());
-                    notice = switch (offer) {
-                        case RELIC_SHIELD, RELIC_REST ->
-                                new Notice("팀 유물 획득! · " + offer.title(), Notice.Kind.RELIC);
+                    notice = offer.isRelic() ? new Notice("팀 유물 획득! · " + offer.title(), Notice.Kind.RELIC)
+                            : switch (offer) {
                         case AMBUSH_SKIP -> new Notice("고블린을 피해 이동합니다.", Notice.Kind.AMBUSH_BYPASS);
                         case AMBUSH_FIGHT -> new Notice("고블린과의 전투를 시작합니다!", Notice.Kind.AMBUSH_FIGHT);
                         default -> new Notice(chiikawa.client.RunLogText.format(message), Notice.Kind.INFO);

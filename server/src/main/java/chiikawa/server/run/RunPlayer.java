@@ -11,7 +11,7 @@ final class RunPlayer {
 
     private final String nickname;
     private final Character character;
-    private final int maxHp;
+    private int maxHp;
     private final List<Card> deck;
     private int hp;
     private boolean connected = true;
@@ -59,6 +59,11 @@ final class RunPlayer {
     void spendGold(int amount) {
         if (amount < 0 || amount > gold) throw new IllegalArgumentException("골드가 부족합니다: " + amount);
         gold -= amount;
+    }
+
+    /** 팀 유물로 최대 HP가 늘어난다. 지금 HP는 그대로 둔다. */
+    void raiseMaxHp(int amount) {
+        maxHp += amount;
     }
 
     boolean connected() {

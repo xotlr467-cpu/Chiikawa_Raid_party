@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import chiikawa.common.model.Character;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.NodeKind;
+import chiikawa.common.model.TeamOffer;
 import chiikawa.common.protocol.Message;
 import chiikawa.common.protocol.MessageType;
 import chiikawa.common.protocol.PlayerEntry;
@@ -99,6 +100,8 @@ final class RunFixtures {
             }
         }
         if (midBoss && run.phase() == chiikawa.common.model.RunPhase.EVENT) {
+            // 유물 후보는 무작위다. 기존 시험의 흐름을 지키려고 예전 두 후보로 고정하고 기본값(나무 방패)을 받는다.
+            run.offerRelicsForTest(TeamOffer.RELIC_SHIELD, TeamOffer.RELIC_REST);
             out.addAll(accepted(run.timeout(run.timerSeq())));
         }
         return out;
