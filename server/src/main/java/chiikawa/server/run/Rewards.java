@@ -23,7 +23,17 @@ final class Rewards {
      * 번호는 {@code r1}~{@code r3}.
      */
     static List<ChoiceOption> offer(Character character, boolean midBoss, Random random) {
+        return draw(new ArrayList<>(CardKind.pool(character)), midBoss, random);
+    }
+
+    /** 유료 갱신 시 기존 상품과 겹치지 않게 뽑는다. */
+    static List<ChoiceOption> refresh(Character character, List<ChoiceOption> previous, Random random) {
         List<CardKind> pool = new ArrayList<>(CardKind.pool(character));
+        previous.forEach(option -> pool.remove(option.card().kind()));
+        return draw(pool, false, random);
+    }
+
+    private static List<ChoiceOption> draw(List<CardKind> pool, boolean midBoss, Random random) {
         List<CardKind> picked = new ArrayList<>();
         while (picked.size() < COUNT && !pool.isEmpty()) {
             picked.add(pool.remove(pickIndex(pool, midBoss, random)));

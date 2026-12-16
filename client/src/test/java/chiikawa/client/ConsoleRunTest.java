@@ -219,4 +219,24 @@ class ConsoleRunTest {
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
+
+    @Test
+    void 상점_서비스_명령을_서버에_보낸다() throws Exception {
+        try (Console console = new Console()) {
+            startRun(console);
+            console.sent.println(REWARD.replace("REWARD", "SHOP"));
+            console.sent.println("DECK cards=c3:KONG,c7:GUARD");
+            console.sent.println("CHOICES kind=SHOP|options=r1:KONG|prices=15|gold=50|relic=RELIC_BELL");
+            console.await("pick refresh");
+            console.await("pick relic");
+            for (String action : java.util.List.of("refresh", "heal", "relic")) {
+                console.type("pick " + action);
+                assertEquals("CHOOSE option=SHOP_" + action.toUpperCase(java.util.Locale.ROOT), console.received.readLine());
+            }
+            console.type("pick remove c3");
+            assertEquals("CHOOSE option=SHOP_REMOVE_c3", console.received.readLine());
+            console.type("leave");
+            assertEquals("LEAVE", console.received.readLine());
+        }
+    }
 }

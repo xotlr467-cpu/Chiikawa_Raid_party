@@ -1,6 +1,10 @@
 package chiikawa.client.window;
 
 import chiikawa.client.DeckText;
+import chiikawa.common.protocol.ShopActions;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Tooltip;
 import chiikawa.common.model.RunPhase;
 import chiikawa.common.protocol.RunEntries.ChoiceKind;
 import javafx.geometry.Insets;
@@ -27,6 +31,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
     private final HBox choiceHeader;
     private final ScrollPane choiceScroll;
     private final HBox choiceFooter;
+    private final FlowPane services = new FlowPane(10, 8);
     private final FlowPane cards = new FlowPane(14, 14);
     private final Button skip = new Button("건너뛰기");
     private final Button deck = new Button("내 덱 보기");
@@ -43,7 +48,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         status.getStyleClass().add("status-line");
         choiceHeader = new HBox(20, new VBox(8, title, status, clock));
         cards.setPadding(new Insets(8, 4, 8, 4));
-        choiceScroll = new ScrollPane(cards);
+        choiceScroll = new ScrollPane(new VBox(10, services, cards));
         choiceScroll.getStyleClass().add("choice-scroll");
         choiceScroll.setFitToWidth(true);
         BorderPane.setMargin(choiceScroll, new Insets(20, 0, 20, 0));
@@ -94,7 +99,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             case REWARD -> "전투 보상 · 카드 한 장을 고르세요";
             case UPGRADE -> "카드 한 장을 강화하세요 (최대 v3)";
             case REMOVE -> "덱에서 제거할 카드 한 장을 고르세요";
-            case SHOP -> "상점 · 카드 한 장을 사거나 그냥 지나가세요" + balance;
+            case SHOP -> "상점" + balance;
         });
         skip.setText(shop ? "그냥 지나가기" : "건너뛰기");
         status.setText(session.waitingForOthers() ? "다른 사람을 기다리는 중 · 남은 사람: " + String.join(", ", session.run().waiting())
@@ -102,9 +107,13 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
                 : session.run().choiceKind().isEmpty() ? "선택지를 받는 중입니다"
                 : session.run().choices().isEmpty() ? "고를 카드가 없습니다. " + skip.getText() + "를 눌러주세요"
                 : kind == ChoiceKind.REMOVE ? "고른 카드는 이번 판의 덱에서 빠집니다"
-                : shop ? "한 장만 살 수 있습니다. 골드가 모자란 카드는 고를 수 없고, 지나가기는 무료입니다"
+                : shop ? "상품 하나만 고를 수 있어요. 카드 새로고침은 구매 전에 한 번 가능합니다."
                 : "카드를 고르거나 건너뛸 수 있습니다");
         clock.refresh();
+        services.getChildren().clear();
+        services.setManaged(shop && !session.waitingForOthers());
+        services.setVisible(services.isManaged());
+        if (services.isManaged()) showServices();
         cards.getChildren().clear();
         for (var option : session.run().choices()) {
             var card = option.card();
@@ -140,6 +149,38 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
             cards.getChildren().add(button);
         }
         skip.setDisable(!session.canChoose());
+    }
+
+    private Button service(String title, int price, String option) {
+        var button = new Button(title + " · " + price + "골드");
+        button.setDisable(!session.canChoose() || session.run().gold().orElse(0) < price);
+        button.setOnAction(event -> session.choose(option));
+        services.getChildren().add(button);
+        return button;
+    }
+
+    private void showServices() {
+        var run = session.run();
+        if (!run.shopRefreshed()) service("카드 새로고침", ShopActions.REFRESH_PRICE, ShopActions.REFRESH);
+        var own = run.party().orElse(java.util.List.of()).stream()
+                .filter(member -> member.nickname().equals(session.room().nickname())).findFirst();
+        var hp = own.map(member -> "HP " + member.hp() + "/" + member.maxHp()).orElse("HP");
+        var heal = service(hp + " · " + ShopActions.HEAL_PERCENT + "% 회복", ShopActions.HEAL_PRICE, ShopActions.HEAL);
+        if (own.map(member -> member.hp() == 0 || member.hp() == member.maxHp()).orElse(false)) heal.setDisable(true);
+        var remove = new MenuButton("카드 제거 · " + ShopActions.REMOVE_PRICE + "골드");
+        remove.setDisable(!session.canChoose() || run.gold().orElse(0) < ShopActions.REMOVE_PRICE
+                || run.deck().size() <= ShopActions.MIN_DECK_SIZE);
+        for (var card : run.deck()) {
+            var item = new MenuItem(card.id() + " · " + card.card().displayName() + " · " + card.card().description());
+            item.setOnAction(event -> session.choose(ShopActions.remove(card.id())));
+            remove.getItems().add(item);
+        }
+        services.getChildren().add(remove);
+        run.shopRelic().ifPresent(relic -> {
+            var button = service("팀 유물 · " + relic.title(), ShopActions.RELIC_PRICE, ShopActions.RELIC);
+            button.setTooltip(new Tooltip(relic.description()));
+            button.setAccessibleHelp(relic.description());
+        });
     }
 
     private void showDeck() {

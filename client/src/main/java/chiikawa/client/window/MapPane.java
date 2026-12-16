@@ -130,7 +130,9 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         var run = session.run();
-        position.setText("현재 위치 · " + (run.node().equals("START") ? "출발 전" : run.floor() + "층 " + run.node()));
+        // 018: 서버가 개인 DECK·상점으로 알려 준 내 잔액을 위치 옆에 둔다. 받은 적이 없으면 붙이지 않는다.
+        position.setText("현재 위치 · " + (run.node().equals("START") ? "출발 전" : run.floor() + "층 " + run.node())
+                + run.gold().map(gold -> " · 내 골드 " + gold).orElse(""));
         myVote.setText("내 투표 · " + run.voteOf(session.room().nickname()).orElse("미선택"));
         clock.refresh();
         voters.getChildren().clear();

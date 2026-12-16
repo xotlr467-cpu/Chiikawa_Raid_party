@@ -77,6 +77,20 @@ class GameSessionRunTest {
         assertTrue(session.run().phase().isEmpty()); assertFalse(session.canChoose());
     }
 
+    @Test void consecutiveUpgradesWithoutVoteAllowAnotherChoice() {
+        enter();
+        phase(RunPhase.UPGRADE, List.of("jy"));
+        session.accept(Message.choices(ChoiceKind.UPGRADE, List.of()));
+        session.skip();
+        assertTrue(session.choicePending());
+        session.accept(Message.runLog(LogEvent.MOVE, "2-1", "UPGRADE"));
+        session.accept(Message.runState(RunPhase.UPGRADE, 2, "2-1", List.of("1-1", "2-1"),
+                List.of(), List.of(), List.of("jy"), 20000, 3));
+        assertFalse(session.canChoose());
+        session.accept(Message.choices(ChoiceKind.UPGRADE, List.of()));
+        assertTrue(session.canChoose());
+    }
+
     @Test void directChangeFromRewardToUpgradeResetsPendingRequest() {
         enter(); phase(RunPhase.REWARD,List.of("jy")); choices(); session.choose("r1");
         assertTrue(session.choicePending());
@@ -97,5 +111,26 @@ class GameSessionRunTest {
         assertEquals("jy",session.battle().nickname());
         assertEquals("c8",session.battle().hand().getFirst().id());
         assertTrue(session.takeChanges().isEmpty()); assertTrue(session.canAct());
+    }
+
+    @Test void shopRefreshUnlocksFinalChoiceAndRestoresServiceState() {
+        enter();
+        phase(RunPhase.SHOP, List.of("jy"));
+        var codec = new MessageCodec();
+        Message sale = Message.shopChoices(List.of(new ChoiceOption("r1", CardRef.of(CardKind.KONG))),
+                List.of(15), 50, TeamOffer.RELIC_BELL);
+        session.accept(codec.decode(codec.encode(sale)));
+        assertEquals(TeamOffer.RELIC_BELL, session.run().shopRelic().orElseThrow());
+        session.choose(ShopActions.REFRESH);
+        assertTrue(session.choicePending());
+        Message update = sale.withField(Message.REFRESHED, "true").withField(Message.GOLD, "40");
+        session.accept(codec.decode(codec.encode(update)));
+        assertTrue(session.canChoose());
+        assertTrue(session.run().shopRefreshed());
+        session.choose(ShopActions.RELIC);
+        assertEquals(List.of(Message.choose(ShopActions.REFRESH), Message.choose(ShopActions.RELIC)), sent);
+        phase(RunPhase.VOTE, List.of());
+        assertFalse(session.run().shopRefreshed());
+        assertTrue(session.run().shopRelic().isEmpty());
     }
 }

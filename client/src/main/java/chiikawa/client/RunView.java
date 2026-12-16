@@ -42,6 +42,8 @@ public final class RunView {
     /** 013: 서버가 보낸 동료 HP. 항목이 없으면(투표 밖·예전 서버) null(모름)이다. */
     private List<PartyMember> party;
     private TeamOffer relic;
+    private TeamOffer shopRelic;
+    private boolean shopRefreshed;
     private TeamVoteKind teamVoteKind = TeamVoteKind.MERCHANT;
     private int totalRounds;
     private ResultStats stats;
@@ -49,7 +51,7 @@ public final class RunView {
     private List<ChoiceOption> choices = List.of();
     /** 014: 상점 후보 가격(후보 순서). 상점이 아니면 비어 있다. */
     private List<Integer> prices = List.of();
-    /** 014: 마지막 상점 CHOICES의 내 잔액. 받은 적이 없으면 null. */
+    /** 014/018: 마지막 상점 CHOICES 또는 개인 DECK의 내 잔액. 받은 적이 없으면 null. */
     private Integer gold;
     private List<HandCard> deck = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
@@ -74,7 +76,14 @@ public final class RunView {
             }
             case RUN_STATE -> acceptState(message);
             case RUN_STATS -> stats = ResultStats.fromMessage(message);
-            case DECK -> deck = HandCard.decodeList(required(message, Message.CARDS));
+            case DECK -> {
+                List<HandCard> nextDeck = HandCard.decodeList(required(message, Message.CARDS));
+                // 018: 개인 DECK의 잔액은 서버 값 그대로 둔다. 항목이 없으면(예전 서버) 기존 값을 유지한다.
+                Integer nextGold = message.field(Message.GOLD).map(Integer::parseInt).orElse(null);
+                if (nextGold != null && nextGold < 0) throw new IllegalArgumentException("골드가 올바르지 않습니다");
+                deck = nextDeck;
+                if (nextGold != null) gold = nextGold;
+            }
             case CHOICES -> {
                 ChoiceKind nextKind = ChoiceKind.valueOf(required(message, Message.KIND));
                 List<ChoiceOption> nextChoices = ChoiceOption.decodeList(required(message, Message.OPTIONS));
@@ -88,6 +97,10 @@ public final class RunView {
                         throw new IllegalArgumentException("상점 값이 올바르지 않습니다");
                     }
                 }
+                TeamOffer sale = message.field(Message.RELIC).map(TeamOffer::valueOf).orElse(null);
+                if (sale != null && !sale.isRelic()) throw new IllegalArgumentException("팀 유물이 아닙니다");
+                shopRelic = sale;
+                shopRefreshed = message.field(Message.REFRESHED).map(Boolean::parseBoolean).orElse(false);
                 choices = nextChoices;
                 prices = nextPrices;
                 if (nextGold != null) gold = nextGold;
@@ -101,6 +114,7 @@ public final class RunView {
                     // 규약 순서상 새 칸의 BATTLE_STATE가 RUN_STATE보다 먼저 온다. 이동 기록의 칸을 지금 위치로 둔다.
                     floor = RunEntries.floorOf(target);
                     node = target;
+                    clearChoices();
                 }
                 logs.addLast(message);
                 if (logs.size() > MAX_LOGS) {
@@ -109,6 +123,14 @@ public final class RunView {
             }
             default -> { /* 판 상태와 관계없는 메시지 */ }
         }
+    }
+
+    private void clearChoices() {
+        shopRelic = null;
+        shopRefreshed = false;
+        choiceKind = null;
+        choices = List.of();
+        prices = List.of();
     }
 
     private void acceptState(Message message) {
@@ -133,9 +155,7 @@ public final class RunView {
         }
         if (nextPhase != phase) {
             // 선택지는 그 단계에서만 쓴다. 새 단계의 선택지는 이 상태 뒤에 따로 온다.
-            choiceKind = null;
-            choices = List.of();
-            prices = List.of();
+            clearChoices();
         }
         phase = nextPhase;
         floor = nextFloor;
@@ -164,8 +184,10 @@ public final class RunView {
     public synchronized List<Vote> votes() { return votes; }
     public synchronized List<String> waiting() { return waiting; }
     public synchronized int totalRounds() { return totalRounds; }
-    /** 마지막 RUN_STATE의 동료 HP(들어온 순서). 투표 단계에만 오며, 항목이 없었으면(다른 단계·예전 서버) 빈 값이다. 계산해서 채우지 않는다. */
+    /** 마지막 RUN_STATE의 동료 HP(들어온 순서). 투표와 상점에서 오며, 항목이 없었으면(다른 단계·예전 서버) 빈 값이다. 계산해서 채우지 않는다. */
     public synchronized Optional<List<PartyMember>> party() { return Optional.ofNullable(party); }
+    public synchronized Optional<TeamOffer> shopRelic() { return Optional.ofNullable(shopRelic); }
+    public synchronized boolean shopRefreshed() { return shopRefreshed; }
     public synchronized Optional<TeamOffer> relic() { return Optional.ofNullable(relic); }
     public synchronized TeamVoteKind teamVoteKind() { return teamVoteKind; }
     public synchronized Optional<ResultStats> stats() { return Optional.ofNullable(stats); }

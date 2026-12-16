@@ -21,7 +21,7 @@ class HeartbeatProtocolTest {
         String prefix = "PING token=42|future=";
         assertEquals(Message.ping("42"), codec.decode(prefix + "a".repeat(1024 - prefix.length())));
         assertThrows(MessageFormatException.class, () -> codec.decode(prefix + "a".repeat(1025 - prefix.length())));
-        assertEquals(9, Protocol.VERSION);
+        assertEquals(10, Protocol.VERSION);
         assertThrows(IllegalArgumentException.class, () -> new HeartbeatSettings(10, 10));
     }
 }

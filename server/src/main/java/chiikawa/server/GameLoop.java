@@ -1,6 +1,7 @@
 package chiikawa.server;
 
 import chiikawa.common.model.CardRef;
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.model.MonsterAction;
 import chiikawa.common.model.NodeKind;
 import chiikawa.common.protocol.BattleEntries;
@@ -15,6 +16,10 @@ import chiikawa.server.run.RunResult;
 import chiikawa.server.room.Room;
 import chiikawa.server.room.RoomPhase;
 import chiikawa.server.room.RoomResult;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,7 +63,10 @@ public final class GameLoop {
     // 입장한 연결 → 닉네임. 넣은 순서와 관계없이 연결 객체 자체로 구분한다.
     private final Map<Connection, String> joined = new IdentityHashMap<>();
     private final Map<Connection, Long> lastChat = new IdentityHashMap<>();
-    private final LongSupplier chatClock;
+    private final LongSupplier clock;
+    private final SecureRandom secrets = new SecureRandom();
+    private final Map<String, String> sessions = new LinkedHashMap<>();
+    private final Map<String, Long> reservedUntil = new LinkedHashMap<>();
     private final TurnTimer turnTimer;
     private long timerToken;
     private final Random random;
@@ -90,9 +98,9 @@ public final class GameLoop {
     }
 
     GameLoop(Consumer<String> log, Function<LongConsumer, TurnTimer> timerFactory, Random random,
-            LongSupplier chatClock) {
+            LongSupplier clock) {
         this.log = log;
-        this.chatClock = chatClock;
+        this.clock = clock;
         this.turnTimer = timerFactory.apply(this::submitTimeout);
         this.random = random;
     }
@@ -136,7 +144,17 @@ public final class GameLoop {
     private void run() {
         try {
             while (true) {
-                Task task = tasks.take();
+                // 빈 큐에서도 가장 이른 자리 만료 때 깬다. 전투·선택 타이머와 독립이다.
+                Task task;
+                if (reservedUntil.isEmpty()) {
+                    task = tasks.take();
+                } else {
+                    long now = clock.getAsLong();
+                    long delay = reservedUntil.values().stream().mapToLong(end -> end - now).min().orElseThrow();
+                    task = tasks.poll(Math.max(0, delay), TimeUnit.NANOSECONDS);
+                    expireReservations();
+                    if (task == null) continue;
+                }
                 switch (task) {
                     case Task.Received received -> handleMessage(received.connection(), received.message());
                     case Task.Disconnected disconnected -> handleDisconnect(disconnected.connection());
@@ -168,6 +186,8 @@ public final class GameLoop {
             case UNREADY -> apply(connection, who, type, room.unready(nickname));
             case START -> apply(connection, who, type, room.start(nickname));
             case REMATCH -> handleRematch(connection, nickname);
+            case DIFFICULTY -> apply(connection, who, type,
+                    room.setDifficulty(nickname, message.field(Message.DIFFICULTY).orElse(null)));
             case LEAVE -> {
                 removeAndLeave(connection);
                 connection.closeAfterFlush();
@@ -189,7 +209,23 @@ public final class GameLoop {
     }
 
     void handleDisconnect(Connection connection) {
-        removeAndLeave(connection);
+        String name = joined.get(connection);
+        if (name == null) return;
+        if (run == null || !sessions.containsKey(name)) {
+            removeAndLeave(connection);
+            return;
+        }
+        joined.remove(connection);
+        lastChat.remove(connection);
+        reservedUntil.put(name, clock.getAsLong() + TimeUnit.SECONDS.toNanos(Protocol.RESUME_SECONDS));
+        log.accept("[재접속 대기] " + name);
+    }
+
+    void expireReservations() {
+        long now = clock.getAsLong();
+        for (String name : List.copyOf(reservedUntil.keySet())) {
+            if (now - reservedUntil.get(name) >= 0) leave(name);
+        }
     }
 
     /** 읽기 스레드는 큐에만 넣는다. 이름·제한·전체 전송은 같은 게임 작업 안에서 처리한다. */
@@ -204,7 +240,7 @@ public final class GameLoop {
             reject(connection, nickname, MessageType.CHAT, invalid);
             return;
         }
-        long now = chatClock.getAsLong();
+        long now = clock.getAsLong();
         Long previous = lastChat.get(connection);
         if (previous != null && now - previous < TimeUnit.MILLISECONDS.toNanos(Protocol.CHAT_INTERVAL_MS)) {
             reject(connection, nickname, MessageType.CHAT, RejectCode.CHAT_TOO_FAST);
@@ -287,6 +323,10 @@ public final class GameLoop {
     }
 
     private void handleHello(Connection connection, Message message) {
+        if (message.fields().containsKey(Message.SESSION) && !joined.containsKey(connection)) {
+            resume(connection, message);
+            return;
+        }
         RoomResult result = room.join(
                 joined.containsKey(connection),
                 message.field(Message.VERSION).orElse(null),
@@ -296,8 +336,52 @@ public final class GameLoop {
             // 입장이 성공하면 WELCOME에 정리된 닉네임이 담겨 있다
             who = accepted.toRequester().get(0).field(Message.NICKNAME).orElseThrow();
             joined.put(connection, who);
+            if ("1".equals(message.fields().get(Message.RESUME))) {
+                byte[] bytes = new byte[32];
+                secrets.nextBytes(bytes);
+                String token = HexFormat.of().formatHex(bytes);
+                sessions.put(who, token);
+                result = new RoomResult.Accepted(List.of(Message.welcome(who).withField(Message.SESSION, token)),
+                        accepted.toAll());
+            }
         }
         apply(connection, who, MessageType.HELLO, result);
+    }
+
+    private void resume(Connection connection, Message hello) {
+        expireReservations();
+        String name = Protocol.normalizeNickname(hello.fields().get(Message.NICKNAME)).orElse("");
+        String token = sessions.get(name);
+        if (!String.valueOf(Protocol.VERSION).equals(hello.fields().get(Message.VERSION))) {
+            apply(connection, connection.describe(), MessageType.HELLO,
+                    new RoomResult.Rejected(RejectCode.VERSION_MISMATCH, true));
+            return;
+        }
+        if (token == null || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
+                        hello.fields().get(Message.SESSION).getBytes(StandardCharsets.UTF_8))) {
+            apply(connection, connection.describe(), MessageType.HELLO,
+                    new RoomResult.Rejected(RejectCode.RESUME_INVALID, true));
+            return;
+        }
+        if (!reservedUntil.containsKey(name)) {
+            apply(connection, connection.describe(), MessageType.HELLO,
+                    new RoomResult.Rejected(RejectCode.RESUME_BUSY, true));
+            return;
+        }
+        reservedUntil.remove(name);
+        joined.put(connection, name);
+        connection.send(Message.welcome(name).withField(Message.SESSION, token));
+        connection.send(room.snapshot());
+        if (run != null) {
+            connection.send(Message.gameStart(room.players()));
+            run.reconnectSnapshot(name, timeLeftMs(System.nanoTime())).forEach(connection::send);
+            if (run.phase().isOver()) {
+                var names = room.players().stream().map(PlayerEntry::nickname).toList();
+                connection.send(Message.rematchState(names.stream().filter(rematchReady::contains).toList(),
+                        names.stream().filter(n -> !rematchReady.contains(n)).toList()));
+            }
+        }
+        log.accept("[재접속] " + name);
     }
 
     /** 입장한 연결이면 목록에서 빼고 방에서 나가게 한 뒤 남은 사람들에게 알린다. 여러 번 불려도 한 번만 처리한다. */
@@ -307,8 +391,17 @@ public final class GameLoop {
         if (nickname == null) {
             return;
         }
+        leave(nickname);
+    }
+
+    private void leave(String nickname) {
+        sessions.remove(nickname);
+        reservedUntil.remove(nickname);
         var leaderBefore = room.leader();
-        apply(connection, nickname, MessageType.LEAVE, room.leave(nickname));
+        if (room.leave(nickname) instanceof RoomResult.Accepted accepted) {
+            logAccepted(nickname, MessageType.LEAVE, accepted);
+            broadcast(accepted.toAll());
+        }
         if (!room.leader().equals(leaderBefore)) {
             room.leader().ifPresent(leader -> log.accept("[방장 변경] " + leader));
         }
@@ -356,10 +449,11 @@ public final class GameLoop {
     /** GAME_START를 보낸 같은 작업 안에서 부르므로 그 사이에 다른 요청이 끼어들지 않는다. */
     private void startRun() {
         rematchReady.clear();
-        run = new Run(room.players(), random);
+        run = new Run(room.players(), random, room.difficulty());
         timedSeq = run.timerSeq();
         RunResult.Accepted accepted = (RunResult.Accepted) run.start();
-        log.accept("[판 시작] 지도 " + run.map().nodes().size() + "칸");
+        log.accept("[판 시작] 지도 " + run.map().nodes().size() + "칸"
+                + (run.difficulty() == Difficulty.DEFAULT ? "" : ", 난이도 " + run.difficulty().displayName()));
         sendRunResult(accepted);
     }
 
@@ -511,6 +605,7 @@ public final class GameLoop {
             case READY -> log.accept("[준비] " + who);
             case UNREADY -> log.accept("[준비 취소] " + who);
             case START -> log.accept("[방장 시작] " + who);
+            case DIFFICULTY -> log.accept("[난이도] " + who + " " + room.difficulty().displayName());
             default -> {
             }
         }

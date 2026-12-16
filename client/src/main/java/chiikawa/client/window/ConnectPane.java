@@ -2,6 +2,9 @@ package chiikawa.client.window;
 
 import chiikawa.common.model.Character;
 import chiikawa.common.protocol.Protocol;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -74,6 +77,14 @@ final class ConnectPane implements GameWindow.Screen {
         card.setMaxHeight(VBox.USE_PREF_SIZE);
 
         root = new StackPane(card);
+        var countdown = new Timeline(new KeyFrame(Duration.millis(250), event -> refreshButton()));
+        countdown.setCycleCount(Timeline.INDEFINITE);
+        root.sceneProperty().addListener((observable, before, after) -> {
+            if (after == null) countdown.stop(); else countdown.play();
+        });
+        host.textProperty().addListener(observable -> refreshButton());
+        port.textProperty().addListener(observable -> refreshButton());
+        nickname.textProperty().addListener(observable -> refreshButton());
         var background = images.image("backgrounds/connect-wide-v2.png")
                 .or(() -> images.image("backgrounds/connect-v1.png"))
                 .or(() -> images.image("backgrounds/connect-v1.jpg"));
@@ -113,9 +124,15 @@ final class ConnectPane implements GameWindow.Screen {
     public void refresh() {
         boolean waiting = session.connecting();
         connect.setDisable(waiting);
-        connect.setText(waiting ? "접속 중…" : "접속");
+        refreshButton();
         host.setDisable(waiting);
         port.setDisable(waiting);
         nickname.setDisable(waiting);
+    }
+
+    private void refreshButton() {
+        long seconds = session.resumeSeconds(host.getText(), port.getText(), nickname.getText());
+        connect.setText(session.connecting() ? "접속 중…" :
+                seconds > 0 ? "이전 게임 재접속 · " + seconds + "초" : "접속");
     }
 }

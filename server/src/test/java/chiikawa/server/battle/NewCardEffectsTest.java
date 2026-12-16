@@ -125,7 +125,8 @@ class NewCardEffectsTest {
         assertEquals(List.of(effect("태식", "ENERGY_NEXT", 1), effect("지용", "ENERGY_NEXT", 1),
                         effect("태식", "NEXT_ATTACK", 5), effect("지용", "NEXT_ATTACK", 5)),
                 EffectResolver.resolve(CardKind.FRIENDSHIP, user, List.of(user, ally), monster));
-        assertEquals(3, user.energy(), "이번 차례 기력은 그대로");
+        assertEquals(3 + BattlePlayer.HACHIWARE_FIRST_TURN_ENERGY, user.energy(),
+                "이번 차례 기력은 그대로 (021 하치와레 첫 차례 +1 포함)");
         ally.startTurn();
         assertEquals(4, ally.energy());
         ally.endTurn();

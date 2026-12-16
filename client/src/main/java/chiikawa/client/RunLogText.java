@@ -33,6 +33,17 @@ public final class RunLogText {
             case "HP_COST" -> target + " HP " + value + " 지불";
             case "REMOVE" -> target + " 카드 제거: " + CardRef.parse(value).displayName();
             case "GOLD" -> target + " " + value + "골드 받음";
+            case "SHOP_SERVICE" -> {
+                String[] fields = value.split(":", 2);
+                if (fields.length != 2) throw new IllegalArgumentException("상점 기록에 가격이 없습니다");
+                String service = switch (fields[0]) {
+                    case "REFRESH" -> "상품 새로고침";
+                    case "HEAL" -> "HP 회복";
+                    case "REMOVE" -> "카드 제거";
+                    default -> TeamOffer.valueOf(fields[0]).title() + " 구매";
+                };
+                yield target + " " + service + " (" + fields[1] + "골드)";
+            }
             case "BUY" -> buy(target, value);
             default -> target + " " + value;
         };

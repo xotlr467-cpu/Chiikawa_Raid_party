@@ -1,6 +1,7 @@
 package chiikawa.common.protocol;
 
 import chiikawa.common.model.Character;
+import chiikawa.common.model.Difficulty;
 import chiikawa.common.model.MonsterKind;
 import chiikawa.common.model.RunPhase;
 import java.util.Collections;
@@ -59,6 +60,7 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static final String PARTY = "party";
     public static final String RELIC = "relic";
     // 014 상점: CHOICES(kind=SHOP)에만 붙는 선택 항목. 가격은 후보 순서대로, gold는 받는 사람의 잔액.
+    public static final String REFRESHED = "refreshed";
     public static final String PRICES = "prices";
     public static final String GOLD = "gold";
     public static final String BOSS_PHASE = "bossPhase";
@@ -68,6 +70,12 @@ public record Message(MessageType type, Map<String, String> fields) {
     /** PLAY의 카드 번호 대신 보내는 팀 구조 행동. */
     public static final String RESCUE = "RESCUE";
     public static final int RESCUE_COST = 2;
+    /** 019: DIFFICULTY 요청과 ROOM_STATE의 선택 항목. ROOM_STATE에 없으면 보통(NORMAL)이다. */
+    public static final String DIFFICULTY = "difficulty";
+    /** 029 재접속: HELLO의 선택 항목. 값이 {@code 1}이면 서버가 WELCOME에 재접속 비밀 토큰을 담아 준다. */
+    public static final String RESUME = "resume";
+    /** 029 재접속: WELCOME에서는 서버가 발급한 비밀 토큰, HELLO에서는 재접속에 쓰는 그 토큰. 로그에 남기지 않는다. */
+    public static final String SESSION = "session";
 
     public static Message ping(String token) { return of(MessageType.PING, TOKEN, token); }
     public static Message pong(String token) { return of(MessageType.PONG, TOKEN, token); }
@@ -92,6 +100,13 @@ public record Message(MessageType type, Map<String, String> fields) {
         return Optional.ofNullable(fields.get(key));
     }
 
+    @Override
+    public String toString() {
+        var visible = new LinkedHashMap<>(fields);
+        visible.remove(SESSION);
+        return "Message[type=" + type + ", fields=" + visible + "]";
+    }
+
     public Message withField(String key, String value) {
         Map<String, String> updated = new LinkedHashMap<>(fields);
         updated.put(key, value);
@@ -108,6 +123,16 @@ public record Message(MessageType type, Map<String, String> fields) {
 
     public static Message hello(String nickname) {
         return of(MessageType.HELLO, VERSION, String.valueOf(Protocol.VERSION), NICKNAME, nickname);
+    }
+
+    /** 029: 재접속 토큰을 받겠다고 알리는 HELLO. 예전 서버는 모르는 항목을 버린다. */
+    public static Message helloWithResume(String nickname) {
+        return hello(nickname).withField(RESUME, "1");
+    }
+
+    /** 029: 서버가 보존한 자리로 돌아가는 HELLO. 토큰이 맞고 닉네임이 그 자리의 주인일 때만 받아 준다. */
+    public static Message resumeHello(String nickname, String token) {
+        return hello(nickname).withField(SESSION, token);
     }
 
     public static Message chat(String text) { return of(MessageType.CHAT, TEXT, text); }
@@ -162,6 +187,11 @@ public record Message(MessageType type, Map<String, String> fields) {
     public static Message deck(List<BattleEntries.HandCard> cards) {
         return of(MessageType.DECK, CARDS, BattleEntries.HandCard.encodeList(cards));
     }
+    /** 018: 개인 덱과 받는 사람의 지금 골드 잔액. */
+    public static Message deck(List<BattleEntries.HandCard> cards, int gold) {
+        if (gold < 0) throw new IllegalArgumentException("골드가 올바르지 않습니다: " + gold);
+        return of(MessageType.DECK, CARDS, BattleEntries.HandCard.encodeList(cards), GOLD, String.valueOf(gold));
+    }
     public static Message battleLog(String actor, String action, List<BattleEntries.EffectEntry> effects) {
         return of(MessageType.BATTLE_LOG, ACTOR, actor, ACTION, action, EFFECTS, BattleEntries.EffectEntry.encodeList(effects));
     }
@@ -202,6 +232,14 @@ public record Message(MessageType type, Map<String, String> fields) {
                 OPTIONS, RunEntries.ChoiceOption.encodeList(options),
                 PRICES, RunEntries.encodePrices(prices), GOLD, String.valueOf(gold));
     }
+    /** 027: 팀에 유물이 없을 때 상점에서 살 수 있는 팀 유물을 relic 항목으로 붙인다. null이면 붙이지 않는다. */
+    public static Message shopChoices(List<RunEntries.ChoiceOption> options, List<Integer> prices, int gold,
+            chiikawa.common.model.TeamOffer relic) {
+        Message message = shopChoices(options, prices, gold);
+        if (relic == null) return message;
+        if (!relic.isRelic()) throw new IllegalArgumentException("팀 유물이 아닙니다: " + relic);
+        return message.withField(RELIC, relic.name());
+    }
     public static Message runLog(RunEntries.LogEvent event, String target, String value) {
         return of(MessageType.RUN_LOG, EVENT, event.name(), TARGET, target, VALUE, value);
     }
@@ -222,6 +260,19 @@ public record Message(MessageType type, Map<String, String> fields) {
     /** @param leader 방장 닉네임. 방이 비었으면 빈 문자열 */
     public static Message roomState(String phase, List<PlayerEntry> players, String leader) {
         return of(MessageType.ROOM_STATE, PHASE, phase, PLAYERS, PlayerEntry.encodeList(players), LEADER, leader);
+    }
+
+    /**
+     * 019: 난이도를 담은 방 상태. 보통(NORMAL)이면 항목을 붙이지 않아 기존 메시지와 똑같다.
+     */
+    public static Message roomState(String phase, List<PlayerEntry> players, String leader, Difficulty difficulty) {
+        Message base = roomState(phase, players, leader);
+        return difficulty == null || difficulty == Difficulty.DEFAULT ? base : base.withField(DIFFICULTY, difficulty.name());
+    }
+
+    /** 019: 방장이 로비에서 난이도를 바꾸는 요청. */
+    public static Message difficulty(Difficulty difficulty) {
+        return of(MessageType.DIFFICULTY, DIFFICULTY, difficulty.name());
     }
 
     public static Message gameStart(List<PlayerEntry> players) {
