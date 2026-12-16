@@ -17,7 +17,7 @@ class CharacterMotionTest {
             for (var kind : CardKind.pool(character)) {
                 for (boolean upgraded : List.of(false, true)) {
                     var card = new CardRef(kind, upgraded);
-                    CharacterMotion expected = card.effects().stream().anyMatch(e -> e.kind() == EffectKind.DAMAGE)
+                    CharacterMotion expected = kind == CardKind.CARROT ? null : card.effects().stream().anyMatch(e -> e.kind() == EffectKind.DAMAGE)
                             ? CharacterMotion.ATTACK
                             : card.effects().stream().anyMatch(e -> e.kind() == EffectKind.HEAL || e.kind() == EffectKind.BUFF)
                             ? CharacterMotion.SUPPORT : null;

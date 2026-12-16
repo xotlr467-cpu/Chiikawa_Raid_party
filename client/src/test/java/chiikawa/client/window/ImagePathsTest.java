@@ -36,10 +36,14 @@ class ImagePathsTest {
     }
 
     @Test
-    void everyCharacterAndCardHasItsOwnPath() {
+    void everyCharacterAndCardHasDistinctArtwork() {
         Set<String> paths = new HashSet<>();
         Arrays.stream(Character.values()).map(ImagePaths::character).forEach(paths::add);
-        Arrays.stream(CardKind.values()).map(ImagePaths::card).forEach(paths::add);
+        for (CardKind kind : CardKind.values()) {
+            String path = ImagePaths.card(kind);
+            org.junit.jupiter.api.Assertions.assertNotNull(getClass().getResource("/" + path), path);
+            paths.add(path + "#" + ImagePaths.tile(kind));
+        }
 
         assertEquals(Character.values().length + CardKind.values().length, paths.size());
     }

@@ -175,7 +175,7 @@ public class RunBalance {
         }
         double rounds = trials.stream().mapToInt(Trial::totalRounds).average().orElse(0);
         long wins = trials.stream().filter(Trial::victory).count();
-        long early = trials.stream().filter(t -> !t.victory() && t.floor() < 3).count();
+        long early = trials.stream().filter(t -> !t.victory() && t.floor() < chiikawa.server.run.RunMap.MID_BOSS_FLOOR).count();
         Map<Integer, Integer> lostAt = new TreeMap<>();
         trials.stream().filter(t -> !t.victory()).forEach(t -> lostAt.merge(t.floor(), 1, Integer::sum));
         int min = trials.stream().mapToInt(Trial::totalRounds).min().orElse(0);

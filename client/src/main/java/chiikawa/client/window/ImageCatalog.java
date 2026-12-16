@@ -115,7 +115,13 @@ public final class ImageCatalog {
     }
 
     public Node card(CardKind kind, double width, double height) {
-        return view(ImagePaths.card(kind), kind.displayName(), "image-fallback-card", width, height);
+        Node node = view(ImagePaths.card(kind), kind.displayName(), "image-fallback-card", width, height);
+        int tile = ImagePaths.tile(kind);
+        if (tile >= 0 && node instanceof ImageView view) {
+            double w = view.getImage().getWidth() / 5, h = view.getImage().getHeight() / 3;
+            view.setViewport(new javafx.geometry.Rectangle2D(tile % 5 * w, tile / 5 * h, w, h));
+        }
+        return node;
     }
 
     private Node view(String path, String name, String fallbackStyle, double width, double height) {

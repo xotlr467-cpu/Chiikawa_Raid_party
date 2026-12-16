@@ -40,7 +40,7 @@ class ProtocolTest {
 
     @Test
     void 버전은_2이다() {
-        assertEquals(8, Protocol.VERSION);
+        assertEquals(9, Protocol.VERSION);
     }
 
     @Test

@@ -42,10 +42,38 @@ class CardKindTest {
             + "|DAMAGE:6:1:false,SHIELD:2:1:true|피해 6, 자신 보호막 2",
         "RAMPAGE|날뛰기|2|MONSTER|DAMAGE:5:3:false,GAIN_ENERGY:1:1:true|피해 5 × 3번, 기력 +1"
             + "|DAMAGE:6:3:false,GAIN_ENERGY:1:1:true|피해 6 × 3번, 기력 +1",
+        // 017: 보상 후보 15종. 특수 효과 없이 모든 효과가 강화된다 (뽑기·다음 턴 기력은 그대로, 다음 공격 +2).
+        "RICE_BALL|주먹밥|1|ALLY|HEAL:5:1:false|회복 5|HEAL:8:1:false|회복 8",
+        "COURAGE|용기 내기|1|SELF|SHIELD:5:1:true,DRAW:1:1:true|자신 보호막 5, 카드 1장 뽑기"
+            + "|SHIELD:8:1:true,DRAW:1:1:true|자신 보호막 8, 카드 1장 뽑기",
+        "TEARS|눈물의 응원|2|ALL_ALLIES|HEAL:4:1:false|아군 전원 회복 4|HEAL:7:1:false|아군 전원 회복 7",
+        "PROTECT|친구 지키기|2|ALLY|SHIELD:12:1:false|보호막 12|SHIELD:15:1:false|보호막 15",
+        "HEART|모두의 마음|3|ALL_ALLIES|HEAL:6:1:false,SHIELD:8:1:false|아군 전원 회복 6, 보호막 8"
+            + "|HEAL:9:1:false,SHIELD:11:1:false|아군 전원 회복 9, 보호막 11",
+        "PLAN|작전 회의|1|SELF|DRAW:2:1:true|카드 2장 뽑기|DRAW:2:1:true|카드 2장 뽑기",
+        "STRIKE|힘찬 일격|1|MONSTER|DAMAGE:7:1:false|피해 7|DAMAGE:10:1:false|피해 10",
+        "SONG|신나는 노래|2|ALL_ALLIES|BUFF:4:1:false|아군 전원 강화 4|BUFF:6:1:false|아군 전원 강화 6",
+        "FOCUS|집중 공격|2|MONSTER|DAMAGE:10:1:false,NEXT_ATTACK:3:1:true|피해 10, 자신 다음 공격 +3"
+            + "|DAMAGE:13:1:false,NEXT_ATTACK:5:1:true|피해 13, 자신 다음 공격 +5",
+        "FRIENDSHIP|우정의 힘|3|ALL_ALLIES|NEXT_TURN_ENERGY:1:1:false,NEXT_ATTACK:5:1:false"
+            + "|아군 전원 다음 턴 기력 +1, 다음 공격 +5"
+            + "|NEXT_TURN_ENERGY:1:1:false,NEXT_ATTACK:7:1:false|아군 전원 다음 턴 기력 +1, 다음 공격 +7",
+        "CARROT|당근 먹기|0|SELF|HEAL:2:1:true,DRAW:1:1:true|자신 회복 2, 카드 1장 뽑기, 소멸"
+            + "|HEAL:5:1:true,DRAW:1:1:true|자신 회복 5, 카드 1장 뽑기, 소멸",
+        "URYAYA|우랴랴!|1|MONSTER|DAMAGE:2:3:false|피해 2 × 3번|DAMAGE:3:3:false|피해 3 × 3번",
+        "SPIN|빙글빙글|2|MONSTER|DAMAGE:3:5:false|피해 3 × 5번|DAMAGE:4:5:false|피해 4 × 5번",
+        "FRENZY|폭주|1|MONSTER|LOSE_HP:4:1:true,DAMAGE:13:1:false|자신 HP 4 잃음, 피해 13"
+            + "|LOSE_HP:4:1:true,DAMAGE:16:1:false|자신 HP 4 잃음, 피해 16",
+        "FINISH|초필살 야하!|3|MONSTER|DAMAGE:5:6:false|피해 5 × 6번|DAMAGE:6:6:false|피해 6 × 6번",
     };
 
+    /** 017 신규 카드 15종. 특수 효과가 없다. */
+    private static final Set<CardKind> SERIES_017 = Set.of(CardKind.RICE_BALL, CardKind.COURAGE, CardKind.TEARS,
+            CardKind.PROTECT, CardKind.HEART, CardKind.PLAN, CardKind.STRIKE, CardKind.SONG, CardKind.FOCUS,
+            CardKind.FRIENDSHIP, CardKind.CARROT, CardKind.URYAYA, CardKind.SPIN, CardKind.FRENZY, CardKind.FINISH);
+
     @Test
-    void 카드_19종이_표와_같다() {
+    void 카드_34종이_표와_같다() {
         assertEquals(TABLE.length, CardKind.values().length);
         for (String row : TABLE) {
             String[] f = row.split("\\|");
@@ -65,11 +93,14 @@ class CardKindTest {
     @Test
     void 캐릭터마다_카드_묶음은_표의_행이고_겹치지_않는다() {
         assertEquals(List.of(CardKind.KONG, CardKind.GUARD, CardKind.CHEER, CardKind.GUARD_ALL,
-                CardKind.TEARY_PUNCH, CardKind.CHEER_SONG), CardKind.pool(Character.CHIIKAWA));
+                CardKind.TEARY_PUNCH, CardKind.CHEER_SONG, CardKind.RICE_BALL, CardKind.COURAGE, CardKind.TEARS,
+                CardKind.PROTECT, CardKind.HEART), CardKind.pool(Character.CHIIKAWA));
         assertEquals(List.of(CardKind.HIT, CardKind.CROUCH, CardKind.BOOST, CardKind.HALF_HALF,
-                CardKind.BIG_HIT, CardKind.RALLY), CardKind.pool(Character.HACHIWARE));
+                CardKind.BIG_HIT, CardKind.RALLY, CardKind.PLAN, CardKind.STRIKE, CardKind.SONG, CardKind.FOCUS,
+                CardKind.FRIENDSHIP), CardKind.pool(Character.HACHIWARE));
         assertEquals(List.of(CardKind.COMBO, CardKind.SCRATCH, CardKind.DODGE, CardKind.FLURRY,
-                CardKind.URA, CardKind.YAHA, CardKind.RAMPAGE), CardKind.pool(Character.USAGI));
+                CardKind.URA, CardKind.YAHA, CardKind.RAMPAGE, CardKind.CARROT, CardKind.URYAYA, CardKind.SPIN,
+                CardKind.FRENZY, CardKind.FINISH), CardKind.pool(Character.USAGI));
         Set<CardKind> all = new HashSet<>();
         for (Character character : Character.values()) {
             List<CardKind> pool = CardKind.pool(character);
@@ -92,7 +123,10 @@ class CardKindTest {
         Set<CardKind> rewardOnly = Set.of(CardKind.TEARY_PUNCH, CardKind.CHEER_SONG, CardKind.BIG_HIT,
                 CardKind.RALLY, CardKind.YAHA, CardKind.RAMPAGE);
         for (CardKind card : CardKind.values()) {
-            if (!rewardOnly.contains(card)) {
+            if (SERIES_017.contains(card)) {
+                assertTrue(card.specialEffects().isEmpty(), card.name());
+                assertEquals("", card.specialDescription(), card.name());
+            } else if (!rewardOnly.contains(card)) {
                 assertEquals(CardRarity.BASIC, card.rarity(), card.name());
                 assertTrue(card.specialEffects().isEmpty(), card.name());
                 assertEquals("", card.specialDescription(), card.name());
@@ -103,9 +137,21 @@ class CardKindTest {
             }
         }
         for (Character character : Character.values()) {
-            List<CardRarity> special = CardKind.pool(character).stream()
+            List<CardRarity> special = CardKind.pool(character).stream().filter(kind -> !SERIES_017.contains(kind))
                     .map(CardKind::rarity).filter(CardRarity::special).sorted().toList();
             assertEquals(List.of(CardRarity.RARE, CardRarity.LEGENDARY), special, character.name());
+            // 017: 캐릭터마다 기본 2, 희귀 2, 전설 1
+            List<CardRarity> added = CardKind.pool(character).stream().filter(SERIES_017::contains)
+                    .map(CardKind::rarity).sorted().toList();
+            assertEquals(List.of(CardRarity.BASIC, CardRarity.BASIC, CardRarity.RARE, CardRarity.RARE,
+                    CardRarity.LEGENDARY), added, character.name());
+        }
+    }
+
+    @Test
+    void 당근만_소멸한다() {
+        for (CardKind card : CardKind.values()) {
+            assertEquals(card == CardKind.CARROT, card.exhausts(), card.name());
         }
     }
 

@@ -17,12 +17,19 @@ final class BattlePlayer extends Combatant {
 
     private static final int ENERGY_PER_TURN = 3;
     private static final int CARDS_PER_TURN = 5;
+    /** 017: 카드 효과로 한 차례에 더 뽑을 수 있는 최대 장수 (무한 뽑기 방지). */
+    static final int MAX_EXTRA_DRAWS_PER_TURN = 4;
 
     private final String nickname;
     private final Character character;
     private final CardPile pile;
     private int buffTurnsLeft;
     private int energy;
+    /** 017: 다음 공격 카드에 한 번 더하는 피해. 공격 카드를 쓰면 0이 된다. */
+    private int nextAttackBonus;
+    /** 017: 다음 차례 시작에 더 받는 기력. */
+    private int pendingEnergy;
+    private int extraDrawsThisTurn;
     private State state = State.ALIVE;
 
     BattlePlayer(String nickname, Character character, CardPile pile) {
@@ -67,6 +74,35 @@ final class BattlePlayer extends Combatant {
         this.energy = Math.max(0, energy);
     }
 
+    int nextAttackBonus() {
+        return nextAttackBonus;
+    }
+
+    void setNextAttackBonus(int bonus) {
+        this.nextAttackBonus = Math.max(0, bonus);
+    }
+
+    int pendingEnergy() {
+        return pendingEnergy;
+    }
+
+    void addPendingEnergy(int amount) {
+        this.pendingEnergy = Math.max(0, pendingEnergy + amount);
+    }
+
+    /** 카드 효과로 뽑기. 이번 차례 한도를 넘는 만큼은 뽑지 않는다. @return 실제로 뽑은 장수 */
+    int drawExtra(int count) {
+        int allowed = Math.min(count, MAX_EXTRA_DRAWS_PER_TURN - extraDrawsThisTurn);
+        if (allowed <= 0) {
+            return 0;
+        }
+        int before = pile.hand().size();
+        pile.draw(allowed);
+        int drawn = pile.hand().size() - before;
+        extraDrawsThisTurn += drawn;
+        return drawn;
+    }
+
     State state() {
         return state;
     }
@@ -83,6 +119,7 @@ final class BattlePlayer extends Combatant {
         setShield(0);
         setBuff(0);
         buffTurnsLeft = 0;
+        nextAttackBonus = 0;
         state = State.ALIVE;
     }
 
@@ -97,9 +134,12 @@ final class BattlePlayer extends Combatant {
     /**
      * 내 차례 시작: 기력을 채우고 카드를 뽑는다. 보호막은 건드리지 않는다.
      * 앞 차례 동료가 걸어 준 보호막이 몬스터 행동까지 남아야 하므로, 보호막은 Battle이 라운드 사이에 비운다.
+     * 017: 지난 차례에 받은 "다음 턴 기력"을 여기서 더한다.
      */
     void startTurn() {
-        energy = ENERGY_PER_TURN;
+        energy = ENERGY_PER_TURN + pendingEnergy;
+        pendingEnergy = 0;
+        extraDrawsThisTurn = 0;
         pile.draw(CARDS_PER_TURN);
     }
 
@@ -124,7 +164,7 @@ final class BattlePlayer extends Combatant {
     }
 
     BattlePlayerEntry toEntry() {
-        return new BattlePlayerEntry(nickname, character, hp(), maxHp(), shield(), buff(), energy,
+        return new BattlePlayerEntry(nickname, character, hp(), maxHp(), shield(), buff() + nextAttackBonus, energy,
                 pile.hand().size(), pile.deckSize(), pile.discardSize(), state.name());
     }
 }
