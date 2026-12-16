@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Test;
 /** SC-002: 지도 여러 개가 모두 10층 지도 규칙을 지킨다. */
 class RunMapTest {
 
-    private static final List<NodeKind> EVENTS = List.of(NodeKind.EVENT, NodeKind.DECK_CAMP, NodeKind.AMBUSH);
     private static final List<Integer> MIXED_FLOORS = List.of(2, 3, 4, 6, 7, 8, 9);
 
     @Test
@@ -163,7 +162,7 @@ class RunMapTest {
     private static Set<Integer> eventFloors(RunMap map) {
         Set<Integer> floors = new HashSet<>();
         for (MapNode node : map.nodes()) {
-            if (EVENTS.contains(node.kind())) {
+            if (node.kind().isTeamEvent()) {
                 floors.add(node.floor());
             }
         }
@@ -204,10 +203,11 @@ class RunMapTest {
             assertTrue(nodes.stream().anyMatch(node -> !node.kind().isBattle()), at);
             assertTrue(nodes.stream().noneMatch(node -> node.kind() == NodeKind.MID_BOSS
                     || node.kind() == NodeKind.FINAL_BOSS), at);
-            assertTrue(nodes.stream().filter(node -> EVENTS.contains(node.kind())).count() <= 1, at);
+            assertTrue(nodes.stream().filter(node -> node.kind().isTeamEvent()).count() <= 1, at);
         }
         // 무작위 이벤트는 3개 층 이상, 중간보스 앞뒤에 하나 이상씩
         Set<Integer> eventFloors = eventFloors(map);
+        assertEquals(eventFloors.size(), map.nodes().stream().map(MapNode::kind).filter(NodeKind::isTeamEvent).distinct().count(), at);
         assertTrue(eventFloors.size() >= RunMap.MIN_EVENT_FLOORS, at + " 이벤트 층 " + eventFloors);
         assertTrue(MIXED_FLOORS.containsAll(eventFloors), at);
         assertTrue(eventFloors.stream().anyMatch(floor -> floor < RunMap.MID_BOSS_FLOOR), at);

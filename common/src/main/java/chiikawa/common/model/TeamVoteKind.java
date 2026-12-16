@@ -10,7 +10,16 @@ public enum TeamVoteKind {
     MERCHANT("숲속 상인", TeamOffer.HERBS, TeamOffer.UPGRADE),
     CAMP("숲속 쉼터", TeamOffer.CAMP_SKIP, TeamOffer.REMOVE),
     AMBUSH("갈림길 매복", TeamOffer.AMBUSH_SKIP, TeamOffer.AMBUSH_FIGHT),
-    RELIC("중간보스 전리품 · 팀 유물", TeamOffer.RELIC_SHIELD, TeamOffer.RELIC_REST);
+    RELIC("중간보스 전리품 · 팀 유물", TeamOffer.RELIC_SHIELD, TeamOffer.RELIC_REST),
+    SPRING("맑은 샘", TeamOffer.SPRING_DRINK, TeamOffer.SPRING_BATHE),
+    SHRINE("오래된 제단", TeamOffer.SHRINE_PRAY, TeamOffer.SHRINE_OFFER),
+    ACORN_NEST("도토리 둥지", TeamOffer.NEST_GATHER, TeamOffer.NEST_RAID),
+    SPORE_CAVE("보라 버섯 동굴", TeamOffer.CAVE_SNEAK, TeamOffer.CAVE_EXPLORE),
+    CHIMERA_LAIR("키메라 굴", TeamOffer.LAIR_BAIT, TeamOffer.LAIR_FIGHT),
+    TRAINING("숲속 수련장", TeamOffer.TRAINING_FOCUS, TeamOffer.TRAINING_SPAR),
+    LIBRARY("숲속 서고", TeamOffer.LIBRARY_STUDY, TeamOffer.LIBRARY_COPY),
+    MYSTERY_BOX("수상한 상자", TeamOffer.BOX_PRY, TeamOffer.BOX_OPEN),
+    ELDER("숲의 장로", TeamOffer.ELDER_TEA, TeamOffer.ELDER_ADVICE);
 
     private final String title;
     private final List<TeamOffer> offers;
@@ -29,6 +38,15 @@ public enum TeamVoteKind {
             case DECK_CAMP -> CAMP;
             case AMBUSH -> AMBUSH;
             case MID_BOSS -> RELIC;
+            case SPRING -> SPRING;
+            case SHRINE -> SHRINE;
+            case ACORN_NEST -> ACORN_NEST;
+            case SPORE_CAVE -> SPORE_CAVE;
+            case CHIMERA_LAIR -> CHIMERA_LAIR;
+            case TRAINING -> TRAINING;
+            case LIBRARY -> LIBRARY;
+            case MYSTERY_BOX -> MYSTERY_BOX;
+            case ELDER -> ELDER;
             default -> throw new IllegalArgumentException("팀 투표가 없는 칸: " + node);
         };
     }

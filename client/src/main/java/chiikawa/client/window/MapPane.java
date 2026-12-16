@@ -335,6 +335,15 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                     case DECK_CAMP -> "✧";
                     case AMBUSH -> "!";
                     case SHOP -> "$";
+                    case SPRING -> "≈";
+                    case SHRINE -> "†";
+                    case ACORN_NEST -> "●";
+                    case SPORE_CAVE -> "♣";
+                    case CHIMERA_LAIR -> "‼";
+                    case TRAINING -> "↑";
+                    case LIBRARY -> "▤";
+                    case MYSTERY_BOX -> "▣";
+                    case ELDER -> "☼";
                     case MID_BOSS -> "◆";
                     case FINAL_BOSS -> "♛";
                     case BATTLE -> "⚔";
