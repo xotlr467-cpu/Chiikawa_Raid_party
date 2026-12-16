@@ -4,7 +4,7 @@
 
 ## 팀 투표
 
-서버는 매 판 2층 또는 4층에 기존 `EVENT`(숲속 상인), `DECK_CAMP`(숲속 쉼터), `AMBUSH`(갈림길 매복) 중 하나를 무작위로 놓는다. 해당 칸에 도착하면 `RUN_STATE phase=EVENT`에 `options`, `votes`, `party`를 보낸다. 중간보스 보상 선택을 마친 뒤에도 같은 단계에서 팀 유물을 투표한다.
+서버는 2~4층과 6~9층에 총 3~4종을 중복 없이 놓는다. 해당 칸에 도착하면 `RUN_STATE phase=EVENT`에 `options`, `votes`, `party`를 보낸다. 중간보스 보상 선택을 마친 뒤에도 같은 단계에서 팀 유물을 투표한다.
 
 | 투표 | 첫 번째 선택지 | 두 번째 선택지 |
 |---|---|---|
@@ -37,3 +37,15 @@
 - `RELIC_TENT` 휴대 텐트 — 이후 숲속 쉼터에서 그대로 떠나면 살아 있는 팀원 모두 최대 HP의 15% 회복
 - `RELIC_BANNER` 토벌 깃발 — 이후 보스 전투의 첫 라운드에 생존 팀원 모두 보호막 8
 - `RELIC_ACORN` 단단한 도토리 — 팀원 모두 최대 HP +10, 얻는 즉시 HP 10 회복
+
+## 추가 이벤트의 칸과 투표 키
+
+- 맑은 샘 `SPRING` — `SPRING_DRINK` / `SPRING_BATHE`
+- 오래된 제단 `SHRINE` — `SHRINE_PRAY` / `SHRINE_OFFER`
+- 도토리 둥지 `ACORN_NEST` — `NEST_GATHER` / `NEST_RAID`
+- 보라 버섯 동굴 `SPORE_CAVE` — `CAVE_SNEAK` / `CAVE_EXPLORE`
+- 키메라 굴 `CHIMERA_LAIR` — `LAIR_BAIT` / `LAIR_FIGHT`
+- 숲속 수련장 `TRAINING` — `TRAINING_FOCUS` / `TRAINING_SPAR`
+- 숲속 서고 `LIBRARY` — `LIBRARY_STUDY` / `LIBRARY_COPY`
+- 수상한 상자 `MYSTERY_BOX` — `BOX_PRY` / `BOX_OPEN`
+- 숲의 장로 `ELDER` — `ELDER_TEA` / `ELDER_ADVICE`

@@ -29,6 +29,8 @@ import chiikawa.server.battle.Seat;
 import chiikawa.server.battle.RunStatistics;
 import chiikawa.server.run.RunResult.Outgoing;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -69,6 +71,8 @@ public final class Run {
     static final int SHIELD_RELIC_AMOUNT = 3;
     static final int BANNER_SHIELD_AMOUNT = 8;
     static final int ACORN_MAX_HP = 10;
+    /** 016 수상한 상자 '단숨에 열기'가 실패했을 때 잃는 HP (최대 HP의 %). */
+    static final int BOX_DAMAGE_PERCENT = 10;
 
     private final RunMap map;
     private final List<RunPlayer> players;
@@ -538,8 +542,10 @@ public final class Run {
             case CHEST -> openChest(out);
             case UPGRADE -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
             case SHOP -> openChoice(RunPhase.SHOP, out, player -> Rewards.offer(player.character(), false, random));
-            case EVENT, DECK_CAMP, AMBUSH -> openTeamVote(out);
-            default -> startBattle(target.monster(), out);
+            default -> {
+                if (target.kind().isTeamEvent()) openTeamVote(out);
+                else startBattle(target.monster(), out);
+            }
         }
     }
 
@@ -583,15 +589,21 @@ public final class Run {
     private List<String> teamOptions() {
         TeamVoteKind kind = TeamVoteKind.at(map.node(node).kind());
         List<TeamOffer> candidates = kind == TeamVoteKind.RELIC ? relicOffers : kind.offers();
-        return candidates.stream()
+        List<String> available = candidates.stream()
                 .filter(offer -> switch (offer) {
                     case UPGRADE -> players.stream().filter(RunPlayer::connected).allMatch(player ->
                             player.hp() > eventCost(offer, player)
                                     && player.deck().stream().anyMatch(card -> card.card().canUpgrade()));
                     case REMOVE -> players.stream().filter(RunPlayer::connected).allMatch(player ->
                             player.hp() > eventCost(offer, player) && player.deck().size() > MIN_DECK_SIZE);
+                    case TRAINING_FOCUS -> players.stream().filter(RunPlayer::connected).allMatch(player ->
+                            player.deck().stream().anyMatch(card -> card.card().canUpgrade()));
+                    case ELDER_ADVICE, LAIR_BAIT -> players.stream().filter(RunPlayer::connected)
+                            .allMatch(player -> player.deck().size() > MIN_DECK_SIZE);
                     default -> true;
                 }).map(TeamOffer::name).toList();
+        // 016: 선택지가 모두 막히면 첫 항목만 남겨 투표가 비지 않게 한다.
+        return available.isEmpty() ? List.of(candidates.getFirst().name()) : available;
     }
 
     /** 이벤트 HP 양. 약초 지도는 약초 회복을 늘리고, 숫돌은 강화·정리 비용을 없앤다. */
@@ -628,11 +640,7 @@ public final class Run {
                 applyEventHp(offer, false, out);
                 openChoice(RunPhase.REMOVE, out, Run::removable);
             }
-            case AMBUSH_FIGHT -> {
-                // 같은 칸에서 전투만 연다. 새 칸을 지난 것으로 경로에 다시 넣지 않는다.
-                out.add(all(Message.runLog(LogEvent.MOVE, node, NodeKind.BATTLE.name())));
-                startBattle(MonsterKind.GOBLIN, out);
-            }
+            case AMBUSH_FIGHT -> eventBattle(MonsterKind.GOBLIN, out);
             case CAMP_SKIP -> {
                 if (relic == TeamOffer.RELIC_TENT) healLiving(LEAVE_HEAL_PERCENT, out);
                 goNext(out);
@@ -641,6 +649,64 @@ public final class Run {
                 if (relic == TeamOffer.RELIC_DETOUR) healLiving(LEAVE_HEAL_PERCENT, out);
                 goNext(out);
             }
+            // ---- 016: 새 이벤트 9종 ----
+            case SPRING_DRINK, NEST_GATHER -> {
+                applyEventHp(offer, true, out);
+                goNext(out);
+            }
+            case SPRING_BATHE -> {
+                randomUpgrades(1, out);
+                goNext(out);
+            }
+            case SHRINE_PRAY -> {
+                healLowest(offer, out);
+                goNext(out);
+            }
+            case SHRINE_OFFER -> {
+                loseHp(player -> offer.hpAmount(player.maxHp()), LogEvent.HP_COST, out);
+                openChoice(RunPhase.REWARD, out, player -> Rewards.offer(player.character(), true, random));
+            }
+            case NEST_RAID -> eventBattle(MonsterKind.ACORN, out);
+            case CAVE_SNEAK -> {
+                loseHp(player -> offer.hpAmount(player.maxHp()), LogEvent.HP_COST, out);
+                goNext(out);
+            }
+            case CAVE_EXPLORE -> eventBattle(MonsterKind.SPORE, out);
+            case LAIR_BAIT -> {
+                randomRemoval(out);
+                goNext(out);
+            }
+            case LAIR_FIGHT -> eventBattle(MonsterKind.CHIMERA, out);
+            case TRAINING_FOCUS -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
+            case TRAINING_SPAR -> {
+                loseHp(player -> offer.hpAmount(player.maxHp()), LogEvent.HP_COST, out);
+                randomUpgrades(2, out);
+                goNext(out);
+            }
+            case LIBRARY_STUDY ->
+                    openChoice(RunPhase.REWARD, out, player -> Rewards.offer(player.character(), false, random));
+            case LIBRARY_COPY -> {
+                loseHp(player -> offer.hpAmount(player.maxHp()), LogEvent.HP_COST, out);
+                openChoice(RunPhase.REWARD, out, this::copyCandidates);
+            }
+            case BOX_PRY -> {
+                loseHp(player -> offer.hpAmount(player.maxHp()), LogEvent.HP_COST, out);
+                randomGain(out);
+                goNext(out);
+            }
+            case BOX_OPEN -> {
+                if (random.nextBoolean()) {
+                    applyEventHp(offer, true, out);
+                } else {
+                    loseHp(player -> Math.max(1, player.maxHp() * BOX_DAMAGE_PERCENT / 100), LogEvent.HP_COST, out);
+                }
+                goNext(out);
+            }
+            case ELDER_TEA -> {
+                healWounded(offer, out);
+                goNext(out);
+            }
+            case ELDER_ADVICE -> openChoice(RunPhase.REMOVE, out, Run::removable);
             default -> throw new IllegalStateException("처리하지 않은 팀 선택: " + offer);
         }
     }
@@ -667,6 +733,96 @@ public final class Run {
             player.setHp(before + Math.max(1, player.maxHp() * percent / 100));
             out.add(all(Message.runLog(LogEvent.HEAL, player.nickname(), String.valueOf(player.hp() - before))));
         }
+    }
+
+    /** 같은 칸에서 전투만 연다. 새 칸을 지난 것으로 경로에 다시 넣지 않는다. 승리하면 일반 전투 보상. */
+    private void eventBattle(MonsterKind monster, List<Outgoing> out) {
+        out.add(all(Message.runLog(LogEvent.MOVE, node, NodeKind.BATTLE.name())));
+        startBattle(monster, out);
+    }
+
+    /** 살아 있는 팀원이 HP를 잃는다. 이벤트로는 HP가 1 아래로 내려가지 않는다. */
+    private void loseHp(Function<RunPlayer, Integer> amount, LogEvent event, List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (!player.connected() || player.hp() == 0) continue;
+            int before = player.hp();
+            player.setHp(Math.max(1, before - amount.apply(player)));
+            out.add(all(Message.runLog(event, player.nickname(), String.valueOf(before - player.hp()))));
+        }
+    }
+
+    private void heal(RunPlayer player, int amount, List<Outgoing> out) {
+        int before = player.hp();
+        player.setHp(before + amount);
+        out.add(all(Message.runLog(LogEvent.HEAL, player.nickname(), String.valueOf(player.hp() - before))));
+    }
+
+    /** HP 비율이 가장 낮은 살아 있는 팀원 한 명(같으면 들어온 순서가 빠른 사람)을 회복한다. */
+    private void healLowest(TeamOffer offer, List<Outgoing> out) {
+        players.stream().filter(player -> player.connected() && player.hp() > 0)
+                .min(Comparator.comparingDouble(player -> (double) player.hp() / player.maxHp()))
+                .ifPresent(player -> heal(player, offer.hpAmount(player.maxHp()), out));
+    }
+
+    /** HP가 최대 HP의 절반 이하인 살아 있는 팀원만 회복한다. */
+    private void healWounded(TeamOffer offer, List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (player.connected() && player.hp() > 0 && player.hp() * 2 <= player.maxHp()) {
+                heal(player, offer.hpAmount(player.maxHp()), out);
+            }
+        }
+    }
+
+    /** 각자 강화할 수 있는 카드 중 무작위로 {@code count}장(서로 다른 카드)을 강화한다. */
+    private void randomUpgrades(int count, List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (!player.connected()) continue;
+            List<Card> candidates = new ArrayList<>(player.deck().stream().filter(card -> card.card().canUpgrade()).toList());
+            boolean changed = false;
+            for (int i = 0; i < count && !candidates.isEmpty(); i++) {
+                Card chosen = candidates.remove(random.nextInt(candidates.size()));
+                Card upgraded = new Card(chosen.id(), chosen.card().upgrade());
+                player.replaceCard(upgraded);
+                out.add(all(Message.runLog(LogEvent.UPGRADE, player.nickname(), upgraded.card().key())));
+                changed = true;
+            }
+            if (changed) sendDeck(player, out);
+        }
+    }
+
+    /** 덱이 최소 장수보다 많은 팀원은 무작위 카드 한 장을 잃는다. */
+    private void randomRemoval(List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (!player.connected() || player.deck().size() <= MIN_DECK_SIZE) continue;
+            List<Card> deck = player.deck();
+            Card lost = deck.get(random.nextInt(deck.size()));
+            player.removeCard(lost.id());
+            out.add(all(Message.runLog(LogEvent.REMOVE, player.nickname(), lost.card().key())));
+            sendDeck(player, out);
+        }
+    }
+
+    /** 각자 일반 보상 가중치로 카드 한 장을 바로 얻는다. */
+    private void randomGain(List<Outgoing> out) {
+        for (RunPlayer player : players) {
+            if (!player.connected()) continue;
+            Card card = new Card("c" + nextCardId, Rewards.offer(player.character(), false, random).getFirst().card());
+            nextCardId += 1;
+            player.addCard(card);
+            out.add(all(Message.runLog(LogEvent.GAIN, player.nickname(), card.card().key())));
+            sendDeck(player, out);
+        }
+    }
+
+    /** 비법서 베끼기 후보: 내 덱에서 무작위 최대 3장. 고르면 같은 카드를 새 번호로 하나 더 얻는다. */
+    private List<ChoiceOption> copyCandidates(RunPlayer player) {
+        List<Card> deck = new ArrayList<>(player.deck());
+        Collections.shuffle(deck, random);
+        List<ChoiceOption> options = new ArrayList<>();
+        for (int i = 0; i < Math.min(Rewards.COUNT, deck.size()); i++) {
+            options.add(new ChoiceOption(Rewards.PREFIX + (i + 1), deck.get(i).card()));
+        }
+        return options;
     }
 
     private void applyEventHp(TeamOffer offer, boolean heal, List<Outgoing> out) {

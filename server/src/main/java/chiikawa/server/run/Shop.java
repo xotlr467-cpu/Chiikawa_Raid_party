@@ -24,7 +24,7 @@ final class Shop {
     /** 이 칸의 전투에서 이기면 받는 골드. 최종보스는 판이 끝나므로 0. */
     static int goldFor(NodeKind kind) {
         return switch (kind) {
-            case BATTLE, AMBUSH -> BATTLE_GOLD;
+            case BATTLE, AMBUSH, ACORN_NEST, SPORE_CAVE, CHIMERA_LAIR -> BATTLE_GOLD;
             case MID_BOSS -> MID_BOSS_GOLD;
             default -> 0;
         };

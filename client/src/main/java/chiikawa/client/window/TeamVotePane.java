@@ -212,6 +212,17 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
             case CAMP -> buttons.get(TeamOffer.REMOVE).isDisabled()
                     ? "팀원 모두가 HP를 지불하고, 카드 제거 후에도 덱에 카드 5장 이상이 있어야 합니다."
                     : "덱 정리가 정해지면 HP를 먼저 지불한 뒤 각자 카드를 고릅니다.";
+            case TRAINING -> buttons.get(TeamOffer.TRAINING_FOCUS).isDisabled()
+                    ? "집중 수련은 팀원 모두에게 강화할 카드가 한 장씩 있어야 합니다."
+                    : "집중 수련이 정해지면 각자 강화할 카드를 고릅니다.";
+            case ELDER -> buttons.get(TeamOffer.ELDER_ADVICE).isDisabled()
+                    ? "장로의 조언은 카드 제거 후에도 덱에 카드 5장 이상이 있어야 합니다."
+                    : "장로의 조언이 정해지면 각자 제거할 카드를 고릅니다.";
+            case CHIMERA_LAIR -> buttons.get(TeamOffer.LAIR_BAIT).isDisabled()
+                    ? "미끼를 던지려면 팀원 모두 덱에 카드가 6장 이상 있어야 합니다."
+                    : "미끼를 던지면 덱의 무작위 카드 한 장을 잃습니다.";
+            case SHRINE, LIBRARY -> "카드를 고르는 선택지는 결과가 정해진 뒤 각자 고릅니다.";
+            case SPRING, ACORN_NEST, SPORE_CAVE, MYSTERY_BOX -> "결과는 서버가 정해 모두에게 알립니다.";
             case AMBUSH, RELIC -> "";
         });
         if ((kind == TeamVoteKind.MERCHANT || kind == TeamVoteKind.CAMP)

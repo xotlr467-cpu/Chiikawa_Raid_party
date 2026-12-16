@@ -21,12 +21,12 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
     public static final int FLOORS = 10;
     public static final int MID_BOSS_FLOOR = 5;
     public static final int FINAL_FLOOR = 10;
-    /** 무작위 이벤트(EVENT·DECK_CAMP·AMBUSH)가 놓이는 층 수의 최솟값. */
+    /** 무작위 이벤트가 놓이는 층 수의 최솟값. */
     public static final int MIN_EVENT_FLOORS = 3;
     private static final int MAX_EVENT_FLOORS = 4;
     private static final int MIN_BRANCHES = 2;
     private static final int MAX_BRANCHES = 3;
-    private static final List<NodeKind> EVENTS = List.of(NodeKind.EVENT, NodeKind.DECK_CAMP, NodeKind.AMBUSH);
+    private static final List<NodeKind> EVENTS = java.util.Arrays.stream(NodeKind.values()).filter(NodeKind::isTeamEvent).toList();
 
     public RunMap {
         nodes = List.copyOf(nodes);
@@ -41,6 +41,8 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
      */
     public static RunMap generate(Random random) {
         Set<Integer> eventFloors = eventFloors(random);
+        List<NodeKind> events = new ArrayList<>(EVENTS);
+        Collections.shuffle(events, random);
         List<List<MapNode>> floors = new ArrayList<>();
         floors.add(List.of());
         for (int floor = 1; floor <= FINAL_FLOOR; floor++) {
@@ -51,7 +53,7 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
             } else if (floor == FINAL_FLOOR) {
                 floors.add(List.of(new MapNode(floor + "-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO)));
             } else {
-                floors.add(mixedFloor(floor, random, eventFloors.contains(floor)));
+                floors.add(mixedFloor(floor, random, eventFloors.contains(floor) ? events.removeFirst() : null));
             }
         }
         List<MapNode> nodes = new ArrayList<>();
@@ -138,11 +140,11 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
         return nodes;
     }
 
-    private static List<MapNode> mixedFloor(int floor, Random random, boolean eventFloor) {
+    private static List<MapNode> mixedFloor(int floor, Random random, NodeKind event) {
         int count = branches(random);
         List<NodeKind> kinds = new ArrayList<>();
         kinds.add(NodeKind.BATTLE);
-        kinds.add(eventFloor ? EVENTS.get(random.nextInt(EVENTS.size())) : restOrUpgrade(random));
+        kinds.add(event != null ? event : restOrUpgrade(random));
         if (floor == 3 || floor == 8) kinds.add(NodeKind.CHEST);
         if (floor == 4 || floor == 7) kinds.add(NodeKind.SHOP);
         count = Math.max(count, kinds.size());
