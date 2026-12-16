@@ -34,6 +34,9 @@ public final class BattleLogText {
                     case "SHIELD" -> "보호막";
                     case "HEAL" -> "회복";
                     case "BUFF" -> "강화";
+                    case "DRAW" -> "카드 뽑기";
+                    case "NEXT_ATTACK" -> "다음 공격 강화";
+                    case "ENERGY_NEXT" -> "다음 턴 기력";
                     case "ENERGY" -> "기력";
                     case "LOSE_HP" -> "HP 감소";
                     default -> effect.kind();

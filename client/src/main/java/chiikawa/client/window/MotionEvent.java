@@ -18,9 +18,13 @@ record MotionEvent(String target, CharacterMotion motion) {
             events.add(new MotionEvent(actor, CharacterMotion.ATTACK));
         }
         try {
-            var effects = CardRef.parse(message.field(Message.ACTION).orElse("")).effects();
+            var card = CardRef.parse(message.field(Message.ACTION).orElse(""));
+            var effects = card.effects();
             if (effects.stream().anyMatch(e -> e.kind() == EffectKind.DAMAGE)) {
                 events.add(new MotionEvent(actor, CharacterMotion.ATTACK));
+            } else if (card.kind() == chiikawa.common.model.CardKind.CARROT) {
+                // 우사기에게 지원 GIF가 없어 자기 회복 중에는 대기 동작을 유지한다.
+                return List.of();
             } else if (effects.stream().anyMatch(e -> e.kind() == EffectKind.HEAL || e.kind() == EffectKind.BUFF)) {
                 events.add(new MotionEvent(actor, CharacterMotion.SUPPORT));
             }

@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 /** 통신 규약의 상수와 닉네임 규칙. specs/016-ts-run-variety/contracts/run-variety.md 참고. */
 public final class Protocol {
 
-    public static final int VERSION = 8;
+    public static final int VERSION = 9;
     public static final int DEFAULT_PORT = 5000;
     public static final int MAX_LINE_BYTES = 1024;
     public static final int MAX_PLAYERS = 3;

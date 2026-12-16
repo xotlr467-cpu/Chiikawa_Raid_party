@@ -57,7 +57,7 @@ class GameServerIntegrationTest {
     }
     private Peer join(String nickname) throws Exception {
         Peer peer = connect();
-        peer.send("HELLO version=8|nickname=" + nickname);
+        peer.send("HELLO version=9|nickname=" + nickname);
         assertEquals("WELCOME nickname=" + nickname, peer.read());
         return peer;
     }
@@ -81,7 +81,7 @@ class GameServerIntegrationTest {
 
     private Peer joinRejected(String nickname, String code, String message) throws Exception {
         Peer peer = connect();
-        peer.send("HELLO version=8|nickname=" + nickname);
+        peer.send("HELLO version=9|nickname=" + nickname);
         assertEquals("REJECT request=HELLO|code=" + code + "|message=" + message, peer.read());
         return peer;
     }
@@ -100,7 +100,7 @@ class GameServerIntegrationTest {
     @Test void duplicateNicknameCanRetryOnSameConnection() throws Exception {
         Peer a = join("ts"); a.read();
         Peer b = joinRejected("ts", "NICKNAME_TAKEN", "이미 사용 중인 닉네임입니다");
-        b.send("HELLO version=8|nickname=jy");
+        b.send("HELLO version=9|nickname=jy");
         assertEquals("WELCOME nickname=jy", b.read());
         String state = "ROOM_STATE phase=WAITING|players=ts:-:WAIT,jy:-:WAIT|leader=ts";
         assertEquals(state, a.read());
@@ -224,7 +224,7 @@ class GameServerIntegrationTest {
         assertEquals("REJECT request=END_TURN|code=NOT_JOINED|message=먼저 방에 들어와야 합니다", pending.read());
         pending.send("PLAY card=c1");
         assertEquals("REJECT request=PLAY|code=NOT_JOINED|message=먼저 방에 들어와야 합니다", pending.read());
-        pending.send("HELLO version=8|nickname=jy");
+        pending.send("HELLO version=9|nickname=jy");
         assertEquals("WELCOME nickname=jy", pending.read());
         assertEquals("ROOM_STATE phase=WAITING|players=jy:-:WAIT|leader=jy", pending.read());
         Peer other = join("ts"); other.read(); pending.read();

@@ -1,6 +1,6 @@
-# 랜덤 이벤트·팀 유물·아노코 2페이즈 (규약 v8)
+# 랜덤 이벤트·팀 유물·아노코 2페이즈 (규약 v9)
 
-서버와 클라이언트는 `HELLO version=8`을 사용한다. 이전 버전과 달리 지도 칸 종류, 팀 투표의 선택지, 카드 제거 단계가 추가되므로 v7 이하는 `VERSION_MISMATCH`로 거절한다. UTF-8 한 줄, 최대 1024바이트 및 단계 타이머를 유지한다.
+서버와 클라이언트는 `HELLO version=9`을 사용한다. 이전 버전과 달리 지도 칸 종류, 상점 가격과 골드, 팀 투표 선택지와 신규 카드가 추가되므로 v8 이하는 `VERSION_MISMATCH`로 거절한다. UTF-8 한 줄, 최대 1024바이트 및 단계 타이머를 유지한다.
 
 ## 팀 투표
 
@@ -49,3 +49,25 @@
 - 숲속 서고 `LIBRARY` — `LIBRARY_STUDY` / `LIBRARY_COPY`
 - 수상한 상자 `MYSTERY_BOX` — `BOX_PRY` / `BOX_OPEN`
 - 숲의 장로 `ELDER` — `ELDER_TEA` / `ELDER_ADVICE`
+
+## 신규 카드와 전투 기록
+
+기존 카드 키 인코딩과 강화 단계를 유지한다. 추가 카드 키는 아래와 같다.
+전투 기록의 `DRAW`는 실제로 뽑은 장수, `NEXT_ATTACK`은 다음 공격의 타격당 추가 피해, `ENERGY_NEXT`는 다음 차례에 받을 기력이다.
+플레이어 상태의 buff에는 다음 공격 보너스를 합산하여 클라이언트가 피해를 미리 표시할 수 있게 한다.
+
+- `RICE_BALL` 주먹밥
+- `COURAGE` 용기 내기
+- `TEARS` 눈물의 응원
+- `PROTECT` 친구 지키기
+- `HEART` 모두의 마음
+- `PLAN` 작전 회의
+- `STRIKE` 힘찬 일격
+- `SONG` 신나는 노래
+- `FOCUS` 집중 공격
+- `FRIENDSHIP` 우정의 힘
+- `CARROT` 당근 먹기
+- `URYAYA` 우랴랴!
+- `SPIN` 빙글빙글
+- `FRENZY` 폭주
+- `FINISH` 초필살 야하!

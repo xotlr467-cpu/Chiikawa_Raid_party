@@ -41,7 +41,29 @@ public enum CardKind {
             new CardEffect(DAMAGE,3,1,false)),
     RAMPAGE("날뛰기",2,MONSTER,"피해 5 × 3번",CardRarity.LEGENDARY,
             new Special("기력 +1",new CardEffect(GAIN_ENERGY,1,1,true)),
-            new CardEffect(DAMAGE,5,3,false));
+            new CardEffect(DAMAGE,5,3,false)),
+    // 017: 보상 후보에만 더하는 카드 15종 (캐릭터마다 기본 2, 희귀 2, 전설 1). 특수 효과 없이 모든 효과가 강화된다.
+    RICE_BALL("주먹밥",1,ALLY,"회복 5",new CardEffect(HEAL,5,1,false)),
+    COURAGE("용기 내기",1,SELF,"자신 보호막 5, 카드 1장 뽑기",
+            new CardEffect(SHIELD,5,1,true),new CardEffect(DRAW,1,1,true)),
+    TEARS("눈물의 응원",2,ALL_ALLIES,"아군 전원 회복 4",CardRarity.RARE,new CardEffect(HEAL,4,1,false)),
+    PROTECT("친구 지키기",2,ALLY,"보호막 12",CardRarity.RARE,new CardEffect(SHIELD,12,1,false)),
+    HEART("모두의 마음",3,ALL_ALLIES,"아군 전원 회복 6, 보호막 8",CardRarity.LEGENDARY,
+            new CardEffect(HEAL,6,1,false),new CardEffect(SHIELD,8,1,false)),
+    PLAN("작전 회의",1,SELF,"카드 2장 뽑기",new CardEffect(DRAW,2,1,true)),
+    STRIKE("힘찬 일격",1,MONSTER,"피해 7",new CardEffect(DAMAGE,7,1,false)),
+    SONG("신나는 노래",2,ALL_ALLIES,"아군 전원 강화 4",CardRarity.RARE,new CardEffect(BUFF,4,1,false)),
+    FOCUS("집중 공격",2,MONSTER,"피해 10, 자신 다음 공격 +3",CardRarity.RARE,
+            new CardEffect(DAMAGE,10,1,false),new CardEffect(NEXT_ATTACK,3,1,true)),
+    FRIENDSHIP("우정의 힘",3,ALL_ALLIES,"아군 전원 다음 턴 기력 +1, 다음 공격 +5",CardRarity.LEGENDARY,
+            new CardEffect(NEXT_TURN_ENERGY,1,1,false),new CardEffect(NEXT_ATTACK,5,1,false)),
+    CARROT("당근 먹기",0,SELF,"자신 회복 2, 카드 1장 뽑기, 소멸",
+            new CardEffect(HEAL,2,1,true),new CardEffect(DRAW,1,1,true)),
+    URYAYA("우랴랴!",1,MONSTER,"피해 2 × 3번",new CardEffect(DAMAGE,2,3,false)),
+    SPIN("빙글빙글",2,MONSTER,"피해 3 × 5번",CardRarity.RARE,new CardEffect(DAMAGE,3,5,false)),
+    FRENZY("폭주",1,MONSTER,"자신 HP 4 잃음, 피해 13",CardRarity.RARE,
+            new CardEffect(LOSE_HP,4,1,true),new CardEffect(DAMAGE,13,1,false)),
+    FINISH("초필살 야하!",3,MONSTER,"피해 5 × 6번",CardRarity.LEGENDARY,new CardEffect(DAMAGE,5,6,false));
 
     /** 희귀·전설 카드의 특수 효과. 설명 글자는 기본 설명 뒤에 붙고, 강화 규칙을 적용하지 않는다. */
     private record Special(String text, CardEffect... effects) {
@@ -62,6 +84,11 @@ public enum CardKind {
 
     CardKind(String displayName,int cost,TargetKind target,String description,CardEffect... effects) {
         this(displayName, cost, target, description, CardRarity.BASIC, null, effects);
+    }
+
+    /** 017: 등급만 있고 특수 효과가 없는 카드. */
+    CardKind(String displayName,int cost,TargetKind target,String description,CardRarity rarity,CardEffect... effects) {
+        this(displayName, cost, target, description, rarity, null, effects);
     }
 
     CardKind(String displayName,int cost,TargetKind target,String description,CardRarity rarity,
@@ -105,6 +132,9 @@ public enum CardKind {
     public List<CardEffect> upgradedEffects() { return upgradedEffects; }
     public String upgradedDescription() { return upgradedDescription; }
 
+    /** 쓰면 버린 더미로 가지 않고 이번 전투에서 사라지는 카드 (무한 뽑기 방지). 다음 전투에는 덱에 그대로 있다. */
+    public boolean exhausts() { return this == CARROT; }
+
     List<CardEffect> effectsAt(int level) {
         return switch (level) {
             case 2 -> upgradedEffects;
@@ -124,15 +154,19 @@ public enum CardKind {
     /** 캐릭터의 카드 묶음: 시작 덱의 카드 종류와 그 캐릭터의 보상 카드. 보상 후보는 여기서 고른다. */
     public static List<CardKind> pool(Character character) {
         return switch (character) {
-            case CHIIKAWA -> List.of(KONG,GUARD,CHEER,GUARD_ALL,TEARY_PUNCH,CHEER_SONG);
-            case HACHIWARE -> List.of(HIT,CROUCH,BOOST,HALF_HALF,BIG_HIT,RALLY);
-            case USAGI -> List.of(COMBO,SCRATCH,DODGE,FLURRY,URA,YAHA,RAMPAGE);
+            case CHIIKAWA -> List.of(KONG,GUARD,CHEER,GUARD_ALL,TEARY_PUNCH,CHEER_SONG,
+                    RICE_BALL,COURAGE,TEARS,PROTECT,HEART);
+            case HACHIWARE -> List.of(HIT,CROUCH,BOOST,HALF_HALF,BIG_HIT,RALLY,
+                    PLAN,STRIKE,SONG,FOCUS,FRIENDSHIP);
+            case USAGI -> List.of(COMBO,SCRATCH,DODGE,FLURRY,URA,YAHA,RAMPAGE,
+                    CARROT,URYAYA,SPIN,FRENZY,FINISH);
         };
     }
 
     /**
      * 강화 규칙 (data-model 3번): 피해·보호막·회복 +3, 여러 번 때리는 피해는 한 번에 +1,
      * 강화(BUFF) +2, 기력 +1, HP 잃기는 그대로.
+     * 017: 다음 공격 +2, 카드 뽑기와 다음 턴 기력은 그대로 (무한 뽑기·기력 폭주 방지).
      */
     private static CardEffect upgrade(CardEffect effect) {
         int bonus = switch (effect.kind()) {
@@ -140,7 +174,8 @@ public enum CardKind {
             case SHIELD, HEAL -> 3;
             case BUFF -> 2;
             case GAIN_ENERGY -> 1;
-            case LOSE_HP -> 0;
+            case LOSE_HP, DRAW, NEXT_TURN_ENERGY -> 0;
+            case NEXT_ATTACK -> 2;
         };
         return new CardEffect(effect.kind(), effect.amount() + bonus, effect.hits(), effect.onSelf());
     }

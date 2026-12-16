@@ -31,12 +31,18 @@ final class EffectResolver {
     static List<EffectEntry> resolve(CardRef card, BattlePlayer user, List<BattlePlayer> targets, Monster monster) {
         List<EffectEntry> log = new ArrayList<>();
         boolean attacked = false;
+        int attackBonus = 0;
         for (CardEffect effect : card.effects()) {
             List<BattlePlayer> receivers = effect.onSelf() ? List.of(user) : targets;
             switch (effect.kind()) {
                 case DAMAGE -> {
+                    if (!attacked) {
+                        // 017: "다음 공격 +N"은 이 카드의 공격에 쓰이고 사라진다. 같은 카드의 뒤 효과가 새로 걸 수 있다.
+                        attackBonus = user.nextAttackBonus();
+                        user.setNextAttackBonus(0);
+                    }
                     attacked = true;
-                    int damage = effect.amount() + user.buff();
+                    int damage = effect.amount() + user.buff() + attackBonus;
                     for (int i = 0; i < effect.hits() && monster.hp() > 0; i++) {
                         hit(monster, damage, log);
                     }
@@ -49,6 +55,15 @@ final class EffectResolver {
                     log.add(new EffectEntry(user.nickname(), "ENERGY", effect.amount()));
                 }
                 case LOSE_HP -> loseHp(user, effect.amount(), log);
+                case DRAW -> addIfChanged(log, user.nickname(), "DRAW", user.drawExtra(effect.amount()));
+                case NEXT_ATTACK -> receivers.forEach(receiver -> {
+                    receiver.setNextAttackBonus(receiver.nextAttackBonus() + effect.amount());
+                    log.add(new EffectEntry(receiver.nickname(), "NEXT_ATTACK", effect.amount()));
+                });
+                case NEXT_TURN_ENERGY -> receivers.forEach(receiver -> {
+                    receiver.addPendingEnergy(effect.amount());
+                    log.add(new EffectEntry(receiver.nickname(), "ENERGY_NEXT", effect.amount()));
+                });
             }
         }
         if (attacked) {

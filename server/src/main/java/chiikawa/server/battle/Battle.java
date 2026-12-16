@@ -216,7 +216,11 @@ public final class Battle {
         user.setEnergy(user.energy() - kind.cost());
         List<BattleEntries.EffectEntry> effects = EffectResolver.resolve(kind, user, targets.get(), monster);
         statistics.card(nickname, effects);
-        user.pile().discard(card.get());
+        if (kind.kind().exhausts()) {
+            user.pile().exhaust(card.get());
+        } else {
+            user.pile().discard(card.get());
+        }
         List<Message> logs = new ArrayList<>();
         logs.add(Message.battleLog(user.nickname(), kind.key(), effects));
         settle(logs);

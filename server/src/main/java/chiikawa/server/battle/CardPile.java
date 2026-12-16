@@ -13,6 +13,7 @@ final class CardPile {
     private final List<Card> deck;
     private final List<Card> hand = new ArrayList<>();
     private final List<Card> discard = new ArrayList<>();
+    private final List<Card> exhausted = new ArrayList<>();
 
     CardPile(List<Card> cards, Random random) {
         this.random = random;
@@ -46,6 +47,18 @@ final class CardPile {
             throw new IllegalArgumentException("손패에 없는 카드: " + card.id());
         }
         discard.add(card);
+    }
+
+    /** 017: 손패의 카드 한 장을 이번 전투에서 없앤다 (소멸). 덱·버린 더미로 돌아오지 않는다. */
+    void exhaust(Card card) {
+        if (!hand.remove(card)) {
+            throw new IllegalArgumentException("손패에 없는 카드: " + card.id());
+        }
+        exhausted.add(card);
+    }
+
+    int exhaustedSize() {
+        return exhausted.size();
     }
 
     Optional<Card> findInHand(String id) {
