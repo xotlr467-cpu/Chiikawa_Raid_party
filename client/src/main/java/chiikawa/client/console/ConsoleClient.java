@@ -390,7 +390,7 @@ public final class ConsoleClient {
             }
             case RUN_MAP -> {
                 run.accept(message);
-                output.println("지도를 받았습니다. 5층 최종보스까지 함께 갑니다 (map으로 다시 볼 수 있습니다)");
+                output.println("지도를 받았습니다. 10층 최종보스까지 함께 갑니다 (map으로 다시 볼 수 있습니다)");
             }
             case RUN_STATS -> run.accept(message);
             case REMATCH_STATE -> output.println("다시 하기 대기: "
@@ -537,7 +537,7 @@ public final class ConsoleClient {
             return;
         }
         output.println("지도 (* 지금 위치, v 지나옴, > 고를 수 있음)");
-        for (int floor = 5; floor >= 1; floor--) {
+        for (int floor = run.nodes().stream().mapToInt(n -> n.floor()).max().orElse(0); floor >= 1; floor--) {
             StringBuilder row = new StringBuilder(floor + "층 ");
             for (MapNode node : run.nodes()) {
                 if (node.floor() != floor) {

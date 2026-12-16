@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * 한 판의 지도 (004 data-model 2번). 판마다 새로 만들고 판 도중에는 바뀌지 않는다.
@@ -16,9 +18,12 @@ import java.util.Random;
  */
 public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
 
-    public static final int FLOORS = 5;
-    public static final int MID_BOSS_FLOOR = 3;
-    public static final int FINAL_FLOOR = 5;
+    public static final int FLOORS = 10;
+    public static final int MID_BOSS_FLOOR = 5;
+    public static final int FINAL_FLOOR = 10;
+    /** 무작위 이벤트(EVENT·DECK_CAMP·AMBUSH)가 놓이는 층 수의 최솟값. */
+    public static final int MIN_EVENT_FLOORS = 3;
+    private static final int MAX_EVENT_FLOORS = 4;
     private static final int MIN_BRANCHES = 2;
     private static final int MAX_BRANCHES = 3;
     private static final List<NodeKind> EVENTS = List.of(NodeKind.EVENT, NodeKind.DECK_CAMP, NodeKind.AMBUSH);
@@ -29,29 +34,61 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
     }
 
     /**
-     * 1층 일반 전투 2~3칸, 2·4층 2~3칸(일반 전투 1칸 이상), 3층 중간보스, 5층 최종보스.
-     * 1→2층과 3→4층 사이 길은 서로 엇갈리지 않게 놓는다(창에서 길이 겹쳐 보이지 않게).
+     * 1층 일반 전투 2~3칸, 2~4층·6~9층 2~3칸 혼합(일반 전투 1칸 이상, 전투 아닌 칸 1칸 이상),
+     * 5층 중간보스(데카츠요), 10층 최종보스(아노코).
+     * 무작위 이벤트는 혼합 층 중 3~4개 층에 한 칸씩 놓되, 중간보스 앞뒤에 각각 1개 층 이상 둔다.
+     * 혼합 층끼리의 길은 서로 엇갈리지 않게 놓고, 보스 층은 바로 아래·위 층 전부와 잇는다.
      */
     public static RunMap generate(Random random) {
+        Set<Integer> eventFloors = eventFloors(random);
+        List<List<MapNode>> floors = new ArrayList<>();
+        floors.add(List.of());
+        for (int floor = 1; floor <= FINAL_FLOOR; floor++) {
+            if (floor == 1) {
+                floors.add(battleFloor(floor, random));
+            } else if (floor == MID_BOSS_FLOOR) {
+                floors.add(List.of(new MapNode(floor + "-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO)));
+            } else if (floor == FINAL_FLOOR) {
+                floors.add(List.of(new MapNode(floor + "-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO)));
+            } else {
+                floors.add(mixedFloor(floor, random, eventFloors.contains(floor)));
+            }
+        }
         List<MapNode> nodes = new ArrayList<>();
         List<MapEdge> edges = new ArrayList<>();
-        List<MapNode> floor1 = battleFloor(1, random);
-        boolean eventOnSecond = random.nextBoolean();
-        List<MapNode> floor2 = mixedFloor(2, random, eventOnSecond);
-        MapNode mid = new MapNode(MID_BOSS_FLOOR + "-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO);
-        List<MapNode> floor4 = mixedFloor(4, random, !eventOnSecond);
-        MapNode last = new MapNode(FINAL_FLOOR + "-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO);
-        nodes.addAll(floor1);
-        nodes.addAll(floor2);
-        nodes.add(mid);
-        nodes.addAll(floor4);
-        nodes.add(last);
-
-        edges.addAll(branchEdges(floor1, floor2, random));
-        floor2.forEach(node -> edges.add(new MapEdge(node.id(), mid.id())));
-        floor4.forEach(node -> edges.add(new MapEdge(mid.id(), node.id())));
-        floor4.forEach(node -> edges.add(new MapEdge(node.id(), last.id())));
+        for (int floor = 1; floor <= FINAL_FLOOR; floor++) {
+            nodes.addAll(floors.get(floor));
+            if (floor < FINAL_FLOOR) {
+                edges.addAll(branchEdges(floors.get(floor), floors.get(floor + 1), random));
+            }
+        }
         return new RunMap(nodes, edges);
+    }
+
+    /** 혼합 층(2~4, 6~9) 가운데 이벤트를 놓을 층. 중간보스 앞뒤에 하나씩은 꼭 있다. */
+    private static Set<Integer> eventFloors(Random random) {
+        List<Integer> before = new ArrayList<>();
+        List<Integer> after = new ArrayList<>();
+        for (int floor = 2; floor < FINAL_FLOOR; floor++) {
+            if (floor < MID_BOSS_FLOOR) {
+                before.add(floor);
+            } else if (floor > MID_BOSS_FLOOR) {
+                after.add(floor);
+            }
+        }
+        Collections.shuffle(before, random);
+        Collections.shuffle(after, random);
+        Set<Integer> chosen = new TreeSet<>();
+        chosen.add(before.removeFirst());
+        chosen.add(after.removeFirst());
+        List<Integer> rest = new ArrayList<>(before);
+        rest.addAll(after);
+        Collections.shuffle(rest, random);
+        int count = MIN_EVENT_FLOORS + random.nextInt(MAX_EVENT_FLOORS - MIN_EVENT_FLOORS + 1);
+        for (int i = 0; chosen.size() < count; i++) {
+            chosen.add(rest.get(i));
+        }
+        return chosen;
     }
 
     public MapNode node(String id) {
@@ -85,8 +122,9 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
     private static MonsterKind normalMonster(int floor, Random random) {
         List<MonsterKind> normals = switch (floor) {
             case 1 -> List.of(MonsterKind.GOBLIN, MonsterKind.CHIMERA, MonsterKind.ACORN);
-            case 4 -> List.of(MonsterKind.CHIMERA, MonsterKind.ACORN, MonsterKind.SPORE);
-            default -> MonsterKind.normals();
+            default -> floor > MID_BOSS_FLOOR
+                    ? List.of(MonsterKind.CHIMERA, MonsterKind.ACORN, MonsterKind.SPORE)
+                    : MonsterKind.normals();
         };
         return normals.get(random.nextInt(normals.size()));
     }
@@ -152,6 +190,9 @@ public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {
     }
 
     private static int nearest(int index, int count, int otherCount) {
+        if (count == 1 || otherCount == 1) {
+            return 0;
+        }
         return (int) Math.round((double) index * (otherCount - 1) / (count - 1));
     }
 

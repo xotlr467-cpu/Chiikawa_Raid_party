@@ -11,7 +11,7 @@
 
 ## 공통 표기
 
-- **칸 번호**: `층-순서` (예: `1-2`, `3-1`). 시작 위치는 `START`.
+- **칸 번호**: `층-순서` (1~10층, 예: `1-2`, `10-1`). 시작 위치는 `START`.
 - **칸 종류**: `BATTLE` / `REST` / `UPGRADE` / `MID_BOSS` / `FINAL_BOSS`.
 - **몬스터 종류**: `MonsterKind` 키 (`GOBLIN`, `CHIMERA`, `DEKATSUYO`, `ANOKO`).
 - **카드**: 종류 키, 강화되었으면 뒤에 `+` (예: `KONG`, `KONG+`). 002의 `HAND`·`BATTLE_LOG`의 카드 종류 자리에도 같은 표기를 쓴다.

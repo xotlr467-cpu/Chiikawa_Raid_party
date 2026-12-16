@@ -53,6 +53,58 @@ class RunMessageTest {
     }
 
     @Test
+    void 가장_큰_10층_지도도_한_줄_안에_들어간다() {
+        // 1~4·6~9층 3칸(가장 긴 이름), 5층 중간보스, 10층 최종보스.
+        // 혼합 층 사이는 엇갈리지 않는 가장 많은 길(5개), 보스 층은 앞뒤 전부와 잇는다.
+        List<MapNode> nodes = new ArrayList<>();
+        for (int floor = 1; floor <= RunEntries.MAX_FLOOR; floor++) {
+            if (floor == 5) {
+                nodes.add(new MapNode("5-1", NodeKind.MID_BOSS, MonsterKind.DEKATSUYO));
+            } else if (floor == 10) {
+                nodes.add(new MapNode("10-1", NodeKind.FINAL_BOSS, MonsterKind.ANOKO));
+            } else {
+                for (int i = 1; i <= 3; i++) {
+                    nodes.add(new MapNode(floor + "-" + i, NodeKind.BATTLE, MonsterKind.CHIMERA));
+                }
+            }
+        }
+        List<MapEdge> edges = new ArrayList<>();
+        for (int floor = 1; floor < RunEntries.MAX_FLOOR; floor++) {
+            int lower = floor == 5 ? 1 : 3;
+            int upper = floor + 1 == 5 || floor + 1 == 10 ? 1 : 3;
+            if (lower == 3 && upper == 3) {
+                int[][] stairs = {{1, 1}, {1, 2}, {2, 2}, {2, 3}, {3, 3}};
+                for (int[] s : stairs) {
+                    edges.add(new MapEdge(floor + "-" + s[0], (floor + 1) + "-" + s[1]));
+                }
+            } else {
+                for (int i = 1; i <= lower; i++) {
+                    for (int j = 1; j <= upper; j++) {
+                        edges.add(new MapEdge(floor + "-" + i, (floor + 1) + "-" + j));
+                    }
+                }
+            }
+        }
+        String line = codec.encode(Message.runMap(nodes, edges));
+        assertTrue(line.getBytes(StandardCharsets.UTF_8).length <= Protocol.MAX_LINE_BYTES, line.length() + "");
+        Message decoded = codec.decode(line);
+        assertEquals(nodes, MapNode.decodeList(decoded.field(Message.NODES).orElseThrow()));
+        assertEquals(edges, MapEdge.decodeList(decoded.field(Message.EDGES).orElseThrow()));
+        assertEquals(10, nodes.getLast().floor());
+    }
+
+    @Test
+    void 판_상태에_10층과_10층_경로를_쓴다() {
+        List<String> path = List.of("1-1", "2-1", "3-1", "4-1", "5-1", "6-1", "7-1", "8-1", "9-1", "10-1");
+        Message state = Message.runState(RunPhase.VICTORY, 10, "10-1", path, List.of(), List.of(), List.of(), 0, 30);
+        String line = codec.encode(state);
+        assertTrue(line.contains("|floor=10|node=10-1|path=1-1,2-1,3-1,4-1,5-1,6-1,7-1,8-1,9-1,10-1|"), line);
+        assertEquals(state, codec.decode(line));
+        assertEquals("VOTE node=10-1", codec.encode(Message.vote("10-1")));
+        assertEquals(new Vote("태식", "10-1"), Vote.decode("태식:10-1"));
+    }
+
+    @Test
     void 가장_큰_지도도_한_줄_안에_들어간다() {
         List<MapNode> nodes = new ArrayList<>();
         for (int floor = 1; floor <= 5; floor++) {
