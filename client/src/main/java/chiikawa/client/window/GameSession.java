@@ -193,6 +193,11 @@ public final class GameSession {
 
     public void skip() { choose(Message.SKIP); }
 
+    /** 014: 서버가 알려 준 잔액으로 살 수 있는 후보인지. 상점이 아닌 후보는 언제나 참이다. 최종 판단은 서버가 한다. */
+    public boolean canAfford(String option) {
+        return run.priceOf(option).map(price -> run.gold().orElse(0) >= price).orElse(true);
+    }
+
     /** Animation events are consumed once; unrelated refreshes must not replay them. */
     public List<StateChange> takeChanges() {
         var pending = changes;

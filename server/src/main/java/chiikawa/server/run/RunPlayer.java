@@ -15,6 +15,8 @@ final class RunPlayer {
     private final List<Card> deck;
     private int hp;
     private boolean connected = true;
+    /** 014: 개인 골드. 판마다 0에서 시작한다. */
+    private int gold;
 
     RunPlayer(String nickname, Character character, List<Card> deck) {
         this.nickname = nickname;
@@ -42,6 +44,21 @@ final class RunPlayer {
 
     void setHp(int hp) {
         this.hp = Math.clamp(hp, 0, maxHp);
+    }
+
+    int gold() {
+        return gold;
+    }
+
+    void addGold(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("골드가 올바르지 않습니다: " + amount);
+        gold += amount;
+    }
+
+    /** 잔액보다 많이 쓸 수 없다. 확인은 Run이 먼저 한다. */
+    void spendGold(int amount) {
+        if (amount < 0 || amount > gold) throw new IllegalArgumentException("골드가 부족합니다: " + amount);
+        gold -= amount;
     }
 
     boolean connected() {

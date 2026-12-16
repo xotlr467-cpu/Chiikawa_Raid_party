@@ -28,11 +28,30 @@ public final class RunEntries {
     private RunEntries() {
     }
 
-    /** 보상 또는 강화 선택. */
-    public enum ChoiceKind { REWARD, UPGRADE, REMOVE }
+    /** 보상·강화·제거 선택 또는 014 상점 구매. */
+    public enum ChoiceKind { REWARD, UPGRADE, REMOVE, SHOP }
 
-    /** 판 기록의 종류. */
-    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, CHEST_RELIC, HP_COST }
+    /**
+     * 판 기록의 종류. 014: {@code GOLD}는 전투 승리로 받은 골드(값은 받은 양),
+     * {@code BUY}는 상점 구매(값은 {@code 카드키:가격}).
+     */
+    public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, CHEST_RELIC, HP_COST, GOLD, BUY }
+
+    /** 014: 상점 가격 목록(후보 순서와 같음). 0 이상의 정수 쉼표 목록. */
+    public static String encodePrices(List<Integer> prices) {
+        return encodeEntries(prices, price -> {
+            if (price == null || price < 0) throw new IllegalArgumentException("가격이 올바르지 않습니다: " + price);
+            return String.valueOf(price);
+        });
+    }
+
+    public static List<Integer> decodePrices(String text) {
+        return decodeEntries(text, value -> {
+            int price = Integer.parseInt(value);
+            if (price < 0) throw new IllegalArgumentException("가격이 올바르지 않습니다: " + value);
+            return price;
+        });
+    }
 
     /** 지도 칸. 몬스터는 싸우는 칸에만 있다. */
     public record MapNode(String id, NodeKind kind, MonsterKind monster) {

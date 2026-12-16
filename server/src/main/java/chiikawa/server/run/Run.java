@@ -161,6 +161,10 @@ public final class Run {
             if (chosen.isEmpty()) {
                 return new RunResult.Rejected(RejectCode.OPTION_INVALID);
             }
+            // 014: 잔액보다 비싼 카드는 거절하고, 다시 고르거나 무료로 지나갈 수 있다.
+            if (phase == RunPhase.SHOP && chooser.get().gold() < Shop.price(chosen.get().card())) {
+                return new RunResult.Rejected(RejectCode.NOT_ENOUGH_GOLD);
+            }
             apply(chooser.get(), chosen.get(), out);
         }
         picked.add(nickname);
@@ -181,7 +185,7 @@ public final class Run {
         switch (phase) {
             case VOTE, EVENT -> resolveVote(out);
             case BATTLE -> afterBattleAction(battle.timeout(battle.turnSeq()), out);
-            case REWARD, UPGRADE, REMOVE -> {
+            case REWARD, UPGRADE, REMOVE, SHOP -> {
                 // 마감까지 안 고른 사람은 건너뛴 것으로 한다(FR-019).
                 for (RunPlayer player : players) {
                     if (player.connected() && !picked.contains(player.nickname())) {
@@ -236,7 +240,7 @@ public final class Run {
     public long timerLimitMs() {
         return switch (phase) {
             case VOTE, EVENT -> VOTE_LIMIT_MS;
-            case REWARD, UPGRADE, REMOVE -> CHOICE_LIMIT_MS;
+            case REWARD, UPGRADE, REMOVE, SHOP -> CHOICE_LIMIT_MS;
             case BATTLE -> battle.currentTurn().isPresent() ? Battle.TURN_LIMIT_MS : 0;
             default -> 0;
         };
@@ -302,6 +306,11 @@ public final class Run {
         return find(nickname).orElseThrow();
     }
 
+    /** 014: 이 사람의 골드. 시험과 기록에서 쓴다. */
+    public int gold(String nickname) {
+        return find(nickname).map(RunPlayer::gold).orElse(0);
+    }
+
     /** 시험에서 지금 전투를 볼 때 쓴다. */
     Battle battle() {
         return battle;
@@ -365,6 +374,16 @@ public final class Run {
                 out.add(all(Message.runLog(LogEvent.REVIVE, player.nickname(), String.valueOf(hp))));
             }
         }
+        // 014: 승리 골드는 연결된 사람마다 개인 잔액에 쌓는다.
+        int gold = Shop.goldFor(map.node(node).kind());
+        if (gold > 0) {
+            for (RunPlayer player : players) {
+                if (player.connected()) {
+                    player.addGold(gold);
+                    out.add(all(Message.runLog(LogEvent.GOLD, player.nickname(), String.valueOf(gold))));
+                }
+            }
+        }
         boolean midBoss = map.node(node).kind() == NodeKind.MID_BOSS;
         openChoice(RunPhase.REWARD, out, player -> Rewards.offer(player.character(), midBoss, random));
     }
@@ -383,7 +402,9 @@ public final class Run {
         out.add(all(state()));
         ChoiceKind choiceKind = ChoiceKind.valueOf(kind.name());
         offers.forEach((nickname, candidates) -> {
-            out.add(to(nickname, Message.choices(choiceKind, candidates)));
+            out.add(to(nickname, kind == RunPhase.SHOP
+                    ? Message.shopChoices(candidates, Shop.prices(candidates), player(nickname).gold())
+                    : Message.choices(choiceKind, candidates)));
             sendDeck(player(nickname), out);
         });
     }
@@ -434,7 +455,13 @@ public final class Run {
         Card card = new Card("c" + nextCardId, chosen.card());
         nextCardId += 1;
         player.addCard(card);
-        out.add(all(Message.runLog(LogEvent.GAIN, player.nickname(), card.card().key())));
+        if (phase == RunPhase.SHOP) {
+            int price = Shop.price(chosen.card());
+            player.spendGold(price);
+            out.add(all(Message.runLog(LogEvent.BUY, player.nickname(), card.card().key() + ":" + price)));
+        } else {
+            out.add(all(Message.runLog(LogEvent.GAIN, player.nickname(), card.card().key())));
+        }
         sendDeck(player, out);
     }
 
@@ -481,6 +508,7 @@ public final class Run {
             case REST -> rest(out);
             case CHEST -> openChest(out);
             case UPGRADE -> openChoice(RunPhase.UPGRADE, out, Run::upgradable);
+            case SHOP -> openChoice(RunPhase.SHOP, out, player -> Rewards.offer(player.character(), false, random));
             case EVENT, DECK_CAMP, AMBUSH -> openTeamVote(out);
             default -> startBattle(target.monster(), out);
         }

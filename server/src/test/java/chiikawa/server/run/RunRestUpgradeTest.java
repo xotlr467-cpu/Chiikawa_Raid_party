@@ -88,7 +88,7 @@ class RunRestUpgradeTest {
         List<String> events = out.stream().map(Outgoing::message)
                 .filter(message -> message.type() == MessageType.RUN_LOG)
                 .map(message -> field(message, Message.EVENT) + ":" + field(message, Message.TARGET)).toList();
-        assertEquals(List.of("SKIP:가", "MOVE:2-1", "HEAL:가", "MOVE:3-1"), events);
+        assertEquals(List.of("GOLD:가", "SKIP:가", "MOVE:2-1", "HEAL:가", "MOVE:3-1"), events);
     }
 
     @Test

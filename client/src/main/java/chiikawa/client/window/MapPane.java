@@ -334,6 +334,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
                     case EVENT -> "?";
                     case DECK_CAMP -> "✧";
                     case AMBUSH -> "!";
+                    case SHOP -> "$";
                     case MID_BOSS -> "◆";
                     case FINAL_BOSS -> "♛";
                     case BATTLE -> "⚔";

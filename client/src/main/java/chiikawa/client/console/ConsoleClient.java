@@ -409,7 +409,7 @@ public final class ConsoleClient {
                         printVote();
                     }
                     case EVENT -> printVote();
-                    case REWARD, UPGRADE, REMOVE -> printWaiting();
+                    case REWARD, UPGRADE, REMOVE, SHOP -> printWaiting();
                     case VICTORY -> {
                         output.println("최종 승리! 아노코를 쓰러뜨렸습니다");
                         printRunSummary();
@@ -617,6 +617,7 @@ public final class ConsoleClient {
                 case REWARD -> "고를 보상이 없습니다. pick skip으로 넘어가세요";
                 case UPGRADE -> "강화할 카드가 없습니다. pick skip으로 넘어가세요";
                 case REMOVE -> "제거할 카드가 없습니다. pick skip으로 넘어가세요";
+                case SHOP -> "살 카드가 없습니다. pick skip으로 그냥 지나가세요";
             });
             return;
         }
@@ -624,17 +625,20 @@ public final class ConsoleClient {
             case REWARD -> "보상 카드를 한 장 고르세요 (덱에 더해집니다)";
             case UPGRADE -> "강화할 카드를 한 장 고르세요";
             case REMOVE -> "덱에서 제거할 카드를 한 장 고르세요";
+            case SHOP -> "상점 · 카드 한 장을 사거나 pick skip으로 무료로 지나가세요"
+                    + run.gold().map(gold -> " (내 골드 " + gold + ")").orElse("");
         });
         int order = 1;
         for (ChoiceOption option : run.choices()) {
             var card = kind == ChoiceKind.UPGRADE ? option.card().upgrade() : option.card();
             String prefix = switch (kind) {
-                case REWARD -> "";
+                case REWARD, SHOP -> "";
                 case UPGRADE -> option.id() + " " + option.card().displayName() + " → ";
                 case REMOVE -> option.id() + " ";
             };
+            String price = run.priceOf(option.id()).map(value -> " · " + value + "골드").orElse("");
             output.println("  " + order++ + ". " + prefix
-                    + card.displayName() + " (기력 " + card.cost() + ") - " + card.description()
+                    + card.displayName() + " (기력 " + card.cost() + price + ") - " + card.description()
                     + (card.rarity().special() ? " [" + card.rarity().displayName() + "]" : ""));
         }
         output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave / deck");
@@ -646,6 +650,7 @@ public final class ConsoleClient {
         String kind = switch (run.phase().orElseThrow()) {
             case REWARD -> "보상을";
             case REMOVE -> "제거할 카드를";
+            case SHOP -> "상점에서 살 카드를";
             default -> "강화할 카드를";
         };
         if (run.waiting().isEmpty()) {
