@@ -17,7 +17,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * 접속 화면 (contracts/screens.md 1번). 입력값은 접속 화면으로 돌아와도 남는다.
+ * 접속 화면. 입력값은 접속 화면으로 돌아와도 남는다.
  * 연결은 GameSession → Outbox가 보내기 스레드에서 하므로 버튼을 눌러도 창이 멈추지 않는다.
  */
 final class ConnectPane implements GameWindow.Screen {

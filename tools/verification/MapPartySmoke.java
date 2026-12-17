@@ -26,7 +26,7 @@ import javafx.scene.layout.VBox;
 import javax.imageio.ImageIO;
 
 /**
- * 013 지도 옆 동료 HP와 휴식 칸 설명 확인. 화면 없이 실제 GameWindow.View를 960×540으로 띄운다.
+ * 지도 옆 동료 HP와 휴식 칸 설명 확인. 화면 없이 실제 GameWindow.View를 960×540으로 띄운다.
  * 인자: 결과 폴더, 모드(art|static|missing) — MapVoteMotionSmoke와 같은 그림 폴더 규칙.
  */
 public final class MapPartySmoke {

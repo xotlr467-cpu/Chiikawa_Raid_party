@@ -17,7 +17,7 @@ import chiikawa.server.run.RunResult.Outgoing;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 013: 투표 단계 RUN_STATE의 동료 HP는 판(RunPlayer)의 값 그대로다. 지도는 RunFixtures.MAP. */
+/** 투표 단계 RUN_STATE의 동료 HP는 판(RunPlayer)의 값 그대로다. 지도는 RunFixtures.MAP. */
 class RunPartyTest {
 
     private static List<PartyMember> party(Message state) {

@@ -66,7 +66,7 @@ public final class RematchSmoke {
                     var me=session.me().orElseThrow();
                     if(me.character()==null)session.select(chiikawa.common.model.Character.values()[index]);
                     else if(!me.ready())session.ready();
-                    else if(session.canStart())session.startGame(); // 012: 방장만 확인 뒤 시작
+                    else if(session.canStart())session.startGame(); // 방장만 확인 뒤 시작
                 }
                 case MAP -> {
                     if(run.voteOf(session.room().nickname()).isEmpty()&&!run.options().isEmpty())session.vote(run.options().getFirst());

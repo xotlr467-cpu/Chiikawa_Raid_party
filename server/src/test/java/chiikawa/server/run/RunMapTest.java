@@ -33,7 +33,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** SC-002: 지도 여러 개가 모두 10층 지도 규칙을 지킨다. */
+/** 지도 여러 개가 모두 10층 지도 규칙을 지킨다. */
 class RunMapTest {
 
     private static final List<Integer> MIXED_FLOORS = List.of(2, 3, 4, 6, 7, 8, 9);

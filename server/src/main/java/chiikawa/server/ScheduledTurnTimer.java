@@ -9,7 +9,7 @@ import java.util.function.LongConsumer;
 /**
  * 타이머 스레드 하나로 제한 시간을 잰다. 터지면 받은 작업을 부르기만 하고 게임 상태는 만지지 않는다.
  * 실제 서버에서 그 작업은 게임 스레드 큐에 넣는 일이다. 취소가 늦어 이미 큐에 들어갔어도
- * 게임 스레드가 turnSeq를 비교해 지난 턴의 시간 초과를 무시한다 (research.md 4번).
+ * 게임 스레드가 turnSeq를 비교해 지난 턴의 시간 초과를 무시한다.
  */
 public final class ScheduledTurnTimer implements TurnTimer {
 

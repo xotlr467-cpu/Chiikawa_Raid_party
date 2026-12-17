@@ -3,7 +3,7 @@ package chiikawa.client.window;
 import chiikawa.common.model.CardKind;
 import chiikawa.common.model.Character;
 
-/** 키 이름 → 자원 안의 그림 경로 (data-model 6번). 파일을 읽는 일은 ImageCatalog가 한다. */
+/** 키 이름 → 자원 안의 그림 경로. 파일을 읽는 일은 ImageCatalog가 한다. */
 public final class ImagePaths {
     private ImagePaths() {}
 

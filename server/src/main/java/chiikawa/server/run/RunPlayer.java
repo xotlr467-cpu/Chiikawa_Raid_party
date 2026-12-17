@@ -6,7 +6,7 @@ import chiikawa.server.battle.Seat;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 판 동안의 플레이어 한 명 (004 data-model 5번). 규칙은 Run이 처리하고 여기서는 값만 지킨다. */
+/** 판 동안의 플레이어 한 명. 규칙은 Run이 처리하고 여기서는 값만 지킨다. */
 final class RunPlayer {
 
     private final String nickname;
@@ -15,7 +15,7 @@ final class RunPlayer {
     private final List<Card> deck;
     private int hp;
     private boolean connected = true;
-    /** 014: 개인 골드. 판마다 0에서 시작한다. */
+    /** 개인 골드. 판마다 0에서 시작한다. */
     private int gold;
 
     RunPlayer(String nickname, Character character, List<Card> deck) {

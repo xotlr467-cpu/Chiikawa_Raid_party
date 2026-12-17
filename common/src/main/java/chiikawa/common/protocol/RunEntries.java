@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 지도 규약(004 contracts/run-protocol.md)의 콜론/쉼표 목록 변환. 형식이 틀리면 IllegalArgumentException.
+ * 지도 규약의 콜론/쉼표 목록 변환. 형식이 틀리면 IllegalArgumentException.
  * 지도 모양이 규칙에 맞는지는 서버가 지도를 만들 때 지킨다.
  */
 public final class RunEntries {
@@ -28,17 +28,17 @@ public final class RunEntries {
     private RunEntries() {
     }
 
-    /** 보상·강화·제거 선택 또는 014 상점 구매. */
+    /** 보상·강화·제거 선택 또는 상점 구매. */
     public enum ChoiceKind { REWARD, UPGRADE, REMOVE, SHOP }
 
     /**
-     * 판 기록의 종류. 014: {@code GOLD}는 전투 승리로 받은 골드(값은 받은 양),
+     * 판 기록의 종류. {@code GOLD}는 전투 승리로 받은 골드(값은 받은 양),
      * {@code BUY}는 상점 구매(값은 {@code 카드키:가격}).
-     * 027: {@code SHOP_SERVICE}는 상점 회복·제거·새로고침·유물 결제(값은 {@code 행동:가격}, 유물은 행동 자리에 유물 이름).
+     *  {@code SHOP_SERVICE}는 상점 회복·제거·새로고침·유물 결제(값은 {@code 행동:가격}, 유물은 행동 자리에 유물 이름).
      */
     public enum LogEvent { MOVE, HEAL, REVIVE, GAIN, UPGRADE, REMOVE, SKIP, EVENT_RESULT, CHEST_RELIC, HP_COST, GOLD, BUY, SHOP_SERVICE }
 
-    /** 014: 상점 가격 목록(후보 순서와 같음). 0 이상의 정수 쉼표 목록. */
+    /** 상점 가격 목록(후보 순서와 같음). 0 이상의 정수 쉼표 목록. */
     public static String encodePrices(List<Integer> prices) {
         return encodeEntries(prices, price -> {
             if (price == null || price < 0) throw new IllegalArgumentException("가격이 올바르지 않습니다: " + price);
@@ -118,7 +118,7 @@ public final class RunEntries {
     public enum MemberState { ACTIVE, DOWN, LEFT }
 
     /**
-     * 013: RUN_STATE의 선택 항목 {@code party}의 한 사람. {@code 닉네임:HP:최대HP:상태}.
+     * RUN_STATE의 선택 항목 {@code party}의 한 사람. {@code 닉네임:HP:최대HP:상태}.
      * HP는 서버가 가진 값 그대로이며 클라이언트는 계산하지 않는다.
      */
     public record PartyMember(String nickname, int hp, int maxHp, MemberState state) {

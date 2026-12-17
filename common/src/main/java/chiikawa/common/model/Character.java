@@ -29,7 +29,7 @@ public enum Character {
         return role;
     }
 
-    /** 021: 기본 패시브 설명. 규칙은 서버 전투(Battle·BattlePlayer·EffectResolver)가 적용한다. */
+    /** 기본 패시브 설명. 규칙은 서버 전투(Battle·BattlePlayer·EffectResolver)가 적용한다. */
     public String passive() {
         return switch (this) {
             case CHIIKAWA -> "패시브: HP 50% 이하로 라운드를 시작하면 보호막 +3";

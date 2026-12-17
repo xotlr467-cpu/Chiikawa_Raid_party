@@ -11,7 +11,7 @@ public sealed interface RunResult {
     record Rejected(RejectCode code) implements RunResult {
     }
 
-    /** 요청 성공. 상태가 바뀌지 않았으면 비어 있다. 순서는 004 contracts "보내는 순서"를 따른다. */
+    /** 요청 성공. 상태가 바뀌지 않았으면 비어 있다. */
     record Accepted(List<Outgoing> messages) implements RunResult {
         public Accepted {
             messages = List.copyOf(messages);

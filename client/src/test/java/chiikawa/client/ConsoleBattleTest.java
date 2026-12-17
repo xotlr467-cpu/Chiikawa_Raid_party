@@ -203,7 +203,7 @@ class ConsoleBattleTest {
                 console.sent.println(finalState);
                 console.sent.println("BATTLE_END result=" + outcome);
                 console.await(outcome.equals("VICTORY") ? "전투 승리!" : "전투 패배…");
-                // 004: 판의 끝은 RUN_STATE로 안다.
+                // 판의 끝은 RUN_STATE로 안다.
                 console.sent.println("RUN_STATE phase=" + outcome + "|floor=5|node=5-1|path=1-1,2-1,3-1,4-1,5-1"
                         + "|options=|votes=|waiting=|timeLeftMs=0|totalRounds=17");
                 console.await(outcome.equals("VICTORY") ? "최종 승리!" : "패배… 5층에서 모두 쓰러졌습니다");

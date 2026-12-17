@@ -2,7 +2,7 @@ package chiikawa.client.window;
 
 import java.util.Optional;
 
-/** 나가기 확인 창의 제목과 안내 (007 data-model 1번). 접속 화면에서는 묻지 않는다. */
+/** 나가기 확인 창의 제목과 안내. 접속 화면에서는 묻지 않는다. */
 record LeaveConfirm(String title, String message) {
 
     static Optional<LeaveConfirm> of(ScreenState screen) {

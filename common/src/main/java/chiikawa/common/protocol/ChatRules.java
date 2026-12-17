@@ -2,7 +2,7 @@ package chiikawa.common.protocol;
 
 import java.util.List;
 
-/** 005 채팅 계약. 서버 검증과 클라이언트 입력 안내에서 함께 사용한다. */
+/** 채팅 계약. 서버 검증과 클라이언트 입력 안내에서 함께 사용한다. */
 public final class ChatRules {
     public static final List<String> QUICK_SIGNALS = List.of("내가 막을게", "회복 필요해", "공격할게", "좋아!");
 

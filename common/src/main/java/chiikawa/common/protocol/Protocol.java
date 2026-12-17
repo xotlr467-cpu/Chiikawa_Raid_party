@@ -3,7 +3,7 @@ package chiikawa.common.protocol;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** 통신 규약의 상수와 닉네임 규칙. specs/016-ts-run-variety/contracts/run-variety.md 참고. */
+/** 통신 규약의 상수와 닉네임 규칙. */
 public final class Protocol {
 
     public static final int VERSION = 10;

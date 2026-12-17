@@ -45,7 +45,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 한 판의 규칙 (004 data-model 1번): 지도, 투표, 칸 처리(전투·휴식·강화), 전투 이어가기, 보상.
+ * 한 판의 규칙: 지도, 투표, 칸 처리(전투·휴식·강화), 전투 이어가기, 보상.
  * 소켓·스레드·시간을 모르는 순수 로직이며 게임 스레드(GameLoop)에서만 부른다.
  * 전투 한 번은 칸에 도착할 때마다 새로 만드는 {@link Battle}이 맡는다.
  */
@@ -73,7 +73,7 @@ public final class Run {
     static final int SHIELD_RELIC_AMOUNT = 3;
     static final int BANNER_SHIELD_AMOUNT = 8;
     static final int ACORN_MAX_HP = 10;
-    /** 016 수상한 상자 '단숨에 열기'가 실패했을 때 잃는 HP (최대 HP의 %). */
+    /** 수상한 상자 '단숨에 열기'가 실패했을 때 잃는 HP (최대 HP의 %). */
     static final int BOX_DAMAGE_PERCENT = 10;
 
     private final RunMap map;
@@ -92,9 +92,9 @@ public final class Run {
     /** 보상·강화 중 사람별 후보. 연결된 사람만 있다. */
     private final Map<String, List<ChoiceOption>> offers = new LinkedHashMap<>();
     private final Set<String> picked = new HashSet<>();
-    /** 027: 이번 상점에서 새로고침을 쓴 사람. */
+    /** 이번 상점에서 새로고침을 쓴 사람. */
     private final Set<String> refreshed = new HashSet<>();
-    /** 027: 이번 상점에서 살 수 있는 팀 유물. 팀에 유물이 있거나 누가 샀으면 null. */
+    /** 이번 상점에서 살 수 있는 팀 유물. 팀에 유물이 있거나 누가 샀으면 null. */
     private TeamOffer shopRelic;
     /** 새로 얻는 카드의 번호. 판 안에서 겹치지 않는다. */
     private int nextCardId;
@@ -110,7 +110,7 @@ public final class Run {
         this(roomPlayers, random, Difficulty.DEFAULT);
     }
 
-    /** 019: 방장이 고른 난이도로 판을 만든다. 모든 전투의 적 최대 HP에 배율을 건다. */
+    /** 방장이 고른 난이도로 판을 만든다. 모든 전투의 적 최대 HP에 배율을 건다. */
     public Run(List<PlayerEntry> roomPlayers, Random random, Difficulty difficulty) {
         this(roomPlayers, RunMap.generate(random), random, difficulty);
     }
@@ -133,7 +133,7 @@ public final class Run {
         this.nextCardId = 1 + created.stream().mapToInt(player -> player.deck().size()).sum();
     }
 
-    /** 019: 이 판의 난이도. */
+    /** 이 판의 난이도. */
     public Difficulty difficulty() {
         return difficulty;
     }
@@ -211,7 +211,7 @@ public final class Run {
             if (chosen.isEmpty()) {
                 return new RunResult.Rejected(RejectCode.OPTION_INVALID);
             }
-            // 014: 잔액보다 비싼 카드는 거절하고, 다시 고르거나 무료로 지나갈 수 있다.
+            // 잔액보다 비싼 카드는 거절하고, 다시 고르거나 무료로 지나갈 수 있다.
             if (phase == RunPhase.SHOP && chooser.get().gold() < Shop.price(chosen.get().card())) {
                 return new RunResult.Rejected(RejectCode.NOT_ENOUGH_GOLD);
             }
@@ -236,7 +236,7 @@ public final class Run {
             case VOTE, EVENT -> resolveVote(out);
             case BATTLE -> afterBattleAction(battle.timeout(battle.turnSeq()), out);
             case REWARD, UPGRADE, REMOVE, SHOP -> {
-                // 마감까지 안 고른 사람은 건너뛴 것으로 한다(FR-019).
+                // 마감까지 안 고른 사람은 건너뛴 것으로 한다.
                 for (RunPlayer player : players) {
                     if (player.connected() && !picked.contains(player.nickname())) {
                         out.add(all(Message.runLog(LogEvent.SKIP, player.nickname(), "")));
@@ -351,7 +351,7 @@ public final class Run {
         return relic == null ? state : state.withField(Message.RELIC, relic.name());
     }
 
-    /** 013: 들어온 순서의 동료 HP. 투표 단계에서는 전투가 없으므로 판의 값이 지금 값이다. */
+    /** 들어온 순서의 동료 HP. 투표 단계에서는 전투가 없으므로 판의 값이 지금 값이다. */
     private List<PartyMember> party() {
         List<PartyMember> party = new ArrayList<>();
         for (RunPlayer player : players) {
@@ -380,7 +380,7 @@ public final class Run {
         return find(nickname).orElseThrow();
     }
 
-    /** 014: 이 사람의 골드. 시험과 기록에서 쓴다. */
+    /** 이 사람의 골드. 시험과 기록에서 쓴다. */
     public int gold(String nickname) {
         return find(nickname).map(RunPlayer::gold).orElse(0);
     }
@@ -416,7 +416,7 @@ public final class Run {
         return new RunResult.Accepted(out);
     }
 
-    /** 002 순서(BATTLE_LOG → HAND → BATTLE_STATE·BATTLE_END)로 담고, 전투가 끝났으면 판을 잇는다. */
+    /** BATTLE_LOG → HAND → BATTLE_STATE·BATTLE_END 순서로 담고, 전투가 끝났으면 판을 잇는다. */
     private void afterBattleAction(BattleResult result, List<Outgoing> out) {
         if (!(result instanceof BattleResult.Accepted accepted)) {
             return;
@@ -450,7 +450,7 @@ public final class Run {
         }
     }
 
-    /** FR-016: 연결된 사람 중 쓰러진 사람을 살리고, 사람마다 보상 후보를 보낸다. */
+    /** 연결된 사람 중 쓰러진 사람을 살리고, 사람마다 보상 후보를 보낸다. */
     private void startReward(List<Outgoing> out) {
         // 약초 주머니는 싸움을 버틴 사람만 회복한다. 부활보다 먼저 처리한다.
         if (relic == TeamOffer.RELIC_HERB_POUCH) healLiving(POUCH_HEAL_PERCENT, out);
@@ -462,7 +462,7 @@ public final class Run {
                 out.add(all(Message.runLog(LogEvent.REVIVE, player.nickname(), String.valueOf(hp))));
             }
         }
-        // 014: 승리 골드는 연결된 사람마다 개인 잔액에 쌓는다.
+        // 승리 골드는 연결된 사람마다 개인 잔액에 쌓는다.
         int gold = Shop.goldFor(map.node(node).kind());
         if (gold > 0) {
             for (RunPlayer player : players) {
@@ -510,7 +510,7 @@ public final class Run {
     }
 
     /**
-     * 027 상점 특수 행동. 받아들이면 결제·효과·기록을 out에 담고 빈 값을, 아니면 거절 코드를 돌려준다.
+     * 상점 특수 행동. 받아들이면 결제·효과·기록을 out에 담고 빈 값을, 아니면 거절 코드를 돌려준다.
      * 새로고침 외에는 최종 행동이며 부른 쪽이 고른 것으로 처리한다. 게임 스레드에서만 부르므로
      * 유물 동시 구매는 먼저 처리된 사람만 성공하고 뒤 사람은 {@link RejectCode#RELIC_OWNED}를 받는다.
      */
@@ -571,7 +571,7 @@ public final class Run {
         return Optional.of(RejectCode.OPTION_INVALID);
     }
 
-    /** 027 재접속용: 이 사람의 지금 상점 CHOICES. 상점이 아니거나 이미 골랐으면 빈 값. */
+    /** 재접속용: 이 사람의 지금 상점 CHOICES. 상점이 아니거나 이미 골랐으면 빈 값. */
     public Optional<Message> shopSnapshot(String nickname) {
         if (phase != RunPhase.SHOP || picked.contains(nickname) || !offers.containsKey(nickname)) {
             return Optional.empty();
@@ -584,7 +584,7 @@ public final class Run {
         out.add(to(player.nickname(), Message.deck(cards, player.gold())));
     }
 
-    /** FR-021: 연결된 사람 모두 최대 HP의 30%(내림)만큼 회복하고 기다리지 않고 다음으로 간다. */
+    /** 연결된 사람 모두 최대 HP의 30%(내림)만큼 회복하고 기다리지 않고 다음으로 간다. */
     private void rest(List<Outgoing> out) {
         int percent = relic == TeamOffer.RELIC_REST ? 40 : REST_HEAL_PERCENT;
         for (RunPlayer player : players) {
@@ -653,7 +653,7 @@ public final class Run {
         return players.stream().filter(RunPlayer::connected).allMatch(player -> picked.contains(player.nickname()));
     }
 
-    /** 다음 칸이 하나면 투표 없이 바로 가고(FR-009), 여럿이면 투표를 연다. */
+    /** 다음 칸이 하나면 투표 없이 바로 가고, 여럿이면 투표를 연다. */
     private void goNext(List<Outgoing> out) {
         List<String> next = map.next(node);
         if (next.size() == 1) {
@@ -792,7 +792,7 @@ public final class Run {
                 if (relic == TeamOffer.RELIC_DETOUR) healLiving(LEAVE_HEAL_PERCENT, out);
                 goNext(out);
             }
-            // ---- 016: 새 이벤트 9종 ----
+            // ---- 새 이벤트 9종 ----
             case SPRING_DRINK, NEST_GATHER -> {
                 applyEventHp(offer, true, out);
                 goNext(out);
@@ -1004,7 +1004,7 @@ public final class Run {
         return relic == TeamOffer.RELIC_BANNER && boss ? BANNER_SHIELD_AMOUNT : 0;
     }
 
-    /** FR-007: 연결된 사람의 표만 센다. 동점이면 P1의 표, 아니면 동점 칸 중 앞 칸. 표가 없으면 첫 칸. */
+    /** 연결된 사람의 표만 센다. 동점이면 P1의 표, 아니면 동점 칸 중 앞 칸. 표가 없으면 첫 칸. */
     private void resolveVote(List<Outgoing> out) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         options.forEach(option -> counts.put(option, 0));

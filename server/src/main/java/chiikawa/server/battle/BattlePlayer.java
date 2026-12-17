@@ -17,7 +17,7 @@ final class BattlePlayer extends Combatant {
 
     private static final int ENERGY_PER_TURN = 3;
     private static final int CARDS_PER_TURN = 5;
-    /** 017: 카드 효과로 한 차례에 더 뽑을 수 있는 최대 장수 (무한 뽑기 방지). */
+    /** 카드 효과로 한 차례에 더 뽑을 수 있는 최대 장수 (무한 뽑기 방지). */
     static final int MAX_EXTRA_DRAWS_PER_TURN = 4;
 
     private final String nickname;
@@ -25,22 +25,22 @@ final class BattlePlayer extends Combatant {
     private final CardPile pile;
     private int buffTurnsLeft;
     private int energy;
-    /** 017: 다음 공격 카드에 한 번 더하는 피해. 공격 카드를 쓰면 0이 된다. */
+    /** 다음 공격 카드에 한 번 더하는 피해. 공격 카드를 쓰면 0이 된다. */
     private int nextAttackBonus;
-    /** 017: 다음 차례 시작에 더 받는 기력. */
+    /** 다음 차례 시작에 더 받는 기력. */
     private int pendingEnergy;
     private int extraDrawsThisTurn;
-    /** 021: 이번 차례에 쓴 공격 카드(피해 효과가 있는 카드) 수. 우사기 패시브에 쓴다. */
+    /** 이번 차례에 쓴 공격 카드(피해 효과가 있는 카드) 수. 우사기 패시브에 쓴다. */
     private int attackCardsThisTurn;
-    /** 021: 이 전투에서 개인 차례를 한 번이라도 시작했는지. 하치와레 패시브에 쓴다. */
+    /** 이 전투에서 개인 차례를 한 번이라도 시작했는지. 하치와레 패시브에 쓴다. */
     private boolean hadTurn;
     private State state = State.ALIVE;
 
-    /** 021 치이카와: HP 50% 이하로 라운드를 시작하면 받는 보호막. */
+    /** 치이카와: HP 50% 이하로 라운드를 시작하면 받는 보호막. */
     static final int CHIIKAWA_LOW_HP_SHIELD = 3;
-    /** 021 하치와레: 전투 첫 개인 차례에 더 받는 기력. */
+    /** 하치와레: 전투 첫 개인 차례에 더 받는 기력. */
     static final int HACHIWARE_FIRST_TURN_ENERGY = 1;
-    /** 021 우사기: 몇 번째 공격 카드에 보너스가 붙는지와 타격당 보너스. */
+    /** 우사기: 몇 번째 공격 카드에 보너스가 붙는지와 타격당 보너스. */
     static final int USAGI_BONUS_ATTACK_INDEX = 3;
     static final int USAGI_BONUS_DAMAGE = 3;
 
@@ -48,7 +48,7 @@ final class BattlePlayer extends Combatant {
         this(nickname, character, character.maxHp(), character.maxHp(), pile);
     }
 
-    /** 004: 지난 전투의 HP로 시작한다. */
+    /** 지난 전투의 HP로 시작한다. */
     BattlePlayer(String nickname, Character character, int hp, int maxHp, CardPile pile) {
         super(maxHp);
         setHp(hp);
@@ -146,7 +146,7 @@ final class BattlePlayer extends Combatant {
     /**
      * 내 차례 시작: 기력을 채우고 카드를 뽑는다. 보호막은 건드리지 않는다.
      * 앞 차례 동료가 걸어 준 보호막이 몬스터 행동까지 남아야 하므로, 보호막은 Battle이 라운드 사이에 비운다.
-     * 017: 지난 차례에 받은 "다음 턴 기력"을 여기서 더한다.
+     * 지난 차례에 받은 "다음 턴 기력"을 여기서 더한다.
      */
     void startTurn() {
         energy = ENERGY_PER_TURN + pendingEnergy;
@@ -161,7 +161,7 @@ final class BattlePlayer extends Combatant {
     }
 
     /**
-     * 021: 공격 카드 한 장을 썼다고 센다.
+     * 공격 카드 한 장을 썼다고 센다.
      * @return 우사기의 이번 차례 세 번째 공격 카드면 타격당 더할 피해, 아니면 0
      */
     int countAttackCard() {
@@ -175,7 +175,7 @@ final class BattlePlayer extends Combatant {
                 ? USAGI_BONUS_DAMAGE : 0;
     }
 
-    /** 021 치이카와: 라운드 시작 때 HP가 최대의 50% 이하면 보호막 +3. @return 더한 보호막 */
+    /** 치이카와: 라운드 시작 때 HP가 최대의 50% 이하면 보호막 +3. @return 더한 보호막 */
     int applyRoundStartPassive() {
         if (character == Character.CHIIKAWA && isAlive() && hp() * 2 <= maxHp()) {
             setShield(shield() + CHIIKAWA_LOW_HP_SHIELD);

@@ -27,7 +27,7 @@ import chiikawa.server.run.RunResult.Outgoing;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 판의 흐름: 시작, 칸 이동, 전투 이어가기, 끝 (US1). */
+/** 판의 흐름: 시작, 칸 이동, 전투 이어가기, 끝. */
 class RunFlowTest {
 
     private static Message runState(List<Outgoing> out) {

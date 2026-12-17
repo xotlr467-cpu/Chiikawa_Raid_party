@@ -32,7 +32,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
     private final Label myVote = new Label();
     private final ListView<String> logs = new ListView<>();
     private final VBox voters = new VBox(4);
-    /** 013: 동료 초상화와 HP. 서버 RUN_STATE의 party 항목만 보여 준다. */
+    /** 동료 초상화와 HP. 서버 RUN_STATE의 party 항목만 보여 준다. */
     private final VBox party = new VBox(4);
     private final Label relic = new Label();
     private Object shownParty;
@@ -130,7 +130,7 @@ final class MapPane extends BorderPane implements GameWindow.Screen {
 
     @Override public void refresh() {
         var run = session.run();
-        // 018: 서버가 개인 DECK·상점으로 알려 준 내 잔액을 위치 옆에 둔다. 받은 적이 없으면 붙이지 않는다.
+        // 서버가 개인 DECK·상점으로 알려 준 내 잔액을 위치 옆에 둔다. 받은 적이 없으면 붙이지 않는다.
         position.setText("현재 위치 · " + (run.node().equals("START") ? "출발 전" : run.floor() + "층 " + run.node())
                 + run.gold().map(gold -> " · 내 골드 " + gold).orElse(""));
         myVote.setText("내 투표 · " + run.voteOf(session.room().nickname()).orElse("미선택"));

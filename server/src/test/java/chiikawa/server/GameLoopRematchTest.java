@@ -62,7 +62,7 @@ class GameLoopRematchTest {
             }
             for(var peer:test.peers) test.assertLobby(peer,count);
             test.peers.forEach(peer->test.loop.handleMessage(peer,Message.ready()));
-            // 012: 준비만으로는 다시 시작하지 않고, 같은 방장의 START로 시작한다.
+            // 준비만으로는 다시 시작하지 않고, 같은 방장의 START로 시작한다.
             assertEquals("WAITING",test.last(test.peers.getFirst(),MessageType.ROOM_STATE).field(Message.PHASE).orElseThrow());
             assertEquals("p0",test.last(test.peers.getFirst(),MessageType.ROOM_STATE).field(Message.LEADER).orElseThrow());
             if(count>1) {

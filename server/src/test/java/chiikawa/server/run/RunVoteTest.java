@@ -17,7 +17,7 @@ import chiikawa.common.protocol.RejectCode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** FR-007, SC-003: 투표 결정 규칙. */
+/** 투표 결정 규칙. */
 class RunVoteTest {
 
     @Test

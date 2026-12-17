@@ -83,7 +83,7 @@ public final class MessageCodec {
             case BATTLE_STATE -> Set.of(Message.ROUND, Message.TURN, Message.TIME_LEFT_MS,
                     Message.RESULT, Message.MONSTER, Message.PLAYERS, Message.MONSTER_KIND, Message.BOSS_PHASE, Message.INTENT_TARGET, Message.RESCUE_AVAILABLE);
             case HAND -> Set.of(Message.CARDS);
-            // 018: 개인 DECK에는 받는 사람의 골드 잔액이 붙을 수 있다(없으면 예전 서버).
+            // 개인 DECK에는 받는 사람의 골드 잔액이 붙을 수 있다(없으면 예전 서버).
             case DECK -> Set.of(Message.CARDS, Message.GOLD);
             case BATTLE_LOG -> Set.of(Message.ACTOR, Message.ACTION, Message.EFFECTS);
             case BATTLE_END -> Set.of(Message.RESULT);

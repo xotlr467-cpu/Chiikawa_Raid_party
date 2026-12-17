@@ -8,7 +8,7 @@ public enum RunPhase {
     REWARD,
     UPGRADE,
     REMOVE,
-    /** 014: 상점. 사람마다 카드 한 장을 사거나 무료로 지나간다. */
+    /** 상점. 사람마다 카드 한 장을 사거나 무료로 지나간다. */
     SHOP,
     VICTORY,
     DEFEAT;

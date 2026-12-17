@@ -22,14 +22,14 @@ public final class RoomView {
                     throw new IllegalArgumentException("알 수 없는 방 상태입니다");
                 }
                 List<PlayerEntry> nextPlayers = PlayerEntry.decodeList(required(message, Message.PLAYERS));
-                // 012: 방장은 서버가 정한다. 목록에 없는 방장은 읽을 수 없는 상태로 본다.
+                // 방장은 서버가 정한다. 목록에 없는 방장은 읽을 수 없는 상태로 본다.
                 String nextLeader = required(message, Message.LEADER);
                 boolean validLeader = nextPlayers.isEmpty() ? nextLeader.isEmpty()
                         : nextPlayers.stream().anyMatch(player -> player.nickname().equals(nextLeader));
                 if (!validLeader) {
                     throw new IllegalArgumentException("방장이 참가자 목록에 없습니다");
                 }
-                // 019: 항목이 없으면(기존 서버·보통) 보통으로 본다.
+                // 항목이 없으면(기존 서버·보통) 보통으로 본다.
                 Difficulty nextDifficulty = message.field(Message.DIFFICULTY)
                         .map(name -> Difficulty.fromName(name)
                                 .orElseThrow(() -> new IllegalArgumentException("알 수 없는 난이도입니다")))
@@ -49,9 +49,9 @@ public final class RoomView {
     /** 서버가 알려 준 방장 닉네임. 아직 모르면 빈 문자열. */
     public synchronized String leader() { return leader; }
     public synchronized boolean isLeader() { return nickname != null && nickname.equals(leader); }
-    /** 019: 서버가 알려 준 난이도. */
+    /** 서버가 알려 준 난이도. */
     public synchronized Difficulty difficulty() { return difficulty; }
-    /** 019: 내가 방장이고 로비에서 기다리는 중이라 난이도를 바꿀 수 있는지. 실제 검사는 서버가 한다. */
+    /** 내가 방장이고 로비에서 기다리는 중이라 난이도를 바꿀 수 있는지. 실제 검사는 서버가 한다. */
     public synchronized boolean canChangeDifficulty() { return isLeader() && "WAITING".equals(phase); }
 
     /**

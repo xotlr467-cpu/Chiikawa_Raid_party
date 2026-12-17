@@ -1,5 +1,5 @@
 /*
- * 그래픽 화면 전체의 글꼴과 색. 글꼴은 여기서 한 번만 정한다 (research 4번).
+ * 그래픽 화면 전체의 글꼴과 색. 글꼴은 여기서 한 번만 정한다.
  * 분위기: 아늑한 들판 모험. 따뜻한 크림 종이 위에 짙은 먹색 글자, 주 행동은 풀잎 초록,
  * 위험(나가기)은 차분한 산딸기색으로만 짚는다. 버튼은 아래 턱이 있어 누르면 내려앉는다.
  *
@@ -69,7 +69,7 @@
     -fx-text-fill: ink;
 }
 
-/* 위쪽 알림 한 줄 (data-model 4번) */
+/* 위쪽 알림 한 줄 */
 .notice {
     -fx-padding: 8 16;
     -fx-font-size: 15px;
@@ -90,7 +90,7 @@
     -fx-border-color: #ecc77a;
 }
 
-/* 그림이 없을 때 대신 보이는 이름 칸 (FR-025) */
+/* 그림이 없을 때 대신 보이는 이름 칸 */
 .image-fallback {
     -fx-background-radius: 10;
     -fx-border-radius: 10;
@@ -400,7 +400,7 @@
 .map-node .label:disabled { -fx-opacity: 1; }
 .map-voters { -fx-font-size: 12px; -fx-text-fill: leaf-edge; -fx-font-weight: normal; }
 .map-rest-hint { -fx-font-size: 12px; -fx-text-fill: leaf-edge; -fx-font-weight: normal; }
-/* 013: 지도 옆 동료 HP */
+/* 지도 옆 동료 HP */
 .map-party-row { -fx-padding: 1 0 1 0; }
 .map-party-name { -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: ink; }
 .map-party-hp { -fx-font-size: 12px; -fx-text-fill: ink-soft; }
@@ -858,18 +858,18 @@
 .reward-cost .label { -fx-font-size: 16px; -fx-text-fill: #684518; }
 .gauge-shield-number { -fx-font-size: 12px; -fx-font-weight: normal; -fx-text-fill: #ffffff; }
 
-/* 007: 1280×720 판과 창 여백 (contracts/window-layout.md 1번) */
+/* 1280×720 판과 창 여백 */
 .letterbox { -fx-background-color: #2f3a24; }
 .game-board { -fx-background-color: cream; }
 
-/* 007: 판 위에 겹쳐 뜨는 알림 (2번) */
+/* 판 위에 겹쳐 뜨는 알림 (2번) */
 .notice-toast {
     -fx-background-radius: 10;
     -fx-border-radius: 10;
     -fx-effect: dropshadow(gaussian, rgba(58, 44, 30, 0.28), 10, 0.2, 0, 2);
 }
 
-/* 007: 판 아래 채팅 줄(최근 글 칸 포함)과 펼치는 목록 (3번). 줄 높이는 ChatPane.BAR_HEIGHT 고정. */
+/* 판 아래 채팅 줄(최근 글 칸 포함)과 펼치는 목록 (3번). 줄 높이는 ChatPane.BAR_HEIGHT 고정. */
 .chat-bar {
     -fx-background-color: cream-deep;
     -fx-border-color: line-strong;
@@ -910,7 +910,7 @@
 .chat-preview-empty { -fx-text-fill: ink-faint; }
 .chat-preview-new { -fx-background-color: sun-wash; -fx-border-color: #ecc77a; -fx-font-weight: normal; }
 
-/* 007: 나가기 확인 창 (4번) */
+/* 나가기 확인 창 (4번) */
 .leave-dialog { -fx-background-color: paper; }
 .leave-dialog .header-panel { -fx-background-color: cream-deep; }
 .leave-dialog .header-panel .label { -fx-font-size: 18px; -fx-font-weight: normal; -fx-text-fill: ink; }

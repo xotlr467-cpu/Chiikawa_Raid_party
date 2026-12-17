@@ -1,5 +1,5 @@
 .claude/settings.local.json
-.specify/integrations/.cache/
+.DS_Store
 
 # Gradle / Java
 build/

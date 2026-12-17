@@ -262,7 +262,6 @@ class EffectResolverTest {
         assertEquals(0, user.hp());
     }
 
-    // ---- SC-004 ----
 
     @Test
     void sameSituationGivesSameResult() {

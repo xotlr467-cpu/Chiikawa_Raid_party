@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** 012: 창의 방장 시작 단추와 확인 창 결정. JavaFX 없이 GameSession·StartConfirm만 확인한다. */
+/** 창의 방장 시작 단추와 확인 창 결정. JavaFX 없이 GameSession·StartConfirm만 확인한다. */
 class GameSessionStartTest {
     private final GameSessionTest.FakeOutbox outbox = new GameSessionTest.FakeOutbox();
     private final GameSession session = new GameSession(outbox);

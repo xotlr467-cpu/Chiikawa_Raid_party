@@ -5,7 +5,7 @@ import chiikawa.common.model.NodeKind;
 import chiikawa.common.protocol.RunEntries.ChoiceOption;
 import java.util.List;
 
-/** 014 상점 규칙: 전투 승리 골드와 카드 가격. 순수 계산이며 Run이 부른다. */
+/** 상점 규칙: 전투 승리 골드와 카드 가격. 순수 계산이며 Run이 부른다. */
 final class Shop {
 
     /** 일반 전투 승리 때 연결된 사람마다 받는 골드. */

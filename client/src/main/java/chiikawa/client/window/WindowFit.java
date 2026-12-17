@@ -1,7 +1,7 @@
 package chiikawa.client.window;
 
 /**
- * 창 안쪽 크기에서 1280×720 판의 배율과 가운데 여백을 정한다 (007 data-model 2번).
+ * 창 안쪽 크기에서 1280×720 판의 배율과 가운데 여백을 정한다.
  * 가로와 세로에 같은 배율을 써서 16:9를 지킨다. 화면 없이 시험한다.
  */
 final class WindowFit {

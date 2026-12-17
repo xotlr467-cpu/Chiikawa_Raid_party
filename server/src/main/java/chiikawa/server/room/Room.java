@@ -13,8 +13,7 @@ import java.util.Optional;
 
 /**
  * 하나뿐인 방의 규칙. 소켓과 스레드를 모르는 순수 로직이며, 게임 스레드(GameLoop)에서만 호출한다.
- * 요청별 검사 순서와 거절 코드는 specs/001-ts-room-lobby/data-model.md를 그대로 따른다.
- * 012부터 준비만으로는 시작하지 않고, 방장(들어온 순서의 첫 사람)의 START로만 시작한다.
+ * 부터 준비만으로는 시작하지 않고, 방장(들어온 순서의 첫 사람)의 START로만 시작한다.
  *
  * <p>요청자 닉네임이 null이면 아직 입장하지 않은 연결이라는 뜻이다.
  */
@@ -51,18 +50,18 @@ public final class Room {
         return players.isEmpty() ? Optional.empty() : Optional.of(players.get(0).nickname());
     }
 
-    /** 현재 방 상태를 담은 ROOM_STATE 메시지. 난이도가 보통이면 기존 형식 그대로이다 (019). */
+    /** 현재 방 상태를 담은 ROOM_STATE 메시지. 난이도가 보통이면 기존 형식 그대로이다. */
     public Message snapshot() {
         return Message.roomState(phase.name(), players(), leader().orElse(""), difficulty);
     }
 
-    /** 019: 방장이 고른 난이도. 처음은 보통이고, 다시 하기로 로비에 돌아와도 유지한다. */
+    /** 방장이 고른 난이도. 처음은 보통이고, 다시 하기로 로비에 돌아와도 유지한다. */
     public Difficulty difficulty() {
         return difficulty;
     }
 
     /**
-     * 019 난이도 변경 (DIFFICULTY). 대기 중인 로비에서 방장만 바꿀 수 있다. 같은 값이면 변화 없음.
+     * 난이도 변경 (DIFFICULTY). 대기 중인 로비에서 방장만 바꿀 수 있다. 같은 값이면 변화 없음.
      * 준비 상태는 그대로 둔다.
      */
     public RoomResult setDifficulty(String nickname, String difficultyName) {
@@ -232,7 +231,7 @@ public final class Room {
         return changed(List.of());
     }
 
-    /** 상태가 바뀐 뒤 모두에게 보낼 방 상태를 만든다. 준비만으로는 시작하지 않는다 (012). */
+    /** 상태가 바뀐 뒤 모두에게 보낼 방 상태를 만든다. 준비만으로는 시작하지 않는다. */
     private RoomResult.Accepted changed(List<Message> toRequester) {
         return new RoomResult.Accepted(toRequester, List.of(snapshot()));
     }

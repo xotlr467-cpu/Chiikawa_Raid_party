@@ -18,7 +18,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * 로비 화면 (contracts/screens.md 2번). RoomView 값만 그리고, 누르면 요청만 보낸다.
+ * 로비 화면. RoomView 값만 그리고, 누르면 요청만 보낸다.
  * 다른 사람이 고른 캐릭터나 준비 중 캐릭터 바꾸기도 요청은 보내고 서버 거절로 알린다.
  */
 final class LobbyPane implements GameWindow.Screen {
@@ -69,7 +69,7 @@ final class LobbyPane implements GameWindow.Screen {
         ready.setOnAction(event -> session.ready());
         unready.setOnAction(event -> session.unready());
         unready.getStyleClass().add("reception-ready");
-        // 012: 방장에게만 보이고, 누르면 확인 창을 거친다. 모두 준비하기 전에는 누를 수 없다.
+        // 방장에게만 보이고, 누르면 확인 창을 거친다. 모두 준비하기 전에는 누를 수 없다.
         start.getStyleClass().add("primary-button");
         start.getStyleClass().add("reception-start");
         start.setOnAction(event -> requestStart.run());
@@ -127,7 +127,7 @@ final class LobbyPane implements GameWindow.Screen {
         board.getChildren().add(node);
     }
 
-    /** 012: 시작 단추를 누르면 부를 확인 창 열기. 창(View)이 연결한다. */
+    /** 시작 단추를 누르면 부를 확인 창 열기. 창(View)이 연결한다. */
     void onStart(Runnable requestStart) {
         this.requestStart = java.util.Objects.requireNonNull(requestStart);
     }
@@ -143,7 +143,7 @@ final class LobbyPane implements GameWindow.Screen {
         role.getStyleClass().add("reception-card-role");
         Label picked = new Label();
         picked.getStyleClass().add("picked-by");
-        // 12자 닉네임도 잘리지 않게 줄을 바꾼다(SC-006).
+        // 12자 닉네임도 잘리지 않게 줄을 바꾼다.
         picked.setWrapText(true);
         picked.setMaxWidth(210);
         picked.setPrefWidth(210);

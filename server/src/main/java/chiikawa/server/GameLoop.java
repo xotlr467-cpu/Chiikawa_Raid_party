@@ -38,7 +38,7 @@ import java.util.function.LongSupplier;
 
 /**
  * 게임 스레드. 작업 큐에서 하나씩 꺼내 방(Room)에 맡기고, 결과를 연결들에 나눠 보낸다.
- * 방 상태와 입장 목록은 이 스레드만 만지므로 락이 필요 없다 (research.md 4번).
+ * 방 상태와 입장 목록은 이 스레드만 만지므로 락이 필요 없다.
  * 같은 캐릭터를 거의 동시에 요청하면 큐에 먼저 들어온 요청이 이긴다.
  */
 public final class GameLoop {
@@ -458,7 +458,7 @@ public final class GameLoop {
     }
 
     /**
-     * Run이 담은 순서(004 contracts "보내는 순서") 그대로 보낸다. 남은 시간이 있는 메시지는
+     * Run이 담은 순서 그대로 보낸다. 남은 시간이 있는 메시지는
      * 보내기 직전에 실제 남은 시간으로 고친다.
      */
     private void sendRunResult(RunResult.Accepted accepted) {

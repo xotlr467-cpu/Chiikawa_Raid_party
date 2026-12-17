@@ -20,7 +20,7 @@ import chiikawa.common.protocol.PlayerEntry;
 import chiikawa.common.model.Character;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 통신 규약의 입장 시나리오를 실제 서버와 소켓으로 검증한다(T028). */
+/** 통신 규약의 입장 시나리오를 실제 서버와 소켓으로 검증한다. */
 @Timeout(10)
 class GameServerIntegrationTest {
     private GameServer server;
@@ -182,7 +182,7 @@ class GameServerIntegrationTest {
             for (int i = 0; i < count; i++) {
                 group.get(i).send("READY");
                 String state = group.get(0).read();
-                // 012: 마지막 사람이 준비해도 자동으로 시작하지 않는다.
+                // 마지막 사람이 준비해도 자동으로 시작하지 않는다.
                 assertTrue(state.startsWith("ROOM_STATE phase=WAITING|"));
                 assertTrue(state.endsWith("|leader=" + names[0]));
                 for (int j = 1; j < count; j++) { assertEquals(state, group.get(j).read()); }

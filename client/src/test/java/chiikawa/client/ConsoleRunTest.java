@@ -7,7 +7,7 @@ import chiikawa.client.ConsoleBattleTest.Console;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-/** 004 콘솔: 지도 글자, 투표 명령, 전투 머리말, 판 기록. */
+/** 콘솔: 지도 글자, 투표 명령, 전투 머리말, 판 기록. */
 @Timeout(10)
 class ConsoleRunTest {
 

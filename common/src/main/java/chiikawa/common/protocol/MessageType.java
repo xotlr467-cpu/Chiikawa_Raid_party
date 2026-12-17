@@ -8,7 +8,7 @@ public enum MessageType {
     SELECT(true),
     READY(true),
     UNREADY(true),
-    // 012: 방장이 확인한 뒤 보내는 게임 시작 요청
+    // 방장이 확인한 뒤 보내는 게임 시작 요청
     START(true),
     LEAVE(true),
     PLAY(true),
@@ -17,7 +17,7 @@ public enum MessageType {
     CHOOSE(true),
     CHAT(true),
     REMATCH(true),
-    // 019: 방장이 로비에서 난이도를 바꾼다
+    // 방장이 로비에서 난이도를 바꾼다
     DIFFICULTY(true),
 
     // 서버 → 클라이언트

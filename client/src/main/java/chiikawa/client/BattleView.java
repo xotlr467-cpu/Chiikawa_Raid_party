@@ -93,7 +93,7 @@ public final class BattleView {
         }
         long nextReceivedAtNanos = nanoTime.getAsLong();
         if (!result.equals("ONGOING") && nextResult.equals("ONGOING")) {
-            // 004: 지난 전투가 끝난 뒤 새 전투가 열렸다. 지난 전투 기록이 섞이지 않게 비운다.
+            // 지난 전투가 끝난 뒤 새 전투가 열렸다. 지난 전투 기록이 섞이지 않게 비운다.
             logs.clear();
         }
         round = nextRound;

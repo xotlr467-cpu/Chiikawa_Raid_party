@@ -3,7 +3,7 @@ package chiikawa.common.model;
 import java.util.Optional;
 
 /**
- * 019 난이도. 방장이 로비에서 고르고, 적 최대 HP에만 배율을 건다 (모든 전투).
+ * 난이도. 방장이 로비에서 고르고, 적 최대 HP에만 배율을 건다 (모든 전투).
  * 보통(NORMAL)은 기존 수치 그대로이다.
  */
 public enum Difficulty {

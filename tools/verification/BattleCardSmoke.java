@@ -3,7 +3,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.regex.*;
 
-/** 별도 서버/콘솔 JVM으로 카드 quickstart의 A 1~3, B 4, C 1~3을 확인한다. */
+/** 서버와 콘솔을 별도 JVM으로 실행해 카드 사용을 확인한다. */
 public class BattleCardSmoke extends LobbySmoke {
     record Card(String id, String name, int cost) {}
     record Screen(int energy, int handSize, int shield, int monsterHp, List<Card> hand) {}

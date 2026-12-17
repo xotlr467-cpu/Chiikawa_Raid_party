@@ -12,7 +12,7 @@ import chiikawa.common.protocol.Message;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 004: 판 안에서 전투가 여러 번 열린다. */
+/** 판 안에서 전투가 여러 번 열린다. */
 class BattleViewRunTest {
 
     private static Message state(int round, String result, String monster, MonsterKind kind) {

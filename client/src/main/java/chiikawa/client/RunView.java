@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 
 /**
- * 서버에서 받은 판 상태(지도, 단계, 위치, 투표, 선택지, 판 기록)를 화면과 독립적으로 보관한다 (004 data-model 7번).
+ * 서버에서 받은 판 상태(지도, 단계, 위치, 투표, 선택지, 판 기록)를 화면과 독립적으로 보관한다.
  * 투표 결과나 갈 수 있는 칸을 계산하지 않고 받은 값만 둔다. 콘솔과 창이 함께 쓴다.
  * RoomView·BattleView처럼 수신 스레드와 화면 사이의 접근을 동기화한다.
  */
@@ -39,7 +39,7 @@ public final class RunView {
     private List<String> options = List.of();
     private List<Vote> votes = List.of();
     private List<String> waiting = List.of();
-    /** 013: 서버가 보낸 동료 HP. 항목이 없으면(투표 밖·예전 서버) null(모름)이다. */
+    /** 서버가 보낸 동료 HP. 항목이 없으면(투표 밖·예전 서버) null(모름)이다. */
     private List<PartyMember> party;
     private TeamOffer relic;
     private TeamOffer shopRelic;
@@ -49,9 +49,9 @@ public final class RunView {
     private ResultStats stats;
     private ChoiceKind choiceKind;
     private List<ChoiceOption> choices = List.of();
-    /** 014: 상점 후보 가격(후보 순서). 상점이 아니면 비어 있다. */
+    /** 상점 후보 가격(후보 순서). 상점이 아니면 비어 있다. */
     private List<Integer> prices = List.of();
-    /** 014/018: 마지막 상점 CHOICES 또는 개인 DECK의 내 잔액. 받은 적이 없으면 null. */
+    /** 마지막 상점 CHOICES 또는 개인 DECK의 내 잔액. 받은 적이 없으면 null. */
     private Integer gold;
     private List<HandCard> deck = List.of();
     private final Deque<Message> logs = new ArrayDeque<>();
@@ -78,7 +78,7 @@ public final class RunView {
             case RUN_STATS -> stats = ResultStats.fromMessage(message);
             case DECK -> {
                 List<HandCard> nextDeck = HandCard.decodeList(required(message, Message.CARDS));
-                // 018: 개인 DECK의 잔액은 서버 값 그대로 둔다. 항목이 없으면(예전 서버) 기존 값을 유지한다.
+                // 개인 DECK의 잔액은 서버 값 그대로 둔다. 항목이 없으면(예전 서버) 기존 값을 유지한다.
                 Integer nextGold = message.field(Message.GOLD).map(Integer::parseInt).orElse(null);
                 if (nextGold != null && nextGold < 0) throw new IllegalArgumentException("골드가 올바르지 않습니다");
                 deck = nextDeck;
@@ -90,7 +90,7 @@ public final class RunView {
                 List<Integer> nextPrices = List.of();
                 Integer nextGold = null;
                 if (nextKind == ChoiceKind.SHOP) {
-                    // 014: 가격과 잔액은 서버 값 그대로 둔다. 계산하지 않는다.
+                    // 가격과 잔액은 서버 값 그대로 둔다. 계산하지 않는다.
                     nextPrices = RunEntries.decodePrices(required(message, Message.PRICES));
                     nextGold = Integer.parseInt(required(message, Message.GOLD));
                     if (nextPrices.size() != nextChoices.size() || nextGold < 0) {
@@ -193,14 +193,14 @@ public final class RunView {
     public synchronized Optional<ResultStats> stats() { return Optional.ofNullable(stats); }
     public synchronized Optional<ChoiceKind> choiceKind() { return Optional.ofNullable(choiceKind); }
     public synchronized List<ChoiceOption> choices() { return choices; }
-    /** 014: 상점 후보의 가격. 상점이 아니면 빈 값. */
+    /** 상점 후보의 가격. 상점이 아니면 빈 값. */
     public synchronized Optional<Integer> priceOf(String optionId) {
         for (int i = 0; i < choices.size() && i < prices.size(); i++) {
             if (choices.get(i).id().equals(optionId)) return Optional.of(prices.get(i));
         }
         return Optional.empty();
     }
-    /** 014: 서버가 상점에서 알려 준 내 잔액. */
+    /** 서버가 상점에서 알려 준 내 잔액. */
     public synchronized Optional<Integer> gold() { return Optional.ofNullable(gold); }
     public synchronized List<HandCard> deck() { return deck; }
     public synchronized List<Message> logs() { return List.copyOf(logs); }

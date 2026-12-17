@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** US2: 전투 승리 보상 (FR-016~FR-019). */
+/** 전투 승리 보상. */
 class RunRewardTest {
 
     private static Run inBattle(String... nicknames) {
@@ -53,7 +53,7 @@ class RunRewardTest {
         assertEquals(RunPhase.REWARD, run.phase());
         List<MessageType> types = types(out);
         int end = types.indexOf(MessageType.BATTLE_END);
-        // 014: 승리 골드 기록(사람마다)이 판 상태보다 먼저 온다.
+        // 승리 골드 기록(사람마다)이 판 상태보다 먼저 온다.
         assertEquals(List.of(MessageType.RUN_LOG, MessageType.RUN_LOG, MessageType.RUN_STATE,
                         MessageType.CHOICES, MessageType.DECK, MessageType.CHOICES, MessageType.DECK),
                 types.subList(end + 1, types.size()));
@@ -174,7 +174,7 @@ class RunRewardTest {
         List<Outgoing> out = winBattle(run);
         assertTrue(out.stream().noneMatch(outgoing -> "나".equals(outgoing.to())));
         assertEquals("가", field(last(out, MessageType.RUN_STATE), Message.WAITING));
-        // 014: 끊긴 사람은 골드도 받지 않는다. 기록은 남은 사람의 골드뿐이다.
+        // 끊긴 사람은 골드도 받지 않는다. 기록은 남은 사람의 골드뿐이다.
         assertEquals(List.of("GOLD:가"), out.stream().map(Outgoing::message)
                 .filter(message -> message.type() == MessageType.RUN_LOG)
                 .map(message -> field(message, Message.EVENT) + ":" + field(message, Message.TARGET)).toList());

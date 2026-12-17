@@ -72,7 +72,7 @@ public final class GameWindow extends Application {
         var icon = GameWindow.class.getResource("/icons/game-v1.png");
         if (icon != null) stage.getIcons().add(new javafx.scene.image.Image(icon.toExternalForm()));
         stage.setScene(scene);
-        // 로비부터 결과까지는 창 닫기(X)도 나가기 확인을 거친다 (007 FR-005).
+        // 로비부터 결과까지는 창 닫기(X)도 나가기 확인을 거친다.
         stage.setOnCloseRequest(event -> {
             if (view.confirmsLeave()) {
                 event.consume();
@@ -80,14 +80,14 @@ public final class GameWindow extends Application {
             }
         });
         stage.show();
-        // 테두리 두께를 더해 창 안쪽이 960×540보다 작아지지 않게 한다 (007 FR-011).
+        // 테두리 두께를 더해 창 안쪽이 960×540보다 작아지지 않게 한다.
         stage.setMinWidth(WindowFit.MIN_WIDTH + stage.getWidth() - scene.getWidth());
         stage.setMinHeight(WindowFit.MIN_HEIGHT + stage.getHeight() - scene.getHeight());
     }
 
     @Override
     public void stop() {
-        // 창을 닫으면 접속 중일 때 LEAVE를 보내고 연결을 닫는다(FR-019).
+        // 창을 닫으면 접속 중일 때 LEAVE를 보내고 연결을 닫는다.
         if (outbox != null) {
             outbox.shutdown();
         }
@@ -114,7 +114,7 @@ public final class GameWindow extends Application {
     }
 
     /**
-     * 창 안의 모든 것 (007 contracts/window-layout.md). 화면 여섯 개와 채팅 줄을 1280×720 판에 놓고,
+     * 창 안의 모든 것. 화면 여섯 개와 채팅 줄을 1280×720 판에 놓고,
      * 판 전체를 창 크기에 맞는 하나의 배율로 키우거나 줄여 가운데에 둔다. 알림·채팅 목록은 판 위에 겹친다.
      */
     static final class View {
@@ -149,7 +149,7 @@ public final class GameWindow extends Application {
             screens.put(ScreenState.BATTLE, new BattlePane(session, images, leave));
             screens.put(ScreenState.RESULT, new ResultPane(session, images, leave));
 
-            // 알림은 판을 밀지 않고 위 가운데에 겹쳐 뜬다. 누를 것이 없어 클릭은 통과시킨다 (007 FR-010).
+            // 알림은 판을 밀지 않고 위 가운데에 겹쳐 뜬다. 누를 것이 없어 클릭은 통과시킨다.
             noticeBar.getStyleClass().addAll("notice", "notice-toast");
             noticeBar.setWrapText(true);
             noticeBar.setMaxWidth(760);
@@ -195,7 +195,7 @@ public final class GameWindow extends Application {
             root.widthProperty().addListener(observable -> fit());
             root.heightProperty().addListener(observable -> fit());
 
-            // 012: 방장 시작 단추는 확인 창을 거친다.
+            // 방장 시작 단추는 확인 창을 거친다.
             ((LobbyPane) screens.get(ScreenState.LOBBY)).onStart(this::requestStart);
             session.onChange(this::refresh);
             if (soundOn) audio.prepare();
@@ -234,7 +234,7 @@ public final class GameWindow extends Application {
         }
 
         /**
-         * 나가기 확인 창을 띄운다 (007 contracts/window-layout.md 4번). 나가기를 고른 때에만 기존 나가기를 하고
+         * 나가기 확인 창을 띄운다. 나가기를 고른 때에만 기존 나가기를 하고
          * afterLeave를 부른다. 취소·Esc·Enter·확인 창 닫기는 아무것도 보내지 않는다. 확인 창은 한 번에 하나다.
          */
         void requestLeave(Runnable afterLeave) {
@@ -265,7 +265,7 @@ public final class GameWindow extends Application {
             dialog.setOnShown(event -> cancelButton.requestFocus());
             dialog.setOnHidden(event -> {
                 leaveDialog = null;
-                // 그사이 화면이 바뀌었으면(끊김·판 끝남·이동) 나가지 않는다 (007 FR-006).
+                // 그사이 화면이 바뀌었으면(끊김·판 끝남·이동) 나가지 않는다.
                 if (dialog.getResult() == leave && session.screen() == openedOn) {
                     session.leave();
                     afterLeave.run();
@@ -275,7 +275,7 @@ public final class GameWindow extends Application {
         }
 
         /**
-         * 방장 시작 확인 창 (012). 예를 고르고 그때도 시작할 수 있을 때만 START를 보낸다. 기본 단추는 아니요라서
+         * 방장 시작 확인 창. 예를 고르고 그때도 시작할 수 있을 때만 START를 보낸다. 기본 단추는 아니요라서
          * Enter·Esc·창 닫기는 아무것도 보내지 않는다. 열려 있는 동안 조건이 깨지면 refresh가 창을 닫는다.
          */
         void requestStart() {
@@ -387,7 +387,7 @@ public final class GameWindow extends Application {
             noticeBar.getStyleClass().add("notice-" + notice.kind().name().toLowerCase());
             noticeBar.setVisible(true);
             if (notice.expires()) {
-                // 4초 뒤 사라진다(FR-015). 그 사이 새 알림이 왔으면 GameSession이 새 알림을 남긴다.
+                // 4초 뒤 사라진다. 그 사이 새 알림이 왔으면 GameSession이 새 알림을 남긴다.
                 noticeTimer.setOnFinished(event -> session.clearNotice(notice));
                 noticeTimer.playFromStart();
             }

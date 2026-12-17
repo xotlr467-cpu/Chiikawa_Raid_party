@@ -1,7 +1,7 @@
 package chiikawa.client.window;
 
 /**
- * 방장 시작 확인 창의 글과 결정 (012 contracts/leader-start-protocol.md). JavaFX를 모른다.
+ * 방장 시작 확인 창의 글과 결정. JavaFX를 모른다.
  * 예를 골랐고 그때도 시작할 수 있을 때만 START를 보낸다. 아니요·Esc·Enter(기본 단추가 아니요)·창 닫기는
  * 아무것도 보내지 않는다.
  */

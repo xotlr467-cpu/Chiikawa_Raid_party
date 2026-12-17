@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 013 contracts/map-party-protocol.md: RUN_STATE의 선택 항목 party. */
+/** RUN_STATE의 선택 항목 party. */
 class PartyProtocolTest {
 
     private final MessageCodec codec = new MessageCodec();
@@ -52,7 +52,7 @@ class PartyProtocolTest {
 
     @Test
     void 예전_클라이언트는_모르는_항목을_버리면_예전과_같은_상태를_읽는다() {
-        // 예전 MessageCodec은 RUN_STATE에서 9개 키만 남긴다 (001의 모르는 키 무시 규칙).
+        // 예전 MessageCodec은 RUN_STATE에서 9개 키만 남긴다.
         var fields = new LinkedHashMap<>(codec.decode(codec.encode(newState())).fields());
         fields.keySet().retainAll(oldState().fields().keySet());
         assertEquals(oldState(), new Message(MessageType.RUN_STATE, fields));

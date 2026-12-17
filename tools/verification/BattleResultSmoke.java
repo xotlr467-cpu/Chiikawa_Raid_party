@@ -83,7 +83,7 @@ public class BattleResultSmoke extends BattleCardSmoke {
         for(int i=0;i<3;i++) {
             clients.get(i).send("ready"); if(i<2) { for(App app:clients) { app.lobby(); } }
         }
-        leaderStart(clients.getFirst()); // 012: 모두 준비한 뒤 방장이 확인하고 시작한다.
+        leaderStart(clients.getFirst()); // 모두 준비한 뒤 방장이 확인하고 시작한다.
         for(App app:clients) { frame(app,app.name); }
         clients.getFirst().send("end");
         for(App app:clients) {

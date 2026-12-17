@@ -22,7 +22,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 /**
- * 모든 입장 화면에 공통으로 놓는 채팅 (006, 007 contracts/window-layout.md 3번).
+ * 모든 입장 화면에 공통으로 놓는 채팅.
  * 판 아래 40px 채팅 줄(기록 열기·최근 글·입력·보내기·빠른 신호)과, 열었을 때만 판 위에 겹치는 글 목록으로 나뉜다.
  * 접힌 동안 새 글은 판 위에 띄우지 않고 채팅 줄의 최근 글 칸에서 잠깐 강조한다.
  * 접힘·안 읽은 수는 ChatFold가 정한다. 화면 스레드에서만 갱신한다.
@@ -67,7 +67,7 @@ final class ChatPane {
         });
         var send = new Button("보내기");
         send.setOnAction(event -> send());
-        // 최근 글 칸: 접힌 채로도 가장 최근 글을 보고, 누르면 목록을 펼친다 (007 FR-014).
+        // 최근 글 칸: 접힌 채로도 가장 최근 글을 보고, 누르면 목록을 펼친다.
         preview.getStyleClass().add("chat-preview");
         preview.setPrefWidth(PREVIEW_WIDTH);
         preview.setMinWidth(PREVIEW_WIDTH);

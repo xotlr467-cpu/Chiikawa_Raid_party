@@ -65,7 +65,7 @@ class HeartbeatIntegrationTest {
             join(quiet, "quiet"); join(observer, "observer");
             quiet.send("SELECT character=USAGI"); quiet.send("READY");
             observer.send("SELECT character=CHIIKAWA"); observer.send("READY");
-            // 012: 먼저 들어온 quiet가 방장이다. 둘 다 준비한 상태를 본 뒤 시작한다.
+            // 먼저 들어온 quiet가 방장이다. 둘 다 준비한 상태를 본 뒤 시작한다.
             observer.until("ROOM_STATE phase=WAITING|players=quiet:USAGI:READY,observer:CHIIKAWA:READY");
             quiet.send("START");
             observer.until("RUN_STATE phase=VOTE");
