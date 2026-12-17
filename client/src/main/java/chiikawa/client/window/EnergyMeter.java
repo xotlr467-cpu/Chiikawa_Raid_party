@@ -10,10 +10,11 @@ import javafx.scene.shape.Polygon;
 /** Presentation only. Energy always comes from the latest server battle state. */
 final class EnergyMeter extends VBox {
     private static final int BASE_ENERGY = 3;
-    private static final int VISIBLE_BOLTS = 4;
+    private static final int VISIBLE_BOLTS = 6;
+    private static final int BOLTS_WITH_OVERFLOW = 4;
     private final Label caption = new Label();
     private final Label amount = new Label();
-    private final HBox bolts = new HBox(4);
+    private final HBox bolts = new HBox(3);
     private final Label overflow = new Label();
     private int shown = -1;
 
@@ -29,7 +30,7 @@ final class EnergyMeter extends VBox {
         Tooltip.install(amount, new Tooltip("현재 기력 · 기본 기력은 3이며 추가 효과로 더 받을 수 있습니다"));
         bolts.setAlignment(Pos.CENTER);
         overflow.getStyleClass().add("energy-meter-overflow");
-        getChildren().addAll(caption, bolts, overflow, amount);
+        getChildren().addAll(caption, bolts, amount);
         setEnergy(0);
     }
 
@@ -42,18 +43,18 @@ final class EnergyMeter extends VBox {
         amount.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("bonus"), bonus > 0);
         setAccessibleText("남은 기력 " + value + ", 기본 기력 " + BASE_ENERGY);
         bolts.getChildren().clear();
-        int visible = Math.min(VISIBLE_BOLTS, Math.max(BASE_ENERGY, value));
+        int visible = value > VISIBLE_BOLTS ? BOLTS_WITH_OVERFLOW : Math.max(BASE_ENERGY, value);
         for (int i = 0; i < visible; i++) {
             bolts.getChildren().add(bolt(i < value));
         }
-        int extra = value - VISIBLE_BOLTS;
-        overflow.setText(extra > 0 ? "+" + extra : "");
-        overflow.setVisible(extra > 0);
-        overflow.setManaged(extra > 0);
+        if (value > visible) {
+            overflow.setText("+" + (value - visible));
+            bolts.getChildren().add(overflow);
+        }
     }
 
     private static Polygon bolt(boolean active) {
-        var bolt = new Polygon(12, 0, 2, 15, 10, 15, 6, 28, 22, 10, 13, 10);
+        var bolt = new Polygon(8, 0, 1, 13, 6, 13, 3, 24, 14, 8, 9, 8);
         bolt.getStyleClass().add(active ? "energy-bolt-on" : "energy-bolt-off");
         bolt.setMouseTransparent(true);
         return bolt;
