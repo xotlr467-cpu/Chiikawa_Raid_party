@@ -73,9 +73,12 @@ final class RewardBoard extends Pane {
     }
 
     void refresh() {
-        if (background.getImage() == null) {
-            images.image("backgrounds/reward_background.png").ifPresent(background::setImage);
-        }
+        var run = session.run();
+        boolean midBoss = run.mapNode(run.node())
+                .map(node -> node.kind() == chiikawa.common.model.NodeKind.MID_BOSS)
+                .orElse(false);
+        String artwork = midBoss ? "backgrounds/reward_background.png" : "backgrounds/reward_meadow.png";
+        images.image(artwork).ifPresent(background::setImage);
         if (shownBattle != session.battle()) {
             reset();
             shownBattle = session.battle();

@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SceneAssetTest {
     @Test
     void backgroundsArePackagedAndDecodable() throws IOException {
-        for (String name : List.of("workshop.jpg", "reward_background.png", "victory.jpg", "defeat.jpg")) {
+        for (String name : List.of("workshop.jpg", "reward_background.png", "reward_meadow.png", "victory.jpg", "defeat.jpg")) {
             try (var input = getClass().getResourceAsStream("/backgrounds/" + name)) {
                 assertNotNull(input, name);
                 var image = ImageIO.read(input);

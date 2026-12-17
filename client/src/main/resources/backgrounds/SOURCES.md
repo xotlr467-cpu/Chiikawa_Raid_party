@@ -36,3 +36,7 @@ OpenAI 이미지 생성 도구로 게임에 맞춰 수채화풍 배경 네 장�
 - `reward_background.png`는 보물 상자와 양피지를 올린 보상 테이블이다.
 - `victory.jpg`는 노을이 비치는 축제 마을과 우승 트로피를 담았다.
 - `defeat.jpg`는 밤하늘과 등불이 있는 야영지다.
+
+## 일반 전투 보상 배경
+
+PR #101의 숲 그림은 `reward_meadow.png`로 보관해 일반 전투 보상에 표시한다. 기존 `reward_background.png`는 중간보스 보상에 표시한다.
