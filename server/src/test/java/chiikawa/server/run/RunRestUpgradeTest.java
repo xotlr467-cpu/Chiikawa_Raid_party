@@ -23,7 +23,7 @@ import chiikawa.server.run.RunResult.Outgoing;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** US3: 휴식 칸과 강화 칸 (FR-021~FR-024). 지도는 RunFixtures.MAP (2-1 휴식, 4-2 강화). */
+/** 휴식 칸과 강화 칸. 지도는 RunFixtures.MAP (2-1 휴식, 4-2 강화). */
 class RunRestUpgradeTest {
 
     private static List<Message> logs(List<Outgoing> out, String event) {

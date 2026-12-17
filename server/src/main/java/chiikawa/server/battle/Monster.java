@@ -26,13 +26,13 @@ final class Monster extends Combatant {
         return of(kind, playerCount, Difficulty.DEFAULT);
     }
 
-    /** 019: 난이도 배율을 최대 HP에 건다. 보통이면 기존 수치 그대로이다. */
+    /** 난이도 배율을 최대 HP에 건다. 보통이면 기존 수치 그대로이다. */
     static Monster of(MonsterKind kind, int playerCount, Difficulty difficulty) {
         int base = kind.maxHp(playerCount);
         return new Monster(kind, difficulty == null ? base : difficulty.scaleHp(base));
     }
 
-    /** 002 전투의 몬스터(데카츠요). 시험에서 쓴다. */
+    /** 전투의 몬스터(데카츠요). 시험에서 쓴다. */
     static Monster forPlayers(int playerCount) {
         return of(MonsterKind.DEKATSUYO, playerCount);
     }

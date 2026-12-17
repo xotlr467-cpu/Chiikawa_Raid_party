@@ -23,7 +23,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** 016: 팀 이벤트 12종(기존 3종 + 새 9종)의 선택지와 실제 효과. */
+/** 팀 이벤트 12종(기존 3종 + 새 9종)의 선택지와 실제 효과. */
 class RunNewEventsTest {
     private static final List<NodeKind> NEW_EVENTS = List.of(NodeKind.SPRING, NodeKind.SHRINE, NodeKind.ACORN_NEST,
             NodeKind.SPORE_CAVE, NodeKind.CHIMERA_LAIR, NodeKind.TRAINING, NodeKind.LIBRARY, NodeKind.MYSTERY_BOX,

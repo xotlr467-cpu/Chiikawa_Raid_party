@@ -16,7 +16,7 @@ import chiikawa.common.protocol.RunEntries.MapNode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 014 상점 규약: SHOP 칸·단계, CHOICES의 가격과 잔액, 골드 기록, 거절 코드. */
+/** 상점 규약: SHOP 칸·단계, CHOICES의 가격과 잔액, 골드 기록, 거절 코드. */
 class ShopMessageTest {
 
     private final MessageCodec codec = new MessageCodec();

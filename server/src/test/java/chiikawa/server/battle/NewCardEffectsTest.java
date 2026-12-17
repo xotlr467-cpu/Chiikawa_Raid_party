@@ -14,7 +14,7 @@ import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 017 신규 카드: 뽑기, 다음 공격, 다음 턴 기력, 소멸. */
+/** 신규 카드: 뽑기, 다음 공격, 다음 턴 기력, 소멸. */
 class NewCardEffectsTest {
 
     private static final String M = "@MONSTER";

@@ -3,7 +3,7 @@ package chiikawa.common.model;
 import java.util.List;
 
 /**
- * 몬스터 종류 (data-model 4번). 이름은 메시지에 그대로 쓰므로 공백·콜론·쉼표를 넣지 않는다.
+ * 몬스터 종류. 이름은 메시지에 그대로 쓰므로 공백·콜론·쉼표를 넣지 않는다.
  * 그림 파일 이름은 종류 키와 같다(예: {@code images/monster/GOBLIN.png}).
  */
 public enum MonsterKind {
@@ -49,7 +49,7 @@ public enum MonsterKind {
         return maxHpByPlayers.get(playerCount - 1);
     }
 
-    /** 강화를 빼고 한 번의 공격으로 한 사람이 받는 가장 큰 피해 (FR-013 비교용). */
+    /** 강화를 빼고 한 번의 공격으로 한 사람이 받는 가장 큰 피해. */
     public int strongestHit() {
         return pattern.stream().mapToInt(MonsterAction::hit).max().orElse(0);
     }

@@ -18,7 +18,7 @@ import chiikawa.common.model.CardKind;
 import chiikawa.common.model.Character;
 import java.util.List;
 
-/** 캐릭터별 시작 덱. 장수는 spec.md "카드와 몬스터 기준값" 표를 따른다. */
+/** 캐릭터별 시작 덱. */
 final class StartingDecks {
 
     private StartingDecks() {

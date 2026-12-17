@@ -11,7 +11,7 @@ import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 004 FR-023: 강화된 카드는 강화 효과로 처리한다. */
+/** 강화된 카드는 강화 효과로 처리한다. */
 class EffectResolverUpgradeTest {
 
     private static final String M = "@MONSTER";

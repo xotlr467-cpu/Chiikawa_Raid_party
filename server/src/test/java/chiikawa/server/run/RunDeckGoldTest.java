@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** 018: 개인 DECK에 받는 사람의 지금 골드 잔액이 붙는다. */
+/** 개인 DECK에 받는 사람의 지금 골드 잔액이 붙는다. */
 class RunDeckGoldTest {
 
     private static final RunMap MAP = new RunMap(List.of(

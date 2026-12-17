@@ -61,7 +61,7 @@ public final class WindowRunSmoke {
                     var me = session.me().orElseThrow();
                     if (me.character() == null) session.select(character);
                     else if (!me.ready()) session.ready();
-                    // 012: 방장 창은 확인 창에서 예를 고른 것처럼 시작한다. 방장이 아니면 시작하지 못한다.
+                    // 방장 창은 확인 창에서 예를 고른 것처럼 시작한다. 방장이 아니면 시작하지 못한다.
                     else if (session.canStart()) session.startGame();
                 }
                 case MAP -> {

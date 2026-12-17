@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class CardKindTest {
 
-    /** data-model 3번 표: 키|이름|비용|대상|효과|설명|강화 효과|강화 설명 */
+    /** 키|이름|비용|대상|효과|설명|강화 효과|강화 설명 */
     private static final String[] TABLE = {
         "KONG|콩|1|MONSTER|DAMAGE:5:1:false|피해 5|DAMAGE:8:1:false|피해 8",
         "GUARD|막기|1|ALLY|SHIELD:6:1:false|보호막 6|SHIELD:9:1:false|보호막 9",
@@ -42,7 +42,7 @@ class CardKindTest {
             + "|DAMAGE:6:1:false,SHIELD:2:1:true|피해 6, 자신 보호막 2",
         "RAMPAGE|날뛰기|2|MONSTER|DAMAGE:5:3:false,GAIN_ENERGY:1:1:true|피해 5 × 3번, 기력 +1"
             + "|DAMAGE:6:3:false,GAIN_ENERGY:1:1:true|피해 6 × 3번, 기력 +1",
-        // 017: 보상 후보 15종. 특수 효과 없이 모든 효과가 강화된다 (뽑기·다음 턴 기력은 그대로, 다음 공격 +2).
+        // 보상 후보 15종. 특수 효과 없이 모든 효과가 강화된다 (뽑기·다음 턴 기력은 그대로, 다음 공격 +2).
         "RICE_BALL|주먹밥|1|ALLY|HEAL:5:1:false|회복 5|HEAL:8:1:false|회복 8",
         "COURAGE|용기 내기|1|SELF|SHIELD:5:1:true,DRAW:1:1:true|자신 보호막 5, 카드 1장 뽑기"
             + "|SHIELD:8:1:true,DRAW:1:1:true|자신 보호막 8, 카드 1장 뽑기",
@@ -67,7 +67,7 @@ class CardKindTest {
         "FINISH|초필살 야하!|3|MONSTER|DAMAGE:5:6:false|피해 5 × 6번|DAMAGE:6:6:false|피해 6 × 6번",
     };
 
-    /** 017 신규 카드 15종. 특수 효과가 없다. */
+    /** 신규 카드 15종. 특수 효과가 없다. */
     private static final Set<CardKind> SERIES_017 = Set.of(CardKind.RICE_BALL, CardKind.COURAGE, CardKind.TEARS,
             CardKind.PROTECT, CardKind.HEART, CardKind.PLAN, CardKind.STRIKE, CardKind.SONG, CardKind.FOCUS,
             CardKind.FRIENDSHIP, CardKind.CARROT, CardKind.URYAYA, CardKind.SPIN, CardKind.FRENZY, CardKind.FINISH);
@@ -140,7 +140,7 @@ class CardKindTest {
             List<CardRarity> special = CardKind.pool(character).stream().filter(kind -> !SERIES_017.contains(kind))
                     .map(CardKind::rarity).filter(CardRarity::special).sorted().toList();
             assertEquals(List.of(CardRarity.RARE, CardRarity.LEGENDARY), special, character.name());
-            // 017: 캐릭터마다 기본 2, 희귀 2, 전설 1
+            // 캐릭터마다 기본 2, 희귀 2, 전설 1
             List<CardRarity> added = CardKind.pool(character).stream().filter(SERIES_017::contains)
                     .map(CardKind::rarity).sorted().toList();
             assertEquals(List.of(CardRarity.BASIC, CardRarity.BASIC, CardRarity.RARE, CardRarity.RARE,

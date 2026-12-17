@@ -48,7 +48,7 @@ public final class ConsoleClient {
     private ServerConnection connection;
     private Stage stage;
     private boolean gameStarted;
-    /** 012: 방장이 start를 입력해 확인 답(y/n)을 기다린다. 그사이 조건이 깨지면 취소한다. */
+    /** 방장이 start를 입력해 확인 답(y/n)을 기다린다. 그사이 조건이 깨지면 취소한다. */
     private boolean confirmingStart;
     /** 첫 투표 때 한 번만 지도를 저절로 보인다. 그 뒤로는 map 명령으로 본다. */
     private boolean mapShown;
@@ -306,7 +306,7 @@ public final class ConsoleClient {
         }
     }
 
-    /** 019: 방장만 로비에서 난이도를 바꾼다. 바뀐 값은 서버의 ROOM_STATE로 모두에게 보인다. */
+    /** 방장만 로비에서 난이도를 바꾼다. 바뀐 값은 서버의 ROOM_STATE로 모두에게 보인다. */
     private void changeDifficulty(String[] command) throws IOException {
         var difficulty = command.length == 2 ? Difficulty.fromName(command[1]) : java.util.Optional.<Difficulty>empty();
         if (difficulty.isEmpty()) {
@@ -322,7 +322,7 @@ public final class ConsoleClient {
         return "난이도: " + difficulty.displayName() + " (적 최대 HP " + difficulty.hpPercent() + "%)";
     }
 
-    /** 012: 방장이고 모두 준비했을 때만 확인을 묻는다. 실제 시작 여부는 서버가 다시 검사한다. */
+    /** 방장이고 모두 준비했을 때만 확인을 묻는다. 실제 시작 여부는 서버가 다시 검사한다. */
     private void askStart() {
         if (!view.isLeader()) {
             output.println("방장만 게임을 시작할 수 있습니다 (방장: " + view.leader() + ")");
@@ -487,7 +487,7 @@ public final class ConsoleClient {
             case HAND -> battle.accept(message);
             case DECK -> run.accept(message);
             case BATTLE_END -> {
-                // 004: 전투 하나의 끝이다. 판의 끝은 RUN_STATE로 안다.
+                // 전투 하나의 끝이다. 판의 끝은 RUN_STATE로 안다.
                 battle.accept(message);
                 output.println(battle.result().equals("VICTORY") ? "전투 승리!" : "전투 패배…");
             }
@@ -589,7 +589,7 @@ public final class ConsoleClient {
         StringBuilder roads = new StringBuilder("길:");
         run.edges().forEach(edge -> roads.append(" ").append(edge.from()).append("→").append(edge.to()));
         output.println(roads);
-        // 018: 서버가 알려 준 내 잔액. 받은 적이 없으면(예전 서버) 보이지 않는다.
+        // 서버가 알려 준 내 잔액. 받은 적이 없으면(예전 서버) 보이지 않는다.
         run.gold().ifPresent(gold -> output.println("내 골드 " + gold));
     }
 

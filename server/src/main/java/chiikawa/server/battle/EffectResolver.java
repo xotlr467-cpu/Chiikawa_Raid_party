@@ -28,12 +28,12 @@ final class EffectResolver {
         return resolve(CardRef.of(kind), user, targets, monster);
     }
 
-    /** 강화된 카드는 강화 효과로 처리한다 (004 FR-023). */
+    /** 강화된 카드는 강화 효과로 처리한다. */
     static List<EffectEntry> resolve(CardRef card, BattlePlayer user, List<BattlePlayer> targets, Monster monster) {
         List<EffectEntry> log = new ArrayList<>();
         boolean attacked = false;
         int attackBonus = 0;
-        // 021: 피해 효과가 있는 카드가 공격 카드다. 우사기의 이번 차례 세 번째 공격 카드면 타격당 +3.
+        // 피해 효과가 있는 카드가 공격 카드다. 우사기의 이번 차례 세 번째 공격 카드면 타격당 +3.
         boolean attackCard = card.effects().stream().anyMatch(e -> e.kind() == EffectKind.DAMAGE);
         int passiveBonus = attackCard ? user.countAttackCard() : 0;
         for (CardEffect effect : card.effects()) {
@@ -41,7 +41,7 @@ final class EffectResolver {
             switch (effect.kind()) {
                 case DAMAGE -> {
                     if (!attacked) {
-                        // 017: "다음 공격 +N"은 이 카드의 공격에 쓰이고 사라진다. 같은 카드의 뒤 효과가 새로 걸 수 있다.
+                        // "다음 공격 +N"은 이 카드의 공격에 쓰이고 사라진다. 같은 카드의 뒤 효과가 새로 걸 수 있다.
                         attackBonus = user.nextAttackBonus();
                         user.setNextAttackBonus(0);
                     }

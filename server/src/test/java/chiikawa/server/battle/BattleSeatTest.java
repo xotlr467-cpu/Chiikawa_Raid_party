@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** 004: 판이 넘겨 준 시작값(Seat)과 몬스터 종류로 시작하는 전투. */
+/** 판이 넘겨 준 시작값(Seat)과 몬스터 종류로 시작하는 전투. */
 class BattleSeatTest {
 
     private static List<Card> deck(String prefix, CardKind kind, int count) {

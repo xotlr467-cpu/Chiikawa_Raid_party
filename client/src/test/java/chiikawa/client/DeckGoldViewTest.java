@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** 018: 개인 DECK의 골드 잔액을 받은 값 그대로 보관한다. 항목이 없으면 기존 값을 유지한다. */
+/** 개인 DECK의 골드 잔액을 받은 값 그대로 보관한다. 항목이 없으면 기존 값을 유지한다. */
 class DeckGoldViewTest {
 
     private static final List<HandCard> CARDS = List.of(new HandCard("c1", CardRef.of(CardKind.RAMPAGE)));

@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** 014 상점: 승리 골드, 카드 한 장 구매 또는 무료 지나가기, 서버 검증과 마감. */
+/** 상점: 승리 골드, 카드 한 장 구매 또는 무료 지나가기, 서버 검증과 마감. */
 class RunShopTest {
 
     /** 1-1 전투 → 2-1 상점 → 3-1 중간보스 → 4-1 전투 → 5-1 최종보스. 길이 하나라 투표가 없다. */

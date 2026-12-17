@@ -69,7 +69,7 @@ class BattleIntegrationTest {
         for (Peer joined : peers) { joined.read(MessageType.ROOM_STATE); }
         return peer;
     }
-    /** 004: 게임이 시작되면 지도와 투표가 오고, 모두 1-1(1층 첫 칸, 일반 전투)에 투표하면 전투가 열린다. */
+    /** 게임이 시작되면 지도와 투표가 오고, 모두 1-1(1층 첫 칸, 일반 전투)에 투표하면 전투가 열린다. */
     private void openFirstBattle() throws Exception {
         for (Peer peer : peers) {
             peer.read(MessageType.RUN_MAP);
@@ -285,7 +285,7 @@ class BattleIntegrationTest {
                         assertEquals("", message.field(Message.TURN).orElseThrow());
                         assertEquals("0", message.field(Message.TIME_LEFT_MS).orElseThrow());
                         if (end.field(Message.RESULT).orElseThrow().equals("DEFEAT")) {
-                            // 004: 전원이 쓰러지면 판도 끝난다
+                            // 전원이 쓰러지면 판도 끝난다
                             chiikawa.common.protocol.ResultStats.fromMessage(peer.read(MessageType.RUN_STATS));
                             assertEquals("DEFEAT", peer.read(MessageType.RUN_STATE).field(Message.PHASE).orElseThrow());
                         }

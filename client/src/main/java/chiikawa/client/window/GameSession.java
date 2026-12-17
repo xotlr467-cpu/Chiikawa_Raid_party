@@ -108,7 +108,7 @@ public final class GameSession {
         @Override public String toString() { return "[" + nickname + "] " + text; }
     }
     private final List<ChatEntry> chatEntries = new ArrayList<>();
-    /** 이 방에서 받은 채팅 수. 100개 상한과 관계없이 늘고, 접속 화면으로 돌아가면 0이다 (007). */
+    /** 이 방에서 받은 채팅 수. 100개 상한과 관계없이 늘고, 접속 화면으로 돌아가면 0이다. */
     private int chatReceived;
     private long lastRttMs = -1;
 
@@ -230,7 +230,7 @@ public final class GameSession {
 
     public void skip() { choose(Message.SKIP); }
 
-    /** 014: 서버가 알려 준 잔액으로 살 수 있는 후보인지. 상점이 아닌 후보는 언제나 참이다. 최종 판단은 서버가 한다. */
+    /** 서버가 알려 준 잔액으로 살 수 있는 후보인지. 상점이 아닌 후보는 언제나 참이다. 최종 판단은 서버가 한다. */
     public boolean canAfford(String option) {
         return run.priceOf(option).map(price -> run.gold().orElse(0) >= price).orElse(true);
     }
@@ -318,7 +318,7 @@ public final class GameSession {
         return room.players().stream().filter(entry -> entry.nickname().equals(nickname)).findFirst();
     }
 
-    // 접속·로비 조작 (contracts/screens.md 1·2번)
+    // 접속·로비 조작
 
     /** 접속 버튼. 앞뒤 공백은 뺀다. 닉네임 규칙은 서버가 판단한다. */
     public void connect(String host, String portText, String nickname) {
@@ -370,7 +370,7 @@ public final class GameSession {
         sound(SoundCue.TAP);
         outbox.send(Message.select(character));
         if (me().map(PlayerEntry::ready).orElse(false)) {
-            // 서버가 거절하지만, 무엇을 하면 되는지 먼저 알려 준다(FR-005).
+            // 서버가 거절하지만, 무엇을 하면 되는지 먼저 알려 준다.
             notice = new Notice(UNREADY_FIRST_TEXT, Notice.Kind.INFO);
         }
         changed();
@@ -392,12 +392,12 @@ public final class GameSession {
         request(Message.unready());
     }
 
-    /** 012: 방장에게만 시작 단추를 보인다. */
+    /** 방장에게만 시작 단추를 보인다. */
     public boolean showsStart() {
         return screen == ScreenState.LOBBY && room.isLeader();
     }
 
-    /** 012: 방장이고 지금 방의 모두가 준비했으며 보낸 START의 답을 기다리지 않을 때. 서버가 다시 검사한다. */
+    /** 방장이고 지금 방의 모두가 준비했으며 보낸 START의 답을 기다리지 않을 때. 서버가 다시 검사한다. */
     public boolean canStart() {
         return screen == ScreenState.LOBBY && !startPending && room.canStart();
     }
@@ -544,7 +544,7 @@ public final class GameSession {
                     sound(SoundCue.BATTLE_WIN);
                 }
             }
-            // 004: BATTLE_END는 전투 하나의 끝이다. 결과 화면은 판이 끝났을 때(RUN_STATE)만 연다.
+            // BATTLE_END는 전투 하나의 끝이다. 결과 화면은 판이 끝났을 때(RUN_STATE)만 연다.
             case RUN_STATE -> {
                 RunPhase phase = run.phase().orElseThrow();
                 if (!previousPhase.equals(run.phase()) || !run.waiting().contains(room.nickname()) || screen != ScreenState.CHOICE
@@ -692,7 +692,7 @@ public final class GameSession {
         lastRttMs = -1;
         chatEntries.clear();
         chatReceived = 0;
-        // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다 (SC-009).
+        // 다시 접속할 때 지난 방·전투 값이 섞이지 않게 새로 만든다.
         room = new RoomView();
         battle = new BattleView();
         run = new RunView();

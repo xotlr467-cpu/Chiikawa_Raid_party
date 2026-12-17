@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** 014: 상점 후보의 가격·잔액을 받은 값 그대로 보관하고, 골드·구매 기록을 한국어로 보여 준다. */
+/** 상점 후보의 가격·잔액을 받은 값 그대로 보관하고, 골드·구매 기록을 한국어로 보여 준다. */
 class ShopViewTest {
 
     private static final List<ChoiceOption> OPTIONS = List.of(

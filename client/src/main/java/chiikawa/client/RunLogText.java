@@ -49,7 +49,7 @@ public final class RunLogText {
         };
     }
 
-    /** 014: 값은 {@code 카드키:가격}. */
+    /** 값은 {@code 카드키:가격}. */
     private static String buy(String target, String value) {
         int colon = value.lastIndexOf(':');
         if (colon < 0) return target + " 상점에서 카드 구매: " + CardRef.parse(value).displayName();

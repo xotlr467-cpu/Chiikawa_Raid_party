@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** 전투 승리 보상 후보 (004 data-model 6번, research 8번). */
+/** 전투 승리 보상 후보. */
 final class Rewards {
 
     static final int COUNT = 3;
@@ -19,7 +19,7 @@ final class Rewards {
 
     /**
      * 캐릭터의 카드 묶음에서 서로 다른 3종을 등급 가중치에 따라 무작위로 고른다(기본이 가장 흔하고 전설이 가장 드물다).
-     * 중간보스 보상은 높은 등급 가중치가 조금 오르고, 그중 한 장을 강화된 카드로 한다(FR-018).
+     * 중간보스 보상은 높은 등급 가중치가 조금 오르고, 그중 한 장을 강화된 카드로 한다.
      * 번호는 {@code r1}~{@code r3}.
      */
     static List<ChoiceOption> offer(Character character, boolean midBoss, Random random) {

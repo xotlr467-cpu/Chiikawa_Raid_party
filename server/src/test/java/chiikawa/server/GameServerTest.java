@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Timeout;
 
 /**
  * 실제 소켓으로 서버의 기본 동작(세션, 메시지 변환 연결, 연결 닫기)을 확인한다.
- * 방 규칙 시나리오 전체는 jy의 GameServerIntegrationTest(T028·T035·T040)에서 확인한다.
+ * 방 규칙 시나리오 전체는 jy의 GameServerIntegrationTest에서 확인한다.
  */
 @Timeout(10)
 class GameServerTest {

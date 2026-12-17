@@ -348,7 +348,7 @@ class GameLoopTest {
         }
     }
 
-    // ---- 012 방장 시작 ----
+    // ---- 방장 시작 ----
 
     private FakeConnection ready(String nickname, Character character) {
         FakeConnection connection = joined(nickname);

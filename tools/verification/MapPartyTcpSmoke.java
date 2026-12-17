@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 013 지도 동료 HP를 실제 TCP 서버와 창 세션(GameSession)으로 확인한다. 화면 입력 없이 WindowRunSmoke.Peer가 판을 끝까지 진행한다.
+ * 지도 동료 HP를 실제 TCP 서버와 창 세션(GameSession)으로 확인한다. 화면 입력 없이 WindowRunSmoke.Peer가 판을 끝까지 진행한다.
  * 확인: 투표 RUN_STATE마다 party가 있고, 모든 창이 같은 값을 받으며, 서버가 따로 보낸 값(BATTLE_STATE의 HP, REVIVE·HEAL 기록)과
  * 맞고, 휴식 회복은 최대 HP의 30%(내림, 최대 HP 넘지 않음)이며, 투표 밖 단계엔 party가 없고, 줄은 1024바이트 안이다.
  * 인자: 인원(1~3) [drop]. drop이면 두 번째 지도에서 마지막 사람의 연결을 끊고 남은 창이 LEFT로 보는지 확인한다.

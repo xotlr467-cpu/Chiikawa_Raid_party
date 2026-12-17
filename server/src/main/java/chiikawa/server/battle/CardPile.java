@@ -49,7 +49,7 @@ final class CardPile {
         discard.add(card);
     }
 
-    /** 017: 손패의 카드 한 장을 이번 전투에서 없앤다 (소멸). 덱·버린 더미로 돌아오지 않는다. */
+    /** 손패의 카드 한 장을 이번 전투에서 없앤다 (소멸). 덱·버린 더미로 돌아오지 않는다. */
     void exhaust(Card card) {
         if (!hand.remove(card)) {
             throw new IllegalArgumentException("손패에 없는 카드: " + card.id());

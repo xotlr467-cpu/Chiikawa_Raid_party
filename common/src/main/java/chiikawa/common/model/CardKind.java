@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import static chiikawa.common.model.EffectKind.*;
 import static chiikawa.common.model.TargetKind.*;
 
-/** 명세의 카드 기준값과 강화 규칙. 상태 계산과 효과 적용은 포함하지 않는다. */
+/** 카드 기준값과 강화 규칙. 상태 계산과 효과 적용은 포함하지 않는다. */
 public enum CardKind {
     KONG("콩",1,MONSTER,"피해 5",new CardEffect(DAMAGE,5,1,false)),
     GUARD("막기",1,ALLY,"보호막 6",new CardEffect(SHIELD,6,1,false)),
@@ -22,7 +22,7 @@ public enum CardKind {
     DODGE("피하기",1,SELF,"자신 보호막 6",new CardEffect(SHIELD,6,1,true)),
     FLURRY("난타",2,MONSTER,"피해 4 × 3번",new CardEffect(DAMAGE,4,3,false)),
     URA("우라!",0,SELF,"기력 +1, 자신 HP 1 잃음",new CardEffect(GAIN_ENERGY,1,1,true),new CardEffect(LOSE_HP,1,1,true)),
-    // 004: 보상으로만 얻는 카드 (캐릭터마다 2종). 희귀는 작은 부가 효과, 전설은 기력 1을 돌려받는다.
+    // 보상으로만 얻는 카드 (캐릭터마다 2종). 희귀는 작은 부가 효과, 전설은 기력 1을 돌려받는다.
     // 특수 효과는 강화(v2, v3)해도 수치가 그대로이다.
     TEARY_PUNCH("울먹 펀치",1,MONSTER,"피해 4, 자신 보호막 3",CardRarity.RARE,
             new Special("자신 회복 2",new CardEffect(HEAL,2,1,true)),
@@ -42,7 +42,7 @@ public enum CardKind {
     RAMPAGE("날뛰기",2,MONSTER,"피해 5 × 3번",CardRarity.LEGENDARY,
             new Special("기력 +1",new CardEffect(GAIN_ENERGY,1,1,true)),
             new CardEffect(DAMAGE,5,3,false)),
-    // 017: 보상 후보에만 더하는 카드 15종 (캐릭터마다 기본 2, 희귀 2, 전설 1). 특수 효과 없이 모든 효과가 강화된다.
+    // 보상 후보에만 더하는 카드 15종 (캐릭터마다 기본 2, 희귀 2, 전설 1). 특수 효과 없이 모든 효과가 강화된다.
     RICE_BALL("주먹밥",1,ALLY,"회복 5",new CardEffect(HEAL,5,1,false)),
     COURAGE("용기 내기",1,SELF,"자신 보호막 5, 카드 1장 뽑기",
             new CardEffect(SHIELD,5,1,true),new CardEffect(DRAW,1,1,true)),
@@ -86,7 +86,7 @@ public enum CardKind {
         this(displayName, cost, target, description, CardRarity.BASIC, null, effects);
     }
 
-    /** 017: 등급만 있고 특수 효과가 없는 카드. */
+    /** 등급만 있고 특수 효과가 없는 카드. */
     CardKind(String displayName,int cost,TargetKind target,String description,CardRarity rarity,CardEffect... effects) {
         this(displayName, cost, target, description, rarity, null, effects);
     }
@@ -164,9 +164,9 @@ public enum CardKind {
     }
 
     /**
-     * 강화 규칙 (data-model 3번): 피해·보호막·회복 +3, 여러 번 때리는 피해는 한 번에 +1,
+     * 강화 규칙: 피해·보호막·회복 +3, 여러 번 때리는 피해는 한 번에 +1,
      * 강화(BUFF) +2, 기력 +1, HP 잃기는 그대로.
-     * 017: 다음 공격 +2, 카드 뽑기와 다음 턴 기력은 그대로 (무한 뽑기·기력 폭주 방지).
+     * 다음 공격 +2, 카드 뽑기와 다음 턴 기력은 그대로 (무한 뽑기·기력 폭주 방지).
      */
     private static CardEffect upgrade(CardEffect effect) {
         int bonus = switch (effect.kind()) {

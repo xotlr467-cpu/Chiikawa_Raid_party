@@ -20,7 +20,6 @@ import java.util.Random;
 
 /**
  * 전투 규칙. 소켓·스레드·시간을 모르는 순수 로직이며, 게임 스레드(GameLoop)에서만 호출한다.
- * 상태 전이와 요청별 검사 순서는 specs/002-ts-turn-battle/data-model.md를 그대로 따른다.
  * 무작위는 생성자로 받은 random만 쓴다.
  */
 public final class Battle {
@@ -50,7 +49,7 @@ public final class Battle {
     private BattlePlayer intentTarget;
 
     /**
-     * 002 전투: 시작 덱, 최대 HP, 데카츠요으로 시작한다. 시험에서 쓴다.
+     * 전투: 시작 덱, 최대 HP, 데카츠요으로 시작한다. 시험에서 쓴다.
      *
      * @param roomPlayers 방 플레이어 (들어온 순서, 1~3명, 모두 캐릭터를 고른 상태)
      * @param random      덱 섞기와 몬스터 대상 고르기에 쓴다
@@ -60,7 +59,7 @@ public final class Battle {
     }
 
     /**
-     * 004: 판이 넘겨 준 시작값으로 전투를 만든다. 몬스터 HP는 연결된 사람 수로 정한다.
+     * 판이 넘겨 준 시작값으로 전투를 만든다. 몬스터 HP는 연결된 사람 수로 정한다.
      *
      * @param seats 들어온 순서, 1~3명. 싸울 수 있는 사람이 한 명 이상
      */
@@ -81,7 +80,7 @@ public final class Battle {
         this(seats, monsterKind, random, statistics, openingShield, rescue, Difficulty.DEFAULT);
     }
 
-    /** 019: 난이도에 따라 몬스터 최대 HP에 배율을 건다. */
+    /** 난이도에 따라 몬스터 최대 HP에 배율을 건다. */
     public Battle(List<Seat> seats, MonsterKind monsterKind, Random random, RunStatistics statistics,
                   int openingShield, TeamRescue rescue, Difficulty difficulty) {
         this.rescue = rescue;
@@ -202,7 +201,7 @@ public final class Battle {
     }
 
     /**
-     * 카드 사용. 검사 순서는 data-model.md "요청별 검사 순서"의 PLAY이다.
+     * 카드 사용.
      *
      * @param target 대상. 생략했으면 null
      */
@@ -260,7 +259,7 @@ public final class Battle {
         return accepted(List.of(log));
     }
 
-    /** 턴 종료. 검사 순서는 data-model.md "요청별 검사 순서"의 END_TURN이다. */
+    /** 턴 종료. */
     public BattleResult endTurn(String nickname) {
         return rejectUnlessTurnOf(nickname).orElseGet(() -> finishTurn(new ArrayList<>()));
     }
@@ -384,7 +383,7 @@ public final class Battle {
         }
     }
 
-    /** 021: 라운드 시작 패시브(치이카와 보호막). 시작 보호막(유물)과 합산된다. */
+    /** 라운드 시작 패시브(치이카와 보호막). 시작 보호막(유물)과 합산된다. */
     private void applyRoundStartPassives() {
         for (BattlePlayer player : players) {
             player.applyRoundStartPassive();

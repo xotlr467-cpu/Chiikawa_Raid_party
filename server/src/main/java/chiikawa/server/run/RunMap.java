@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * 한 판의 지도 (004 data-model 2번). 판마다 새로 만들고 판 도중에는 바뀌지 않는다.
+ * 한 판의 지도. 판마다 새로 만들고 판 도중에는 바뀌지 않는다.
  * 칸 번호는 {@code 층-순서}이고, 길은 아래 층에서 위 층으로만 간다.
  */
 public record RunMap(List<MapNode> nodes, List<MapEdge> edges) {

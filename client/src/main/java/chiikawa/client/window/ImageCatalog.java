@@ -19,8 +19,8 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 
 /**
- * 그림 읽기 (data-model 6번). 한 번 읽은 결과는 실패도 기억해 다시 읽지 않는다.
- * 그림이 없거나 읽지 못하면 이름 글자와 색 칸으로 대신 보여 준다(FR-025). 화면 스레드에서만 쓴다.
+ * 그림 읽기. 한 번 읽은 결과는 실패도 기억해 다시 읽지 않는다.
+ * 그림이 없거나 읽지 못하면 이름 글자와 색 칸으로 대신 보여 준다. 화면 스레드에서만 쓴다.
  * 단, 모션 GIF는 MotionLoader가 미리 읽기 작업 줄에서도 풀어 읽는다(첫 재생 때 화면이 멈추지 않게).
  */
 public final class ImageCatalog {

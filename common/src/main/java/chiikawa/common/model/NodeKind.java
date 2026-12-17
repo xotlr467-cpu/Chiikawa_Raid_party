@@ -9,7 +9,7 @@ public enum NodeKind {
     EVENT("숲속 상인", false),
     DECK_CAMP("숲속 쉼터", false),
     AMBUSH("갈림길 매복", false),
-    /** 014: 개인 골드로 카드 한 장을 사거나 그냥 지나가는 칸. */
+    /** 개인 골드로 카드 한 장을 사거나 그냥 지나가는 칸. */
     SHOP("상점", false),
     SPRING("맑은 샘", false),
     SHRINE("오래된 제단", false),
@@ -35,7 +35,7 @@ public enum NodeKind {
         return displayName;
     }
 
-    /** 도착하면 팀 투표를 여는 이벤트 칸인지 (기존 3종 + 016 추가 9종). */
+    /** 도착하면 팀 투표를 여는 이벤트 칸인지 (총 12종). */
     public boolean isTeamEvent() {
         return switch (this) {
             case EVENT, DECK_CAMP, AMBUSH, SPRING, SHRINE, ACORN_NEST, SPORE_CAVE, CHIMERA_LAIR, TRAINING, LIBRARY,

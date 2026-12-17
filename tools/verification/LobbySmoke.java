@@ -73,7 +73,7 @@ public class LobbySmoke {
     static void started(App... peers) throws Exception {
         for (App p : peers) { p.await("게임 시작!"); p.await("지도를 받았습니다"); }
     }
-    /** 012: 방장 콘솔에서 start → 확인 y. 마지막 준비가 아직 안 보였으면 잠시 뒤 다시 묻는다. */
+    /** 방장 콘솔에서 start → 확인 y. 마지막 준비가 아직 안 보였으면 잠시 뒤 다시 묻는다. */
     static void leaderStart(App leader) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
         while (System.nanoTime() < deadline) {
@@ -114,7 +114,7 @@ public class LobbySmoke {
             for (App p:List.of(a,b,c)) if (p.transcript.stream().anyMatch(s->s.contains("게임 시작!")))
                 throw new AssertionError("premature start");
             c.send("ready"); allLobby(a,b,c);
-            // 012: 모두 준비해도 자동으로 시작하지 않는다. 방장 아닌 사람은 시작할 수 없고, 아니요는 아무것도 보내지 않는다.
+            // 모두 준비해도 자동으로 시작하지 않는다. 방장 아닌 사람은 시작할 수 없고, 아니요는 아무것도 보내지 않는다.
             a.seen("start로 게임을 시작하세요"); b.seen("방장(ts)이 시작하기를 기다리고 있습니다");
             b.send("start"); b.await("방장만 게임을 시작할 수 있습니다 (방장: ts)");
             a.send("start"); a.await("게임을 시작하시겠습니까?"); a.send("n"); a.await("시작을 취소했습니다");

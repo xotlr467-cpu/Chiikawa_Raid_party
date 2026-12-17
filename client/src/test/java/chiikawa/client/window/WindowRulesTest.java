@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 화면에 무엇을 보일지 정하는 판단 클래스는 JavaFX를 모르고 JUnit으로만 시험한다 (research 6번). */
+/** 화면에 무엇을 보일지 정하는 판단 클래스는 JavaFX를 모르고 JUnit으로만 시험한다. */
 class WindowRulesTest {
     private static final Path SOURCES = Path.of("src", "main", "java", "chiikawa", "client");
 

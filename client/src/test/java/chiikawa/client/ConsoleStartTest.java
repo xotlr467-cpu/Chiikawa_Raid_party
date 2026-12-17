@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-/** 012: 콘솔의 방장 시작. start → 확인(y/n) → START. 확인 중 조건이 깨지면 보내지 않는다. */
+/** 콘솔의 방장 시작. start → 확인(y/n) → START. 확인 중 조건이 깨지면 보내지 않는다. */
 @Timeout(10)
 class ConsoleStartTest {
     private interface Script {

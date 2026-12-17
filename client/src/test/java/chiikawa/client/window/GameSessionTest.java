@@ -108,7 +108,7 @@ class GameSessionTest {
         assertEquals("태식", session.battle().turn());
         assertTrue(session.battle().isMyTurn());
 
-        // 004: 전투 하나가 끝나도 판이 이어지면 결과 화면으로 가지 않는다.
+        // 전투 하나가 끝나도 판이 이어지면 결과 화면으로 가지 않는다.
         session.accept(Message.battleEnd("DEFEAT"));
         assertEquals(ScreenState.BATTLE, session.screen());
 
@@ -227,7 +227,7 @@ class GameSessionTest {
         assertEquals("방이 가득 찼습니다", session.notice().orElseThrow().text());
     }
 
-    // US1 접속·로비 (T013)
+    // 접속·로비
 
     @Test
     void connectOpensConnectionAndSendsHello() {
@@ -366,7 +366,7 @@ class GameSessionTest {
         assertTrue(session.notice().isEmpty());
     }
 
-    // US4 결과·나가기 (T029)
+    // 결과·나가기
 
     private void playUntilEnd(String result) {
         session.connect("localhost", "5000", "태식");
@@ -411,7 +411,7 @@ class GameSessionTest {
         assertEquals(2, outbox.connected.size());
         assertEquals(Message.helloWithResume("태식"), outbox.sent.get(outbox.sent.size() - 1));
 
-        // 새 방에서 다시 전투까지 간다 (SC-009).
+        // 새 방에서 다시 전투까지 간다.
         enterLobby().forEach(session::accept);
         session.accept(battleState("태식"));
         assertEquals(ScreenState.BATTLE, session.screen());

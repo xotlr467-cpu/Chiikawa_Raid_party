@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 채팅 목록의 접힘/펼침, 안 읽은 글 수, 접힌 동안 받은 새 글 (007 data-model 3번).
+ * 채팅 목록의 접힘/펼침, 안 읽은 글 수, 접힌 동안 받은 새 글.
  * 화면 요소를 갖지 않아 화면 없이 시험한다. 창의 화면 스레드에서만 쓴다.
  */
 final class ChatFold {

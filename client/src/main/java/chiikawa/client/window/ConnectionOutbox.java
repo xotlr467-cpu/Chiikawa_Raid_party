@@ -14,7 +14,7 @@ import java.util.function.LongConsumer;
 import javafx.application.Platform;
 
 /**
- * 창과 ServerConnection 사이의 다리 (research 5번).
+ * 창과 ServerConnection 사이의 다리.
  * 연결과 보내기는 보내기 전용 스레드 하나에서 하고, 받은 메시지와 끊김은 Platform.runLater로 화면 스레드에 넘긴다.
  * 닫았거나 새로 접속한 뒤에 옛 연결에서 늦게 도착한 메시지는 버린다.
  */
@@ -103,7 +103,7 @@ final class ConnectionOutbox implements Outbox {
         }
     }
 
-    /** 창을 닫을 때: 접속 중이면 LEAVE를 보내고 닫는다. 보내기 스레드가 일을 마칠 때까지 잠깐 기다린다(FR-019). */
+    /** 창을 닫을 때: 접속 중이면 LEAVE를 보내고 닫는다. 보내기 스레드가 일을 마칠 때까지 잠깐 기다린다. */
     void shutdown() {
         ServerConnection connection = active.getAndSet(null);
         if (connection != null) {

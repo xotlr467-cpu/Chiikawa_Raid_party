@@ -3,7 +3,7 @@ package chiikawa.common.protocol;
 import java.util.Optional;
 
 /**
- * 027 상점 확장: CHOOSE의 option에 카드 후보 번호 대신 넣는 특수 키와 가격.
+ * 상점 확장: CHOOSE의 option에 카드 후보 번호 대신 넣는 특수 키와 가격.
  * 카드 1장 구매·회복·카드 제거·유물 구매·{@link Message#SKIP}은 상점 한 번에 한 번만 하는 최종 행동이고,
  * 새로고침은 최종 행동 전에 한 번만 할 수 있다. 가격은 서버와 클라이언트가 함께 쓰며 최종 판단은 서버가 한다.
  */

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 전투 한 번의 시작값이자 끝난 뒤의 결과 (004 research 2번).
+ * 전투 한 번의 시작값이자 끝난 뒤의 결과.
  * 보호막·강화·기력은 전투마다 0에서 시작하므로 담지 않는다.
  *
  * @param connected 끊긴 사람은 LEFT로 시작해 차례를 받지 않는다
