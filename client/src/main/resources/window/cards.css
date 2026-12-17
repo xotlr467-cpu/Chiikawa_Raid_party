@@ -1,0 +1,173 @@
+/*
+ * 전투 손패 · 보상 카드 전용 소장용 카드 틀 (CardFrame이 붙이는 .art-card 범위에만 적용).
+ * 모든 규칙을 ".root .button.hand-card.art-card"로 시작해 game.css의 손패/보상 카드 규칙보다
+ * 항상 구체적이게 한다(스타일시트 등록 순서와 무관).
+ * 테두리는 -fx-border 대신 배경 겹으로 그려 카드 크기와 내용 자리를 바꾸지 않는다.
+ * 겹 순서: 바깥 금박선 · 크림 틈 · 안쪽 금박선 · 종이.
+ */
+
+/* ── 등급별 색 (기본 밤색 황동 · 희귀 청록 · 전설 금빛) ── */
+.root .button.hand-card.art-card {
+    art-outer: #6b4526;
+    art-gap: #f5e4c0;
+    art-line: #b98a42;
+    art-wash: #f3e4c6;
+    art-glow: rgba(74, 48, 24, 0.30);
+}
+.root .button.hand-card.art-card.art-rarity-rare {
+    art-outer: #1e5f5b;
+    art-gap: #e3f1ea;
+    art-line: #4a9f97;
+    art-wash: #dcefe8;
+    art-glow: rgba(30, 95, 91, 0.38);
+}
+.root .button.hand-card.art-card.art-rarity-legendary {
+    art-outer: #8e5f10;
+    art-gap: #fff1c8;
+    art-line: #dcaa3c;
+    art-wash: #fbecc0;
+    art-glow: rgba(214, 154, 28, 0.55);
+}
+
+/* ── 틀 ── */
+.root .button.hand-card.art-card {
+    -fx-padding: 8 10;
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-background-color: art-outer, art-gap, art-line,
+        linear-gradient(to bottom, #fffaf0 0%, #fbf2e0 100%);
+    -fx-background-insets: 0, 2, 4, 5.5;
+    -fx-background-radius: 12, 10, 7, 6;
+    -fx-effect: dropshadow(gaussian, art-glow, 8, 0.12, 0, 3);
+    -fx-alignment: top-center;
+    -fx-opacity: 1;
+}
+.root .button.hand-card.art-card:hover {
+    -fx-background-color: art-outer, art-gap, art-line,
+        linear-gradient(to bottom, #fffdf7 0%, #fff6e4 100%);
+    -fx-translate-y: -6;
+    -fx-effect: dropshadow(gaussian, rgba(196, 140, 48, 0.55), 14, 0.18, 0, 5);
+}
+.root .button.hand-card.art-card:armed {
+    -fx-background-color: art-outer, art-gap, art-line, #fff1cc;
+    -fx-translate-y: -2;
+    -fx-effect: dropshadow(gaussian, art-glow, 5, 0.1, 0, 2);
+}
+/* 키보드 초점: 바깥에 청록 고리를 한 겹 더 두른다 */
+.root .button.hand-card.art-card:focus-visible {
+    -fx-background-color: #2a8a84, art-outer, art-gap, art-line,
+        linear-gradient(to bottom, #fffdf7 0%, #fff6e4 100%);
+    -fx-background-insets: -3, 0, 2, 4, 5.5;
+    -fx-background-radius: 15, 12, 10, 7, 6;
+    -fx-effect: dropshadow(gaussian, rgba(42, 138, 132, 0.55), 12, 0.2, 0, 3);
+}
+/* 대상을 고르는 중인 카드 */
+.root .button.hand-card.art-card.hand-card-selected,
+.root .button.hand-card.art-card.hand-card-selected:hover {
+    -fx-background-color: #a8650a, art-outer, art-gap, art-line,
+        linear-gradient(to bottom, #fff8e2 0%, #fff1cc 100%);
+    -fx-background-insets: -3, 0, 2, 4, 5.5;
+    -fx-background-radius: 15, 12, 10, 7, 6;
+    -fx-translate-y: -8;
+    -fx-effect: dropshadow(gaussian, rgba(233, 169, 59, 0.75), 16, 0.25, 0, 4);
+}
+/* 내 차례가 아니거나 기력이 모자랄 때: 틀만 바래고 글자는 읽힌다 */
+.root .button.hand-card.art-card:disabled,
+.root .button.hand-card.art-card.hand-card-dimmed {
+    -fx-background-color: #a8957a, #f1e8d6, #cdbb98, #f8efdc;
+    -fx-background-insets: 0, 2, 4, 5.5;
+    -fx-background-radius: 12, 10, 7, 6;
+    -fx-effect: dropshadow(gaussian, rgba(74, 48, 24, 0.16), 5, 0.05, 0, 2);
+    -fx-opacity: 1;
+}
+/* 보상: 고른 카드 */
+.root .button.hand-card.art-card.reward-card:picked {
+    -fx-background-color: #d6a33a, art-outer, art-gap, art-line,
+        linear-gradient(to bottom, #fffaf0 0%, #fff3d4 100%);
+    -fx-background-insets: -3, 0, 2, 4, 5.5;
+    -fx-background-radius: 15, 12, 10, 7, 6;
+    -fx-effect: dropshadow(gaussian, #ffd87d, 14, 0.25, 0, 0);
+    -fx-opacity: 1;
+}
+.root .button.hand-card.art-card.reward-card:disabled { -fx-opacity: .88; }
+
+/* ── 모서리 장식(도형) ── */
+.root .button.hand-card.art-card .art-card-corner {
+    -fx-fill: art-line;
+    -fx-stroke: art-outer;
+    -fx-stroke-width: 0.8;
+}
+.root .button.hand-card.art-card .art-card-corner-dot { -fx-fill: art-gap; -fx-stroke-width: 0; }
+.root .button.hand-card.art-card:disabled .art-card-corner,
+.root .button.hand-card.art-card.hand-card-dimmed .art-card-corner { -fx-fill: #cdbb98; -fx-stroke: #a8957a; }
+
+/* ── 이름 ── */
+.root .button.hand-card.art-card .hand-card-title { -fx-text-fill: #4a2f1a; }
+
+/* ── 기력 원형 보석: 황동 테 + 청록 보석 ── */
+.root .button.hand-card.art-card .hand-card-cost {
+    -fx-min-width: 28; -fx-min-height: 28; -fx-max-width: 28; -fx-max-height: 28;
+    -fx-alignment: center;
+    -fx-background-color: #5a3a1e, #e9c67c,
+        radial-gradient(center 35% 30%, radius 75%, #a6e3d9 0%, #2f8f88 55%, #1b5955 100%);
+    -fx-background-insets: 0, 1.3, 3;
+    -fx-background-radius: 14, 12.7, 11;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(40, 26, 12, 0.35), 3, 0.2, 0, 1);
+}
+.root .button.hand-card.art-card:disabled .hand-card-cost,
+.root .button.hand-card.art-card.hand-card-dimmed .hand-card-cost {
+    -fx-background-color: #8a7660, #ddd0b8,
+        radial-gradient(center 35% 30%, radius 75%, #c9d8d4 0%, #7f9c98 60%, #5f7975 100%);
+}
+
+/* ── 그림 칸: 금박 가는 선 + 은은한 그라데이션 ── */
+.root .button.hand-card.art-card .hand-card-picture {
+    -fx-background-color: art-line, art-gap,
+        radial-gradient(center 50% 38%, radius 80%, #fffdf6 0%, art-wash 65%, derive(art-wash, -8%) 100%);
+    -fx-background-insets: 0, 1.2, 2.4;
+    -fx-background-radius: 7, 6, 5;
+}
+
+/* ── 강화 배지 ── */
+.root .button.hand-card.art-card .hand-card-level {
+    -fx-background-color: #4a2f1a, linear-gradient(to bottom, #4fb0a7, #23706b);
+    -fx-background-insets: 0, 1.2;
+    -fx-background-radius: 9, 8;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 13px;
+    -fx-padding: 1 7;
+    -fx-effect: dropshadow(gaussian, rgba(40, 26, 12, 0.3), 3, 0.2, 0, 1);
+}
+.root .button.hand-card.art-card .hand-card-level.hand-card-level-max {
+    -fx-background-color: #7a5310, linear-gradient(to bottom, #f6d985, #c8952e);
+    -fx-text-fill: #3d2706;
+}
+
+/* ── 등급 표지(그림 왼쪽 위) ── */
+.root .button.hand-card.art-card .card-rarity.rarity-rare {
+    -fx-background-color: #e3f3ee; -fx-border-color: #3f9e97; -fx-text-fill: #1d5e5a;
+}
+.root .button.hand-card.art-card .card-rarity.rarity-legendary {
+    -fx-background-color: #fff0c2; -fx-border-color: #d69a1c; -fx-text-fill: #7a4f00;
+}
+
+/* ── 아래 설명 칸: 이중 금박선으로 분리 ── */
+.root .button.hand-card.art-card .art-card-text-panel {
+    -fx-background-color: art-line, art-gap, art-line,
+        linear-gradient(to bottom, #f8eedb 0%, #f2e4c8 100%);
+    -fx-background-insets: 0, 1 0 0 0, 2.6 0 0 0, 3.6 0 0 0;
+    -fx-background-radius: 0 0 6 6, 0 0 6 6, 0 0 6 6, 0 0 6 6;
+    -fx-padding: 4 4 1 4;
+}
+.root .button.hand-card.art-card:disabled .art-card-text-panel,
+.root .button.hand-card.art-card.hand-card-dimmed .art-card-text-panel {
+    -fx-background-color: #cdbb98, #f1e8d6, #cdbb98, #f4ead6;
+}
+.root .button.hand-card.art-card .hand-card-text { -fx-font-size: 18px; -fx-text-fill: #3f2c1c; }
+.root .button.hand-card.art-card .hand-card-text.art-card-text-long { -fx-font-size: 15px; }
+.root .button.hand-card.art-card .hand-card-text.art-card-text-tiny { -fx-font-size: 13px; }
+.root .button.hand-card.art-card.hand-card-dimmed .hand-card-title,
+.root .button.hand-card.art-card.hand-card-dimmed .hand-card-text { -fx-text-fill: #6b5843; }

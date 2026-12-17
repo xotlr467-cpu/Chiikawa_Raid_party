@@ -1,0 +1,469 @@
+/*
+ * 결과 화면 · 원정 기록장 (ResultPane).
+ * 수채화 그림책 RPG: 크림색 종이, 진한 밤색 글씨, 황동 금박 이중 테두리, 청록 포인트, 차분한 그림자.
+ * 승리는 노을 축제(따뜻한 금색), 패배는 밤하늘 야영(밤 청보라)으로 포인트 색만 갈아 끼운다.
+ * 번들 글꼴의 특수기호는 흐리게 보여 장식은 모두 도형과 배경 겹치기로 그린다.
+ */
+.results-root {
+    r-ink: #3b2414;
+    r-ink-soft: #6a4c33;
+    r-ink-faint: #94775a;
+    r-paper: #fdf6e6;
+    r-paper-deep: #f3e6c8;
+    r-rule: #e6d3ad;
+    r-brass-dark: #7a5518;
+    r-brass: #c89a45;
+    r-brass-light: #ecd08c;
+    r-teal: #2f7d78;
+    r-teal-dark: #1f5a56;
+    r-teal-wash: #dcefeb;
+    r-berry: #a8453c;
+    r-berry-wash: #f6dcd6;
+
+    /* 승패마다 바뀌는 포인트 (기본값은 승리) */
+    r-accent: #c98a1e;
+    r-accent-dark: #8a5a0c;
+    r-accent-wash: #fff0c9;
+    r-accent-glow: rgba(255, 196, 92, 0.55);
+
+    -fx-background-color: linear-gradient(to bottom, #f4c98a, #d9875a);
+}
+.results-root.results-victory {
+    r-accent: #c98a1e;
+    r-accent-dark: #8a5a0c;
+    r-accent-wash: #fff0c9;
+    r-accent-glow: rgba(255, 196, 92, 0.55);
+    -fx-background-color: linear-gradient(to bottom, #f4c98a, #d9875a);
+}
+.results-root.results-defeat {
+    r-accent: #565aa8;
+    r-accent-dark: #33367a;
+    r-accent-wash: #e6e6f6;
+    r-accent-glow: rgba(140, 150, 230, 0.45);
+    -fx-background-color: linear-gradient(to bottom, #2b2f5c, #4a3f63);
+}
+
+/* 배경 그림 위 얇은 막: 위아래만 살짝 눌러 종이가 떠 보이게 한다 */
+.results-victory .results-scrim {
+    -fx-background-color: linear-gradient(to bottom, rgba(70, 34, 10, 0.28) 0%, rgba(70, 34, 10, 0.05) 30%,
+            rgba(70, 34, 10, 0.05) 70%, rgba(60, 28, 8, 0.38) 100%);
+}
+.results-defeat .results-scrim {
+    -fx-background-color: linear-gradient(to bottom, rgba(14, 16, 44, 0.42) 0%, rgba(14, 16, 44, 0.14) 32%,
+            rgba(14, 16, 44, 0.14) 68%, rgba(10, 10, 32, 0.5) 100%);
+}
+
+/* ---------- 위 띠: 결과 제목 · 라운드/층 · 지나온 길 · 도장 ---------- */
+/* 맨 위 띠만 은은하게 비친다: 금박 이중 테두리는 선(border)으로 그려 불투명하게 두고,
+   안쪽 종이만 반투명이라 배경 그림이 살짝 비친다. 그림자도 비침이 탁해지지 않게 옅게. */
+.results-banner {
+    -fx-padding: 12 22 12 24;
+    -fx-background-color: linear-gradient(to bottom, rgba(253, 246, 230, 0.80), rgba(243, 230, 200, 0.74));
+    -fx-background-insets: 4;
+    -fx-background-radius: 14;
+    -fx-border-color: r-brass-dark, r-brass-light, r-brass-dark;
+    -fx-border-width: 1.5, 2.5, 1.5;
+    -fx-border-insets: 0, 1.5, 4;
+    -fx-border-radius: 18, 16.5, 14;
+    -fx-effect: dropshadow(gaussian, rgba(30, 16, 6, 0.24), 14, 0.12, 0, 4);
+}
+.results-defeat .results-banner {
+    -fx-background-color: linear-gradient(to bottom, rgba(250, 244, 230, 0.82), rgba(240, 230, 208, 0.76));
+}
+.results-title {
+    -fx-font-size: 34px;
+    -fx-text-fill: r-accent-dark;
+    -fx-effect: dropshadow(gaussian, r-accent-glow, 10, 0.35, 0, 0);
+}
+.results-tagline {
+    -fx-font-size: 15px;
+    -fx-text-fill: r-ink-soft;
+}
+.results-chip {
+    -fx-font-size: 15px;
+    -fx-padding: 4 12 5 12;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-width: 1.5;
+}
+.results-chip.results-chip-round {
+    -fx-background-color: r-teal-wash;
+    -fx-border-color: r-teal;
+    -fx-text-fill: r-teal-dark;
+}
+.results-chip.results-chip-floor {
+    -fx-background-color: r-accent-wash;
+    -fx-border-color: r-accent;
+    -fx-text-fill: r-accent-dark;
+}
+.results-path-title {
+    -fx-font-size: 13px;
+    -fx-text-fill: r-ink-faint;
+}
+.results-step {
+    -fx-font-size: 13px;
+    -fx-text-fill: r-ink-soft;
+    -fx-padding: 2 8 3 8;
+    -fx-background-color: rgba(255, 255, 255, 0.55);
+    -fx-background-radius: 7;
+    -fx-border-color: r-rule;
+    -fx-border-radius: 7;
+}
+.results-step.results-step-last {
+    -fx-text-fill: r-accent-dark;
+    -fx-background-color: r-accent-wash;
+    -fx-border-color: r-accent;
+}
+.results-step-arrow {
+    -fx-shape: "M0 0 L6 4 L0 8 Z";
+    -fx-background-color: r-brass;
+    -fx-min-width: 6; -fx-pref-width: 6; -fx-max-width: 6;
+    -fx-min-height: 8; -fx-pref-height: 8; -fx-max-height: 8;
+}
+
+/* 원형 도장: 이중 고리는 배경 겹치기로 */
+.results-stamp {
+    -fx-background-color: r-accent, r-paper, r-accent, r-accent-wash;
+    -fx-background-insets: 0, 3, 6, 8;
+    -fx-background-radius: 999;
+    -fx-effect: dropshadow(gaussian, rgba(30, 16, 6, 0.28), 6, 0.1, 0, 2);
+}
+.results-stamp-ring {
+    -fx-border-color: r-accent;
+    -fx-border-style: segments(3, 3);
+    -fx-border-width: 1;
+    -fx-border-insets: 13;
+    -fx-border-radius: 999;
+}
+.results-stamp-top {
+    -fx-font-size: 13px;
+    -fx-text-fill: r-accent-dark;
+}
+.results-stamp-bottom {
+    -fx-font-size: 21px;
+    -fx-text-fill: r-accent-dark;
+}
+
+/* ---------- 펼친 기록장 ---------- */
+.results-journal {
+    -fx-padding: 18 22 16 24;
+    -fx-background-color: r-brass-dark, r-brass-light, r-brass-dark,
+            linear-gradient(to right, r-paper 0%, #fbf1dc 48.5%, #ead8b2 50%, #fbf1dc 51.5%, r-paper 100%);
+    -fx-background-insets: 0, 1.5, 4, 5.5;
+    -fx-background-radius: 20, 18.5, 16, 14.5;
+    -fx-effect: dropshadow(gaussian, rgba(30, 16, 6, 0.42), 22, 0.2, 0, 7);
+}
+.results-defeat .results-journal {
+    -fx-background-color: r-brass-dark, r-brass-light, r-brass-dark,
+            linear-gradient(to right, #f8f1e2 0%, #f5ecda 48.5%, #e2d3b4 50%, #f5ecda 51.5%, #f8f1e2 100%);
+}
+.results-page-left {
+    -fx-padding: 0 24 0 0;
+}
+.results-page-right {
+    -fx-padding: 0 0 0 22;
+    -fx-border-color: transparent transparent transparent r-rule;
+    -fx-border-style: segments(5, 4);
+    -fx-border-width: 0 0 0 1.5;
+}
+.results-section {
+    -fx-font-size: 19px;
+    -fx-text-fill: r-ink;
+    -fx-padding: 0 0 3 0;
+    -fx-border-color: transparent transparent r-accent transparent;
+    -fx-border-width: 0 0 2 0;
+}
+.results-section.results-subsection {
+    -fx-font-size: 16px;
+    -fx-border-color: transparent transparent r-teal transparent;
+}
+.results-hint {
+    -fx-font-size: 13px;
+    -fx-text-fill: r-ink-faint;
+}
+.results-note {
+    -fx-font-size: 12px;
+    -fx-text-fill: r-ink-faint;
+}
+.results-empty {
+    -fx-font-size: 14px;
+    -fx-text-fill: r-ink-faint;
+    -fx-padding: 6 0;
+}
+
+/* 통계 표: 머리줄은 청록 띠, 줄마다 연필 밑줄 */
+.results-table {
+    -fx-background-color: rgba(255, 255, 255, 0.5);
+    -fx-background-radius: 12;
+    -fx-border-color: r-rule;
+    -fx-border-radius: 12;
+    -fx-padding: 0 0 4 0;
+}
+.results-row-head {
+    -fx-padding: 6 12 6 12;
+    -fx-background-color: r-teal-dark, r-teal;
+    -fx-background-insets: 0, 0 0 2 0;
+    -fx-background-radius: 11 11 0 0, 11 11 0 0;
+}
+.results-head-cell {
+    -fx-font-size: 14px;
+    -fx-text-fill: #f6fbf9;
+}
+.results-root .results-head-cell { -fx-text-fill: #f6fbf9; }
+.results-row {
+    -fx-padding: 7 12 7 12;
+    -fx-border-color: transparent transparent r-rule transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.results-row.results-row-alt {
+    -fx-background-color: rgba(243, 230, 200, 0.45);
+}
+.results-row.results-row-leader {
+    -fx-background-color: linear-gradient(to right, r-accent-wash, rgba(255, 255, 255, 0));
+}
+.results-row.results-row-left .results-name,
+.results-row.results-row-left .results-number {
+    -fx-text-fill: r-ink-faint;
+}
+.results-name, .results-monster-name, .results-player-name {
+    -fx-text-fill: r-ink;
+}
+.results-name {
+    -fx-font-size: 17px;
+}
+.results-number {
+    -fx-font-size: 17px;
+    -fx-text-fill: r-ink;
+}
+.results-number.results-number-first {
+    -fx-text-fill: r-brass-dark;
+    -fx-padding: 1 7 2 7;
+    -fx-background-color: r-brass, linear-gradient(to bottom, #fff6d6, r-brass-light);
+    -fx-background-insets: 0, 1.5;
+    -fx-background-radius: 8, 6.5;
+}
+.results-first-tag {
+    -fx-font-size: 11px;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 0 4 1 4;
+    -fx-background-color: r-accent-dark;
+    -fx-background-radius: 5;
+}
+.results-root .results-first-tag { -fx-text-fill: #ffffff; }
+
+/* 초상화: 황동 테두리 원 */
+.results-portrait, .results-portrait-small {
+    -fx-background-color: r-brass, r-paper, linear-gradient(to bottom, #fffaf0, r-paper-deep);
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 999;
+    -fx-effect: dropshadow(gaussian, rgba(30, 16, 6, 0.22), 4, 0.1, 0, 1);
+}
+.results-portrait.results-portrait-faded, .results-portrait-small.results-portrait-faded {
+    -fx-opacity: 0.5;
+}
+.results-portrait-initial {
+    -fx-text-fill: r-teal-dark;
+}
+
+/* 부문 1등 리본 카드 */
+.results-award {
+    -fx-padding: 7 10 7 9;
+    -fx-background-color: r-brass, linear-gradient(to bottom, #fffdf6, r-paper-deep);
+    -fx-background-insets: 0, 1.5;
+    -fx-background-radius: 12, 10.5;
+    -fx-effect: dropshadow(gaussian, rgba(30, 16, 6, 0.18), 5, 0.1, 0, 2);
+}
+.results-award-medal {
+    -fx-background-color: r-brass-dark, r-brass-light, r-brass;
+    -fx-background-insets: 0, 2, 4;
+    -fx-background-radius: 999;
+}
+.results-award-damage .results-award-medal {
+    -fx-background-color: #8c3a2e, #f2c2a8, #c4573f;
+}
+.results-award-shield .results-award-medal {
+    -fx-background-color: r-teal-dark, #bfe3dc, r-teal;
+}
+.results-award-heal .results-award-medal {
+    -fx-background-color: #4f6b22, #d8ebb5, #7ea23d;
+}
+.results-award-rank {
+    -fx-font-size: 14px;
+}
+.results-root .results-award-rank { -fx-text-fill: #ffffff; }
+.results-award-title {
+    -fx-font-size: 12px;
+    -fx-text-fill: r-ink-soft;
+}
+.results-award-name {
+    -fx-font-size: 16px;
+    -fx-text-fill: r-ink;
+}
+
+/* 마지막 전투: 몬스터 카드와 동료 줄 */
+.results-monster {
+    -fx-padding: 8 12 9 12;
+    -fx-background-color: r-rule, rgba(255, 255, 255, 0.6);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10, 9;
+}
+.results-monster-name {
+    -fx-font-size: 16px;
+}
+.results-hp-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: r-ink-soft;
+}
+.results-hp-track {
+    -fx-background-color: #b59c74, #efe3c8;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+}
+.results-hp-fill {
+    -fx-background-radius: 4;
+}
+.results-hp-fill.results-hp-monster {
+    -fx-background-color: linear-gradient(to bottom, #d0705f, #a8453c);
+}
+.results-hp-fill.results-hp-player {
+    -fx-background-color: linear-gradient(to bottom, #4fa59b, r-teal);
+}
+.results-player {
+    -fx-padding: 3 4 3 2;
+}
+.results-player-name {
+    -fx-font-size: 15px;
+}
+.results-state {
+    -fx-font-size: 12px;
+    -fx-padding: 1 8 2 8;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-width: 1;
+}
+.results-state.results-state-alive {
+    -fx-background-color: r-teal-wash;
+    -fx-border-color: r-teal;
+    -fx-text-fill: r-teal-dark;
+}
+.results-state.results-state-down {
+    -fx-background-color: r-berry-wash;
+    -fx-border-color: r-berry;
+    -fx-text-fill: r-berry;
+}
+.results-state.results-state-left {
+    -fx-background-color: #ece6dc;
+    -fx-border-color: #b3a68f;
+    -fx-text-fill: r-ink-faint;
+}
+
+/* 전투 기록: 작은 마름모 표시 + 두 줄까지 */
+.results-log-line {
+    -fx-padding: 4 6 5 4;
+    -fx-border-color: transparent transparent r-rule transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-border-style: segments(4, 3);
+}
+.results-log-mark {
+    -fx-shape: "M4 0 L8 4 L4 8 L0 4 Z";
+    -fx-background-color: r-accent;
+    -fx-min-width: 8; -fx-pref-width: 8; -fx-max-width: 8;
+    -fx-min-height: 8; -fx-pref-height: 8; -fx-max-height: 8;
+    -fx-translate-y: 6;
+}
+.results-log {
+    -fx-font-size: 14px;
+    -fx-text-fill: r-ink;
+    -fx-line-spacing: 1;
+}
+
+/* ---------- 아래: 다시 하기 상태와 단추 ---------- */
+.results-status-box {
+    -fx-padding: 7 14 8 12;
+    -fx-background-color: r-brass, rgba(253, 246, 230, 0.94);
+    -fx-background-insets: 0, 1.5;
+    -fx-background-radius: 999;
+    -fx-effect: dropshadow(gaussian, rgba(20, 10, 4, 0.3), 8, 0.1, 0, 2);
+}
+.results-status-dot {
+    -fx-background-color: r-teal;
+    -fx-background-radius: 999;
+    -fx-min-width: 9; -fx-pref-width: 9; -fx-max-width: 9;
+    -fx-min-height: 9; -fx-pref-height: 9; -fx-max-height: 9;
+}
+.results-status {
+    -fx-font-size: 14px;
+    -fx-text-fill: r-ink-soft;
+}
+.results-root .button.results-rematch {
+    -fx-font-size: 16px;
+    -fx-padding: 7 26 10 26;
+    -fx-background-color: r-teal-dark, linear-gradient(to bottom, #3f9890, r-teal);
+    -fx-text-fill: #ffffff;
+}
+.results-root .button.results-rematch:hover {
+    -fx-background-color: r-teal-dark, linear-gradient(to bottom, #4aa69d, #368a84);
+}
+.results-root .button.results-rematch:armed {
+    -fx-background-color: r-teal-dark, r-teal-dark;
+    -fx-padding: 9 26 8 26;
+}
+.results-root .button.results-rematch:disabled {
+    -fx-background-color: #8fb3ae, #b4cfca;
+    -fx-text-fill: #f2f8f7;
+    -fx-opacity: 0.8;
+}
+.results-root .button.leave-button {
+    -fx-effect: dropshadow(gaussian, rgba(20, 10, 4, 0.25), 6, 0.1, 0, 2);
+}
+.results-root .button.results-rematch {
+    -fx-effect: dropshadow(gaussian, rgba(20, 10, 4, 0.3), 8, 0.12, 0, 2);
+}
+
+/* ---------- 좁은 숫자 열: 1등 금박과 꼬리표를 촘촘하게 ---------- */
+.results-table-narrow .results-number.results-number-first {
+    -fx-padding: 1 4 2 4;
+}
+.results-table-narrow .results-first-tag {
+    -fx-font-size: 10px;
+    -fx-padding: 0 3 1 3;
+}
+.results-table-narrow .results-head-cell {
+    -fx-font-size: 13px;
+}
+
+/* ---------- 낮거나 좁은 창(1100×590 등): 같은 디자인을 한 단계 촘촘하게 ---------- */
+.results-root.results-compact .results-banner { -fx-padding: 8 18 8 20; }
+.results-root.results-compact .results-title { -fx-font-size: 28px; }
+.results-root.results-compact .results-tagline { -fx-font-size: 14px; }
+.results-root.results-compact .results-chip { -fx-font-size: 13px; -fx-padding: 3 10 4 10; }
+.results-root.results-compact .results-step { -fx-font-size: 12px; -fx-padding: 1 7 2 7; }
+.results-root.results-compact .results-stamp-top { -fx-font-size: 11px; }
+.results-root.results-compact .results-stamp-bottom { -fx-font-size: 18px; }
+.results-root.results-compact .results-stamp-ring { -fx-border-insets: 11; }
+.results-root.results-compact .results-journal { -fx-padding: 12 18 12 20; }
+.results-root.results-compact .results-page-left { -fx-padding: 0 20 0 0; }
+.results-root.results-compact .results-page-right { -fx-padding: 0 0 0 16; }
+.results-root.results-compact .results-section { -fx-font-size: 17px; -fx-padding: 0 0 2 0; }
+.results-root.results-compact .results-section.results-subsection { -fx-font-size: 15px; }
+.results-root.results-compact .results-hint { -fx-font-size: 12px; }
+.results-root.results-compact .results-note { -fx-font-size: 11px; }
+.results-root.results-compact .results-row-head { -fx-padding: 4 12 4 12; }
+.results-root.results-compact .results-row { -fx-padding: 4 12 4 12; }
+.results-root.results-compact .results-name { -fx-font-size: 16px; }
+.results-root.results-compact .results-number { -fx-font-size: 16px; }
+.results-root.results-compact .results-award { -fx-padding: 5 8 5 8; }
+.results-root.results-compact .results-award-name { -fx-font-size: 15px; }
+.results-root.results-compact .results-award-title { -fx-font-size: 11px; }
+.results-root.results-compact .results-monster { -fx-padding: 6 10 7 10; }
+.results-root.results-compact .results-monster-name { -fx-font-size: 15px; }
+.results-root.results-compact .results-player { -fx-padding: 1 2 1 2; }
+.results-root.results-compact .results-player-name { -fx-font-size: 14px; }
+.results-root.results-compact .results-hp-text { -fx-font-size: 12px; }
+.results-root.results-compact .results-state { -fx-font-size: 11px; -fx-padding: 1 6 2 6; }
+.results-root.results-compact .results-log-line { -fx-padding: 2 4 3 2; }
+.results-root.results-compact .results-log { -fx-font-size: 13px; }
+.results-root.results-compact .results-status-box { -fx-padding: 5 12 6 10; }
+.results-root.results-compact .results-status { -fx-font-size: 13px; }
+.results-root.results-compact .button.results-rematch { -fx-font-size: 15px; -fx-padding: 6 22 8 22; }
+.results-root.results-compact .button.results-rematch:armed { -fx-padding: 8 22 6 22; }

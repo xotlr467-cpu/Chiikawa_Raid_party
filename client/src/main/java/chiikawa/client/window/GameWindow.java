@@ -222,8 +222,10 @@ public final class GameWindow extends Application {
 
         static void addStyles(List<String> stylesheets) {
             GameFonts.load();
-            stylesheets.add(Objects.requireNonNull(
-                    GameWindow.class.getResource("/window/game.css"), "window/game.css").toExternalForm());
+            for (String file : List.of("game.css", "cards.css", "workshop.css", "results.css")) {
+                String path = "/window/" + file;
+                stylesheets.add(Objects.requireNonNull(GameWindow.class.getResource(path), path).toExternalForm());
+            }
         }
 
         /** 지금 화면에서 나가려면 확인이 필요한지. 접속 화면은 묻지 않는다. */

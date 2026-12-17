@@ -59,8 +59,7 @@ public final class HandPane extends VBox {
         String picked = null;
         for (var card : session.battle().hand()) {
             var choice = CardChoice.from(card, session.battle());
-            var cost = new Label(String.valueOf(choice.cost()));
-            cost.getStyleClass().add("hand-card-cost");
+            var cost = CardFrame.costGem(choice.cost());
             // 이름에는 강화 표기를 붙이지 않고, 강화 단계는 그림 오른쪽 위 배지로 따로 보인다.
             var title = new Label(choice.kind().displayName());
             title.getStyleClass().add("hand-card-title");
@@ -73,8 +72,12 @@ public final class HandPane extends VBox {
             top.setMinHeight(44);
             StackPane.setAlignment(cost, Pos.CENTER_LEFT);
             var badgeText = choice.damageBadge();
-            var art = images.card(choice.kind(), CARD_WIDTH - 20, badgeText.isPresent() ? 80 : PICTURE_HEIGHT);
+            // 등급 및 강화 배지가 캐릭터 얼굴을 덮지 않도록 그림 위에 공간을 둔다.
+            double badgeSpace = choice.upgraded() || choice.rarity().special() ? 19 : 0;
+            var art = images.card(choice.kind(), CARD_WIDTH - 20,
+                    (badgeText.isPresent() ? 80 : PICTURE_HEIGHT) - badgeSpace);
             var picture = new StackPane(art);
+            StackPane.setMargin(art, new Insets(badgeSpace, 0, 0, 0));
             if (badgeText.isPresent()) StackPane.setAlignment(art, Pos.TOP_CENTER);
             picture.setMinHeight(PICTURE_HEIGHT);
             picture.getStyleClass().add("hand-card-picture");
@@ -118,17 +121,15 @@ public final class HandPane extends VBox {
                 description.setStyle("-fx-font-size: 15px;");
                 description.setText(description.getText().replaceFirst(", ", "\n").replace("자신 ", "").replace("아군 전원 ", "전체 "));
             }
-            description.setWrapText(true);
-            description.setMaxWidth(CARD_WIDTH - 20);
-            description.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-            description.setAlignment(Pos.CENTER);
-            description.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-            description.setPrefWidth(CARD_WIDTH - 20);
-            var content = new VBox(5, top, picture, description);
+            // 이름이 두 줄로 접히면 윗칸이 높아지므로 설명 칸 높이를 그만큼 줄여 어림한다.
+            double topHeight = CardFrame.fits(title.getText(), 20, CARD_WIDTH - 84, 44) ? 44 : 54;
+            var textPanel = CardFrame.textPanel(description, CARD_WIDTH - 20,
+                    CARD_HEIGHT - 2 * CardFrame.PAD_Y - topHeight - PICTURE_HEIGHT - 10);
+            var content = new VBox(5, top, picture, textPanel);
             content.setAlignment(Pos.TOP_CENTER);
             var button = new Button();
-            button.setGraphic(content);
             button.getStyleClass().add("hand-card");
+            CardFrame.dress(button, content, CARD_WIDTH, CARD_HEIGHT, choice.rarity());
             if (choice.upgraded()) button.getStyleClass().add("hand-card-upgraded");
             if (choice.rarity().special()) button.getStyleClass().add("hand-card-" + choice.rarity().styleClass());
             button.setAccessibleText(ChoiceText.handAccessible(choice));
