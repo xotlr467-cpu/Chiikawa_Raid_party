@@ -26,7 +26,7 @@ class CardRefTest {
         CardRef card = CardRef.parse("KONG+");
         assertEquals(new CardRef(CardKind.KONG, true), card);
         assertEquals("KONG+", card.key());
-        assertEquals("콩+", card.displayName());
+        assertEquals("콩 +1", card.displayName());
         assertEquals("피해 8", card.description());
         assertEquals(8, card.effects().getFirst().amount());
         assertEquals(1, card.cost());
@@ -34,15 +34,39 @@ class CardRefTest {
     }
 
     @Test
-    void 두_번_강화하면_v3에_도달한다() {
+    void 두_번_강화하면_최대_강화에_도달한다() {
         CardRef card = CardRef.of(CardKind.GUARD);
         assertEquals(new CardRef(CardKind.GUARD, true), card.upgrade());
         CardRef max = card.upgrade().upgrade();
         assertEquals(3, max.level());
-        assertEquals("막기 v3", max.displayName());
+        assertEquals("막기 +2", max.displayName());
+        assertEquals("GUARD++", max.key());
         assertEquals("보호막 12", max.description());
         assertFalse(max.canUpgrade());
         assertThrows(IllegalStateException.class, max::upgrade);
+    }
+
+    @Test
+    void 단계_표시는_기본_강화_최대강화로_나뉜다() {
+        CardRef base = CardRef.of(CardKind.KONG);
+        assertEquals("", base.upgradeMark());
+        assertEquals("기본", base.levelLabel());
+        assertEquals("+1", base.upgrade().upgradeMark());
+        assertEquals("강화 +1", base.upgrade().levelLabel());
+        assertEquals("+2", base.upgrade().upgrade().upgradeMark());
+        assertEquals("최대 강화 +2", base.upgrade().upgrade().levelLabel());
+    }
+
+    @Test
+    void 화면_이름에는_v표기나_붙은_더하기가_없다() {
+        for (CardKind kind : CardKind.values()) {
+            for (int level = 1; level <= CardRef.MAX_LEVEL; level++) {
+                String name = new CardRef(kind, level).displayName();
+                assertFalse(name.matches(".*\\bv\\d.*"), name);
+                assertFalse(name.matches(".*\\S\\+.*"), name);
+                assertTrue(name.startsWith(kind.displayName()), name);
+            }
+        }
     }
 
     @ParameterizedTest

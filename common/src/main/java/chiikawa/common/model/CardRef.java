@@ -4,7 +4,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 카드 종류와 단계. 규약의 KONG, KONG+, KONG++는 각각 v1, v2, v3이다.
+ * 카드 종류와 단계. 규약의 KONG, KONG+, KONG++는 각각 level 1, 2, 3이고
+ * 화면에는 콩, 콩 +1, 콩 +2로 보인다.
  */
 public record CardRef(CardKind kind, int level) {
 
@@ -46,13 +47,20 @@ public record CardRef(CardKind kind, int level) {
         return kind.name() + UPGRADE_MARK.repeat(level - 1);
     }
 
-    /** 기존 + 표기는 v2에 쓰고, 최종 강화 단계는 v3로 표시한다. */
+    /** 화면 이름. 기본은 이름 그대로, 강화하면 " +1", " +2"를 붙인다. 규약 키와는 따로다. */
     public String displayName() {
-        return kind.displayName() + switch (level) {
-            case 2 -> UPGRADE_MARK;
-            case 3 -> " v3";
-            default -> "";
-        };
+        return upgraded() ? kind.displayName() + " " + upgradeMark() : kind.displayName();
+    }
+
+    /** 강화 횟수 표기. 기본 카드는 빈 문자열, 강화하면 "+1", "+2". */
+    public String upgradeMark() {
+        return upgraded() ? UPGRADE_MARK + (level - 1) : "";
+    }
+
+    /** 단계 이름: 기본 / 강화 +1 / 최대 강화 +2. */
+    public String levelLabel() {
+        if (!upgraded()) return "기본";
+        return (canUpgrade() ? "강화 " : "최대 강화 ") + upgradeMark();
     }
 
     public int cost() {

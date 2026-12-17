@@ -97,7 +97,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         String balance = session.run().gold().map(gold -> " · 내 골드 " + gold).orElse("");
         title.setText(switch (kind) {
             case REWARD -> "전투 보상 · 카드 한 장을 고르세요";
-            case UPGRADE -> "카드 한 장을 강화하세요 (최대 v3)";
+            case UPGRADE -> "카드 한 장을 강화하세요 (최대 +2)";
             case REMOVE -> "덱에서 제거할 카드 한 장을 고르세요";
             case SHOP -> "상점" + balance;
         });
@@ -117,38 +117,75 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         cards.getChildren().clear();
         for (var option : session.run().choices()) {
             var card = option.card();
-            var description = new Label(upgrade ? "v" + card.level() + " " + card.description()
-                    + "\n→ v" + (card.level() + 1) + " " + card.upgrade().description() : card.description());
-            description.setText(description.getText().replace('×', 'x').replace("→ ", "다음 "));
-            description.setWrapText(true);
-            description.setMaxWidth(210);
-            String price = session.run().priceOf(option.id()).map(value -> " · " + value + "골드").orElse("");
-            var name = new Label(option.id() + " · " + card.displayName() + " · 기력 " + card.cost() + price);
-            name.setWrapText(true);
-            name.getStyleClass().add("choice-card-title");
-            description.getStyleClass().add("choice-card-text");
-            // 등급은 그림 왼쪽 위에 겹쳐 보인다. 이름 줄(번호·v표기·기력)과 겹치지 않는다.
+            // 툴팁·낭독에 쓰는 원문. 화면에서는 아래처럼 나누어 보여도 이 글은 그대로 둔다.
+            String bodyText = ChoiceText.body(card, upgrade);
+            var description = upgrade ? upgradeComparison(card) : wrapped(new Label(bodyText), 210, "choice-card-text");
+            var price = session.run().priceOf(option.id());
+            // 게임 글꼴에서 · 가 공백으로 보여 번호는 작은 둥근 배지로 이름과 떼어 둔다.
+            // 이름과 기력·가격은 다른 줄에 두어 긴 이름이나 가격이 말줄임으로 잘리지 않게 한다.
+            var name = wrapped(new Label(card.displayName()), 150, "choice-card-title");
+            var nameRow = new HBox(6);
+            nameRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            String number = chiikawa.client.CardLabels.number(option.id());
+            if (!number.isEmpty()) {
+                var badge = new Label(number);
+                badge.getStyleClass().add("choice-card-number");
+                badge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+                nameRow.getChildren().add(badge);
+            }
+            nameRow.getChildren().add(name);
+            var meta = wrapped(new Label(ChoiceText.meta(card, price)), 210, "choice-card-text");
+            // 등급은 그림 왼쪽 위에 겹쳐 보인다. 이름 줄(번호·강화 단계)과 겹치지 않는다.
             var rarity = new Label(card.rarity().displayName());
             rarity.getStyleClass().addAll("card-rarity", card.rarity().styleClass());
             rarity.setMouseTransparent(true);
-            var picture = new javafx.scene.layout.StackPane(images.card(card.kind(), 190, 110), rarity);
+            var picture = new javafx.scene.layout.StackPane(images.card(card.kind(), 190, upgrade ? 90 : 110), rarity);
             javafx.scene.layout.StackPane.setAlignment(rarity, javafx.geometry.Pos.TOP_LEFT);
             javafx.scene.layout.StackPane.setMargin(rarity, new Insets(4));
-            var content = new VBox(10, picture, name, description);
+            var content = new VBox(6, picture, nameRow, meta, description);
             var button = new Button();
             button.getStyleClass().add("choice-card");
             if (card.rarity().special()) button.getStyleClass().add("choice-card-" + card.rarity().styleClass());
             button.setGraphic(content);
-            button.setPrefSize(240, 270);
-            button.setMinSize(240, 270);
-            button.setMaxSize(240, 270);
-            button.setAccessibleText(action + " " + option.id() + " " + card.displayName() + " "
-                    + card.rarity().displayName() + price + " " + description.getText());
+            // 폭 240은 그대로. 강화 비교는 두 칸(지금/다음)이 들어가도록 조금 더 높게 둔다.
+            double height = upgrade ? 340 : 290;
+            button.setPrefSize(240, height);
+            button.setMinSize(240, height);
+            button.setMaxSize(240, height);
+            String tip = ChoiceText.title(option.id(), card) + " · " + card.rarity().displayName()
+                    + " · " + ChoiceText.meta(card, price) + "\n" + bodyText;
+            button.setTooltip(new Tooltip(tip));
+            button.setAccessibleText(action + " " + tip.replace('\n', ' '));
             button.setDisable(!session.canChoose() || !session.canAfford(option.id()));
             button.setOnAction(event -> session.choose(option.id()));
             cards.getChildren().add(button);
         }
         skip.setDisable(!session.canChoose());
+    }
+
+    /** 줄바꿈을 허용하고 필요한 만큼 높이를 차지하는 글 칸. */
+    private static Label wrapped(Label label, double maxWidth, String styleClass) {
+        label.setWrapText(true);
+        label.setMaxWidth(maxWidth);
+        label.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        label.getStyleClass().add(styleClass);
+        return label;
+    }
+
+    /**
+     * 강화 비교: 지금 효과는 차분한 갈색 글, 다음 효과는 연한 녹색 둥근 바탕의 진한 초록 글로 따로 둔다.
+     * 문구는 ChoiceText.upgrade와 같은 형식이다. 최대 단계면 지금 칸만 보인다.
+     */
+    private static VBox upgradeComparison(chiikawa.common.model.CardRef card) {
+        var now = wrapped(new Label("지금 " + card.levelLabel() + ": " + ChoiceText.plain(card.description())),
+                210, "choice-upgrade-now");
+        var box = new VBox(4, now);
+        if (card.canUpgrade()) {
+            var next = card.upgrade();
+            box.getChildren().add(wrapped(new Label("다음 " + next.levelLabel() + ": " + ChoiceText.plain(next.description())),
+                    210, "choice-upgrade-next"));
+        }
+        return box;
     }
 
     private Button service(String title, int price, String option) {
@@ -171,7 +208,7 @@ final class ChoicePane extends BorderPane implements GameWindow.Screen {
         remove.setDisable(!session.canChoose() || run.gold().orElse(0) < ShopActions.REMOVE_PRICE
                 || run.deck().size() <= ShopActions.MIN_DECK_SIZE);
         for (var card : run.deck()) {
-            var item = new MenuItem(card.id() + " · " + card.card().displayName() + " · " + card.card().description());
+            var item = new MenuItem(ChoiceText.removeItem(card.id(), card.card()));
             item.setOnAction(event -> session.choose(ShopActions.remove(card.id())));
             remove.getItems().add(item);
         }

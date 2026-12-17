@@ -118,7 +118,7 @@ final class RewardBoard extends Pane {
 
     private Button card(ChoiceOption option) {
         var card = option.card();
-        var title = new Label(card.displayName());
+        var title = new Label(card.kind().displayName());
         title.getStyleClass().add("hand-card-title");
         title.setWrapText(true);
         title.setMinHeight(Region.USE_PREF_SIZE);
@@ -137,7 +137,16 @@ final class RewardBoard extends Pane {
         var picture = new StackPane(images.card(card.kind(), CARD_WIDTH - 22, 125));
         picture.getStyleClass().add("hand-card-picture");
         picture.setMinHeight(125);
-        var detail = new Label(card.description());
+        ChoiceText.badge(card).ifPresent(text -> {
+            var level = new Label(text);
+            level.getStyleClass().add("hand-card-level");
+            if (!card.canUpgrade()) level.getStyleClass().add("hand-card-level-max");
+            level.setMouseTransparent(true);
+            StackPane.setAlignment(level, Pos.TOP_RIGHT);
+            StackPane.setMargin(level, new javafx.geometry.Insets(5));
+            picture.getChildren().add(level);
+        });
+        var detail = new Label(ChoiceText.plain(card.description()));
         detail.getStyleClass().add("hand-card-text");
         detail.setWrapText(true);
         detail.setAlignment(Pos.CENTER);
@@ -156,7 +165,10 @@ final class RewardBoard extends Pane {
         button.setMinSize(CARD_WIDTH, CARD_HEIGHT);
         button.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
         button.setMaxSize(CARD_WIDTH, CARD_HEIGHT);
-        button.setAccessibleText(card.displayName() + " · 기력 " + card.cost() + " · " + card.description());
+        String spoken = chiikawa.client.CardLabels.number(option.id()) + " · " + ChoiceText.nameWithLevel(card)
+                + " · 기력 " + card.cost() + " · " + ChoiceText.plain(card.description());
+        button.setAccessibleText(spoken);
+        button.setTooltip(new javafx.scene.control.Tooltip(spoken));
         button.setOnAction(event -> {
             if (!session.canChoose()) return;
             selected = button;
