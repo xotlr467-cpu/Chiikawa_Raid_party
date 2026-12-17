@@ -689,7 +689,7 @@
 .fighter .energy-pill, .fighter .buff-pill { -fx-font-size: 15px; }
 .fighter .gauge-shield-number { -fx-font-size: 14px; }
 .fighter .monster-intent { -fx-font-size: 16px; }
-.energy-bolt-scroll, .energy-bolt-scroll > .viewport { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; }
+.energy-meter-overflow { -fx-font-size: 16px; -fx-text-fill: #74532f; }
 .energy-bolt-on { -fx-fill: #f5c85c; -fx-stroke: #a97c37; -fx-stroke-width: 1.4; -fx-stroke-line-join: round; }
 .energy-bolt-off { -fx-fill: #f4ecd9; -fx-stroke: #c4b89e; -fx-stroke-width: 1.2; -fx-stroke-line-join: round; }
 .my-turn-text { -fx-text-fill: sun-dark; }
