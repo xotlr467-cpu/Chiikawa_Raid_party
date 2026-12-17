@@ -14,13 +14,14 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
 
 /** The reward counter only displays choices and sends the existing session actions. */
 final class RewardBoard extends Pane {
     private static final double CARD_WIDTH = 190;
     private static final double CARD_HEIGHT = 245;
+    /** 설명 칸에 두 줄이 들어가도록 그림 높이를 125에서 조금 줄였다(카드 크기는 그대로). */
+    private static final double PICTURE_HEIGHT = 116;
     private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
     private static final PseudoClass PICKED = PseudoClass.getPseudoClass("picked");
     private final GameSession session;
@@ -124,19 +125,26 @@ final class RewardBoard extends Pane {
         title.setMinHeight(Region.USE_PREF_SIZE);
         title.setMaxWidth(CARD_WIDTH - 85);
         title.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-        var bolt = new Polygon(7, 0, 1, 9, 5, 9, 3, 17, 12, 6, 8, 6);
-        bolt.getStyleClass().add("energy-bolt-on");
-        var cost = new HBox(3, bolt, new Label(Integer.toString(card.cost())));
-        cost.getStyleClass().add("reward-cost");
-        cost.setAlignment(Pos.CENTER_LEFT);
+        var cost = CardFrame.costGem(card.cost());
         var top = new StackPane(title, cost);
         top.setMinHeight(45);
         top.setPrefWidth(CARD_WIDTH - 20);
         StackPane.setAlignment(cost, Pos.CENTER_LEFT);
-        cost.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        var picture = new StackPane(images.card(card.kind(), CARD_WIDTH - 22, 125));
+        double badgeSpace = card.upgraded() || card.rarity().special() ? 19 : 0;
+        var art = images.card(card.kind(), CARD_WIDTH - 22, PICTURE_HEIGHT - badgeSpace);
+        var picture = new StackPane(art);
+        StackPane.setMargin(art, new javafx.geometry.Insets(badgeSpace, 0, 0, 0));
         picture.getStyleClass().add("hand-card-picture");
-        picture.setMinHeight(125);
+        picture.setMinHeight(PICTURE_HEIGHT);
+        picture.setPrefHeight(PICTURE_HEIGHT);
+        if (card.rarity() != null && card.rarity().special()) {
+            var rarity = new Label(card.rarity().displayName());
+            rarity.getStyleClass().addAll("card-rarity", card.rarity().styleClass());
+            rarity.setMouseTransparent(true);
+            StackPane.setAlignment(rarity, Pos.TOP_LEFT);
+            StackPane.setMargin(rarity, new javafx.geometry.Insets(5));
+            picture.getChildren().add(rarity);
+        }
         ChoiceText.badge(card).ifPresent(text -> {
             var level = new Label(text);
             level.getStyleClass().add("hand-card-level");
@@ -148,12 +156,10 @@ final class RewardBoard extends Pane {
         });
         var detail = new Label(ChoiceText.plain(card.description()));
         detail.getStyleClass().add("hand-card-text");
-        detail.setWrapText(true);
-        detail.setAlignment(Pos.CENTER);
-        detail.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-        detail.setPrefWidth(CARD_WIDTH - 20);
-        detail.setMaxWidth(CARD_WIDTH - 20);
-        var content = new VBox(5, top, picture, detail);
+        double topHeight = CardFrame.fits(title.getText(), 20, CARD_WIDTH - 85, 45) ? 45 : 54;
+        var textPanel = CardFrame.textPanel(detail, CARD_WIDTH - 20,
+                CARD_HEIGHT - 2 * CardFrame.PAD_Y - topHeight - PICTURE_HEIGHT - 10);
+        var content = new VBox(5, top, picture, textPanel);
         content.setAlignment(Pos.TOP_CENTER);
         var button = new Button();
         button.getStyleClass().addAll("hand-card", "reward-card", switch (card.effects().getFirst().kind()) {
@@ -161,7 +167,7 @@ final class RewardBoard extends Pane {
             case SHIELD -> "reward-defense";
             default -> "reward-support";
         });
-        button.setGraphic(content);
+        CardFrame.dress(button, content, CARD_WIDTH, CARD_HEIGHT, card.rarity());
         button.setMinSize(CARD_WIDTH, CARD_HEIGHT);
         button.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
         button.setMaxSize(CARD_WIDTH, CARD_HEIGHT);
