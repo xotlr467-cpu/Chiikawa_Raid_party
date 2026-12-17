@@ -7,6 +7,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import javafx.animation.FadeTransition;
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,59 +15,108 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundImage;
+import javafx.scene.layout.BackgroundPosition;
+import javafx.scene.layout.BackgroundRepeat;
+import javafx.scene.layout.BackgroundSize;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 
-/** 팀 투표 화면. 고를 수 있는 선택지와 투표 결과는 서버가 정한다. */
-final class TeamVotePane extends BorderPane implements GameWindow.Screen {
+/**
+ * 팀 투표 화면. 고를 수 있는 선택지와 투표 결과는 서버가 정한다.
+ * 장면 그림을 화면 가득 깔고, 가운데 그림을 가리지 않도록 위에는 작은 제목·묘사·타이머만,
+ * 아래에는 선택지 카드와 파티·나가기만 둔다. 1100x590 창에서도 잘리지 않는 높이를 지킨다.
+ */
+final class TeamVotePane extends StackPane implements GameWindow.Screen {
     private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
     private static final PseudoClass RESOLVED = PseudoClass.getPseudoClass("resolved");
+    private static final BackgroundSize COVER =
+            new BackgroundSize(BackgroundSize.AUTO, BackgroundSize.AUTO, true, true, false, true);
+    private static final List<TeamOffer> RELIC_TILES = List.of(TeamOffer.RELIC_HERB_POUCH, TeamOffer.RELIC_BELL,
+            TeamOffer.RELIC_HERB_MAP, TeamOffer.RELIC_WHETSTONE, TeamOffer.RELIC_DETOUR,
+            TeamOffer.RELIC_TENT, TeamOffer.RELIC_BANNER, TeamOffer.RELIC_ACORN);
     private final GameSession session;
+    private final ImageCatalog images;
     private final RunClock clock;
-    private final HBox party = new HBox(12);
+    /** 장면 그림. 스타일 클래스가 없어 CSS가 배경을 덮지 않는다. */
+    private final Region backdrop = new Region();
+    private final HBox party = new HBox(8);
     private final Map<TeamOffer, Label> descriptions = new EnumMap<>(TeamOffer.class);
     private final Map<TeamOffer, Button> buttons = new EnumMap<>(TeamOffer.class);
     private final Map<TeamOffer, Label> voters = new EnumMap<>(TeamOffer.class);
     private final Label title = new Label();
+    private final Label sceneLine = new Label();
     private final Label instruction = new Label();
-    private final Label victory = new Label("중간 보스 토벌 완료!");
-    private final Label subtitle = new Label("동료들과 함께 사용할 유물을 선택하세요.");
-    private final Label ambushWarning = new Label("숲길에서 고블린을 발견했습니다!");
-    private final Label ambushGuide = new Label("동료들과 함께 어떻게 행동할지 결정하세요.");
-    private final HBox offers = new HBox(18);
+    private final Label locked = new Label();
+    private final HBox offers = new HBox(28);
     private TeamVoteKind shown;
     private List<TeamOffer> shownOffers = List.of();
-    private final Label locked = new Label();
 
     TeamVotePane(GameSession session, ImageCatalog images, Runnable requestLeave) {
         this.session = session;
+        this.images = images;
         clock = new RunClock(session);
-        setPadding(new Insets(24));
-        title.getStyleClass().add("screen-title");
-        instruction.getStyleClass().add("subtitle");
-        victory.getStyleClass().add("relic-victory");
-        subtitle.getStyleClass().add("relic-subtitle");
-        ambushWarning.getStyleClass().add("relic-victory");
-        ambushGuide.getStyleClass().add("relic-subtitle");
-        var header = new VBox(6, victory, title, subtitle, clock, instruction);
-        setTop(header);
+        getStyleClass().add("event-scene");
+        backdrop.setMouseTransparent(true);
+        var scrim = new Region();
+        scrim.getStyleClass().add("event-scrim");
+        scrim.setMouseTransparent(true);
 
-        offers.setAlignment(Pos.CENTER);
-        for (TeamOffer offer : TeamOffer.values()) makeOffer(offer, images);
-        party.setAlignment(Pos.CENTER);
-        locked.getStyleClass().add("status-line");
-        var content = new VBox(18, party, offers, locked);
-        content.setAlignment(Pos.CENTER);
-        setCenter(content);
+        title.getStyleClass().add("event-title");
+        sceneLine.getStyleClass().add("event-scene-line");
+        clock.getStyleClass().add("event-clock");
+        instruction.getStyleClass().add("event-instruction");
+        instruction.managedProperty().bind(instruction.textProperty().isNotEmpty());
+        instruction.visibleProperty().bind(instruction.managedProperty());
+        var status = new HBox(8, clock, instruction);
+        status.setAlignment(Pos.CENTER);
+        var header = new VBox(5, title, sceneLine, status);
+        header.setAlignment(Pos.TOP_CENTER);
+        header.setPickOnBounds(false);
 
+        offers.setAlignment(Pos.BOTTOM_CENTER);
+        offers.setPickOnBounds(false);
+        // 넓은 창에서는 카드를 좌우로 벌려 가운데 그림이 보이게 한다.
+        offers.spacingProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.max(24, Math.min(260, getWidth() * 0.16)), widthProperty()));
+        for (TeamOffer offer : TeamOffer.values()) makeOffer(offer);
+        locked.getStyleClass().add("event-locked");
+        locked.setWrapText(true);
+        locked.setTextAlignment(TextAlignment.CENTER);
+        locked.setMaxWidth(760);
+        var lockedRow = new HBox(locked);
+        lockedRow.setAlignment(Pos.CENTER);
+        lockedRow.setPickOnBounds(false);
+        lockedRow.managedProperty().bind(locked.textProperty().isNotEmpty());
+        lockedRow.visibleProperty().bind(lockedRow.managedProperty());
+
+        party.setAlignment(Pos.CENTER_LEFT);
         var leave = new Button("나가기");
         leave.getStyleClass().add("leave-button");
         leave.setOnAction(event -> requestLeave.run());
-        setBottom(leave);
+        var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        var footer = new HBox(10, party, spacer, leave);
+        footer.setAlignment(Pos.CENTER_LEFT);
+        footer.setPickOnBounds(false);
+        var bottom = new VBox(8, offers, lockedRow, footer);
+        bottom.setAlignment(Pos.BOTTOM_CENTER);
+        bottom.setPickOnBounds(false);
+
+        var layout = new BorderPane();
+        layout.setTop(header);
+        layout.setBottom(bottom);
+        layout.setPadding(new Insets(14, 22, 14, 22));
+        layout.setPickOnBounds(false);
+        getChildren().setAll(backdrop, scrim, layout);
+
         clock.textProperty().addListener(observable ->
                 clock.pseudoClassStateChanged(URGENT, session.run().timeLeftMs() <= 8_000));
         sceneProperty().addListener((observable, previous, scene) -> {
@@ -74,22 +124,30 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         });
     }
 
-    private void makeOffer(TeamOffer offer, ImageCatalog images) {
-        var title = new Label(offer.title());
-        title.getStyleClass().add("section-title");
+    private void makeOffer(TeamOffer offer) {
+        var name = new Label(offer.title());
+        name.getStyleClass().add("event-offer-title");
         var description = new Label(offer.description());
+        description.getStyleClass().add("event-offer-text");
         descriptions.put(offer, description);
-        description.setWrapText(true);
-        description.setMaxWidth(340);
         var voteList = new Label();
-        voteList.setWrapText(true);
-        voteList.setMaxWidth(340);
+        voteList.getStyleClass().add("event-offer-voters");
         var button = new Button();
-        button.getStyleClass().add("choice-card");
+        button.getStyleClass().add("event-offer");
+        double width = offer.isRelic() ? 270 : 318;
+        double height = offer.isRelic() ? 218 : 120;
+        for (Label label : List.of(name, description, voteList)) {
+            label.setMaxWidth(width - 28);
+            label.setAlignment(Pos.CENTER);
+            label.setTextAlignment(TextAlignment.CENTER);
+        }
+        description.setWrapText(true);
+        description.setMinHeight(38);
+        var panel = new VBox(4, name, description, voteList);
+        panel.setAlignment(Pos.TOP_CENTER);
         if (offer.isRelic()) {
-            int tile = List.of(TeamOffer.RELIC_HERB_POUCH, TeamOffer.RELIC_BELL,
-                    TeamOffer.RELIC_HERB_MAP, TeamOffer.RELIC_WHETSTONE, TeamOffer.RELIC_DETOUR,
-                    TeamOffer.RELIC_TENT, TeamOffer.RELIC_BANNER, TeamOffer.RELIC_ACORN).indexOf(offer);
+            // 기존 유물 그림: 묶음 그림의 칸을 쓰고, 칸이 없는 유물은 낱장 그림을 쓴다.
+            int tile = RELIC_TILES.indexOf(offer);
             boolean shield = offer == TeamOffer.RELIC_SHIELD || offer == TeamOffer.RELIC_BANNER;
             var artwork = new ImageView();
             String file = shield ? "relic_wooden_shield.png" : "relic_campfire.png";
@@ -101,55 +159,19 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                 }
             });
             artwork.setPreserveRatio(true);
-            artwork.setFitWidth(148);
-            artwork.setFitHeight(148);
+            artwork.setFitWidth(84);
+            artwork.setFitHeight(84);
             var picture = new StackPane(artwork);
-            picture.setMinHeight(148);
-            picture.getStyleClass().add("relic-picture");
-            title.getStyleClass().add("relic-name");
-            description.getStyleClass().add("relic-description");
-            voteList.getStyleClass().add("relic-voters");
-            for (Label label : List.of(description, voteList)) {
-                label.setPrefWidth(246);
-                label.setMaxWidth(246);
-                label.setAlignment(Pos.CENTER);
-                label.setTextAlignment(TextAlignment.CENTER);
-            }
-            description.setMinHeight(46);
-            voteList.setMinHeight(58);
-            var panel = new VBox(6, picture, title, description, voteList);
-            panel.setAlignment(Pos.TOP_CENTER);
-            button.setGraphic(panel);
-            button.getStyleClass().addAll("relic-offer", shield ? "relic-shield" : "relic-campfire");
-            button.setMinSize(276, 316);
-            button.setPrefSize(276, 316);
-            button.setMaxSize(276, 316);
-        } else if (offer == TeamOffer.AMBUSH_SKIP || offer == TeamOffer.AMBUSH_FIGHT) {
-            boolean bypass = offer == TeamOffer.AMBUSH_SKIP;
-            description.setText(bypass ? "전투를 피하고 다음 경로로 이동합니다."
-                    : "고블린과 싸워 승리하면 일반 전투 보상 카드를 획득합니다.");
-            title.getStyleClass().add("relic-name");
-            description.getStyleClass().add("relic-description");
-            voteList.getStyleClass().add("relic-voters");
-            for (Label label : List.of(description, voteList)) {
-                label.setPrefWidth(236);
-                label.setMaxWidth(236);
-                label.setAlignment(Pos.CENTER);
-                label.setTextAlignment(TextAlignment.CENTER);
-            }
-            description.setMinHeight(46);
-            voteList.setMinHeight(67);
-            var panel = new VBox(6, title, description, voteList);
-            panel.setAlignment(Pos.TOP_CENTER);
-            button.setGraphic(panel);
-            button.getStyleClass().addAll("relic-offer", bypass ? "ambush-bypass" : "ambush-fight");
-            button.setMinSize(272, 180);
-            button.setPrefSize(272, 180);
-            button.setMaxSize(272, 180);
-        } else {
-            button.setGraphic(new VBox(12, title, description, voteList));
-            button.setPrefSize(405, 154);
+            picture.setMinSize(96, 88);
+            picture.setMaxSize(96, 88);
+            picture.getStyleClass().add("event-relic-picture");
+            panel.getChildren().addFirst(picture);
+            button.getStyleClass().add("event-offer-relic");
         }
+        button.setGraphic(panel);
+        button.setMinSize(width, height);
+        button.setPrefSize(width, height);
+        button.setMaxSize(width, height);
         button.setOnAction(event -> session.vote(offer.name()));
         buttons.put(offer, button);
         voters.put(offer, voteList);
@@ -161,16 +183,18 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         clock.refresh();
         var run = session.run();
         TeamVoteKind kind = run.teamVoteKind();
-        boolean relic = kind == TeamVoteKind.RELIC;
-        boolean illustrated = relic || kind == TeamVoteKind.AMBUSH;
         List<TeamOffer> current = offersOf(kind, run.options());
         if (shown != kind || !current.equals(shownOffers)) {
             boolean kindChanged = shown != kind;
             shown = kind;
             shownOffers = current;
-            title.setText(relic ? "팀 유물 선택" : kind.title());
             offers.getChildren().setAll(current.stream().map(buttons::get).toList());
-            if (kindChanged) configureLayout(kind);
+            for (int i = 0; i < current.size(); i++) {
+                var classes = buttons.get(current.get(i)).getStyleClass();
+                classes.removeAll("event-offer-first", "event-offer-second");
+                classes.add(i == 0 ? "event-offer-first" : "event-offer-second");
+            }
+            if (kindChanged) configureScene(kind);
         }
         instruction.setText(defaultOf(current, run.options())
                 .map(offer -> "동점은 방장 표를 따릅니다. 표가 없으면 ‘" + offer.title() + "’가 선택됩니다.")
@@ -180,7 +204,7 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                 .filter(member -> member.state() != MemberState.LEFT)
                 .map(member -> {
                     var label = new Label(member.nickname() + " · HP " + member.hp() + "/" + member.maxHp());
-                    if (illustrated) label.getStyleClass().add("relic-party-tag");
+                    label.getStyleClass().add("event-party-tag");
                     return label;
                 })
                 .toList());
@@ -191,10 +215,7 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
             var names = run.votes().stream().filter(vote -> vote.node().equals(offer.name()))
                     .map(vote -> vote.nickname()).toList();
             boolean selected = offer.name().equals(ownVote);
-            String summary = illustrated
-                    ? (selected ? "✓ 내 선택 · " : "") + names.size() + "표"
-                        + (names.isEmpty() ? "" : "\n" + String.join(", ", names))
-                    : (selected ? "내 선택 · " : "") + (names.isEmpty() ? "아직 투표 없음" : String.join(", ", names));
+            String summary = voteSummary(selected, names);
             voters.get(offer).setText(summary);
             button.getStyleClass().remove("event-picked");
             if (selected) button.getStyleClass().add("event-picked");
@@ -203,6 +224,8 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
                 button.pseudoClassStateChanged(RESOLVED,
                         offer == TeamOffer.AMBUSH_SKIP && result == Notice.Kind.AMBUSH_BYPASS
                         || offer == TeamOffer.AMBUSH_FIGHT && result == Notice.Kind.AMBUSH_FIGHT);
+            } else {
+                button.pseudoClassStateChanged(RESOLVED, false);
             }
             button.setAccessibleText(offer.title() + " · " + descriptions.get(offer).getText() + " · " + summary);
         }
@@ -210,6 +233,12 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         if ((kind == TeamVoteKind.MERCHANT || kind == TeamVoteKind.CAMP)
                 && run.relic().orElse(null) == TeamOffer.RELIC_WHETSTONE)
             locked.setText("튼튼한 숫돌로 HP를 지불하지 않습니다.");
+    }
+
+    /** 카드 아래 한 줄 투표 현황. 예: "✓ 내 선택 · 2표 · 하치, 우사기" */
+    static String voteSummary(boolean selected, List<String> names) {
+        return (selected ? "✓ 내 선택 · " : "") + names.size() + "표"
+                + (names.isEmpty() ? "" : " · " + String.join(", ", names));
     }
 
     /**
@@ -267,39 +296,19 @@ final class TeamVotePane extends BorderPane implements GameWindow.Screen {
         };
     }
 
-    private void configureLayout(TeamVoteKind kind) {
-        boolean relic = kind == TeamVoteKind.RELIC;
-        boolean ambush = kind == TeamVoteKind.AMBUSH;
-        boolean illustrated = relic || ambush;
-        getStyleClass().removeAll("relic-altar", "ambush-crossroads");
-        if (relic) getStyleClass().add("relic-altar");
-        if (ambush) getStyleClass().add("ambush-crossroads");
-        var header = (VBox) getTop();
-        var content = (VBox) getCenter();
-        // The party row belongs to the header at the crossroads and to the center elsewhere.
-        header.getChildren().remove(party);
-        content.getChildren().remove(party);
-        clock.getStyleClass().remove("relic-clock");
-        if (illustrated) clock.getStyleClass().add("relic-clock");
-        header.setAlignment(illustrated ? Pos.TOP_CENTER : Pos.TOP_LEFT);
-        header.setSpacing(illustrated ? 5 : 8);
-        header.getChildren().setAll(switch (kind) {
-            case RELIC -> List.of(victory, title, subtitle, instruction, clock);
-            case AMBUSH -> List.of(title, ambushWarning, ambushGuide, instruction, clock, party);
-            default -> List.of(title, instruction, clock);
-        });
-        offers.setSpacing(ambush ? 310 : 18);
-        content.getChildren().setAll(switch (kind) {
-            case RELIC -> List.of(offers, party);
-            case AMBUSH -> List.of(offers);
-            default -> List.of(party, offers, locked);
-        });
-        content.setSpacing(relic ? 14 : 18);
-        if (relic) {
-            var fade = new FadeTransition(Duration.millis(240), offers);
-            fade.setFromValue(.45);
-            fade.setToValue(1);
-            fade.play();
-        }
+    /** 이벤트 종류가 바뀔 때 테마 색, 장면 그림, 제목과 묘사를 바꾼다. 그림이 없으면 테마 바탕색만 보인다. */
+    private void configureScene(TeamVoteKind kind) {
+        getStyleClass().removeAll(EventScenes.themeClasses());
+        getStyleClass().add(EventScenes.themeClass(kind));
+        backdrop.setBackground(images.image(EventScenes.backgroundPath(kind))
+                .map(image -> new Background(new BackgroundImage(image, BackgroundRepeat.NO_REPEAT,
+                        BackgroundRepeat.NO_REPEAT, BackgroundPosition.CENTER, COVER)))
+                .orElse(null));
+        title.setText(EventScenes.title(kind));
+        sceneLine.setText(EventScenes.description(kind));
+        var fade = new FadeTransition(Duration.millis(240), offers);
+        fade.setFromValue(.45);
+        fade.setToValue(1);
+        fade.play();
     }
 }

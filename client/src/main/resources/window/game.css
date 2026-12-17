@@ -399,7 +399,6 @@
 .map-node:disabled { -fx-opacity: 1; }
 .map-node .label:disabled { -fx-opacity: 1; }
 .map-voters { -fx-font-size: 12px; -fx-text-fill: leaf-edge; -fx-font-weight: normal; }
-.button.choice-card.event-picked { -fx-border-color: leaf-edge; -fx-background-color: leaf-edge, leaf-wash; }
 .map-rest-hint { -fx-font-size: 12px; -fx-text-fill: leaf-edge; -fx-font-weight: normal; }
 /* 013: 지도 옆 동료 HP */
 .map-party-row { -fx-padding: 1 0 1 0; }
@@ -517,52 +516,111 @@
     -fx-padding: 3 8;
 }
 
-.relic-altar, .ambush-crossroads {
-    -fx-background-color: #e9e2bc;
-    -fx-background-size: contain;
-    -fx-background-position: center;
-    -fx-background-repeat: no-repeat;
+/* ---------- 팀 이벤트 장면 (13종) ----------
+ * 그림(backgrounds/events/<종류>.jpg)은 코드가 cover로 깐다. 여기서는 그림이 없을 때의 바탕색과
+ * 종류별 색(scene-*)만 정한다. 가운데(가로 50%, 세로 42%)는 비워 두고 위·아래에만 작은 판을 둔다.
+ * scene-deep: 바탕, scene-accent: 제목 글자, scene-edge: 테두리, scene-wash: 카드 바탕, scene-glow: 강조 빛 */
+.event-scene {
+    scene-deep: #8fa06c; scene-accent: #4b5d2e; scene-edge: #8a9a5c; scene-wash: #fbf6e6; scene-glow: #f3d98a;
+    -fx-background-color: scene-deep;
 }
-.relic-altar { -fx-background-image: url("../backgrounds/relic_background.png"); }
-.ambush-crossroads { -fx-background-image: url("../backgrounds/ambush_background.png"); }
-.relic-altar .screen-title, .ambush-crossroads .screen-title { -fx-font-size: 38px; -fx-text-fill: #55442a; }
-.relic-victory { -fx-font-size: 23px; -fx-text-fill: #69522d; }
-.relic-subtitle { -fx-font-size: 19px; -fx-text-fill: #513d2a; }
-.relic-altar .subtitle, .ambush-crossroads .subtitle { -fx-font-size: 15px; -fx-text-fill: #55442a; }
-.relic-clock, .relic-party-tag {
-    -fx-background-color: #fbefd6;
-    -fx-background-radius: 8;
-    -fx-border-color: #bba174;
-    -fx-border-radius: 8;
-    -fx-padding: 4 10;
-    -fx-text-fill: #534129;
+.event-scene.event-merchant     { scene-deep: #b88a55; scene-accent: #7a4a1c; scene-edge: #c08a4a; scene-wash: #fff4e0; scene-glow: #f6c978; }
+.event-scene.event-camp         { scene-deep: #6b4a3a; scene-accent: #9a3f1e; scene-edge: #d0804a; scene-wash: #fff0dc; scene-glow: #ffb36b; }
+.event-scene.event-ambush       { scene-deep: #4f5d3a; scene-accent: #8e3b26; scene-edge: #a6623d; scene-wash: #f8f1dd; scene-glow: #e8a35e; }
+.event-scene.event-relic        { scene-deep: #a8925a; scene-accent: #7a5512; scene-edge: #c9a24a; scene-wash: #fff8e1; scene-glow: #ffd970; }
+.event-scene.event-spring       { scene-deep: #6fa7b5; scene-accent: #2a6478; scene-edge: #7fb8c6; scene-wash: #f0fafb; scene-glow: #aee6f2; }
+.event-scene.event-shrine       { scene-deep: #7c8576; scene-accent: #4f5a6a; scene-edge: #9aa38e; scene-wash: #f5f4ec; scene-glow: #e8e2b0; }
+.event-scene.event-acorn_nest   { scene-deep: #9b7448; scene-accent: #6b4520; scene-edge: #b48a50; scene-wash: #fdf3e2; scene-glow: #e9c07a; }
+.event-scene.event-spore_cave   { scene-deep: #4e3e66; scene-accent: #6a3f8f; scene-edge: #9a78c0; scene-wash: #f6f0fb; scene-glow: #c9a3f0; }
+.event-scene.event-chimera_lair { scene-deep: #3e3436; scene-accent: #8a2e36; scene-edge: #9e5a52; scene-wash: #f7ede6; scene-glow: #e0745e; }
+.event-scene.event-training     { scene-deep: #a3875c; scene-accent: #5e4a20; scene-edge: #a8834c; scene-wash: #fbf3e0; scene-glow: #e8cf8a; }
+.event-scene.event-library      { scene-deep: #7a5a48; scene-accent: #5a3a52; scene-edge: #a07a62; scene-wash: #fbf5ea; scene-glow: #f0d9a0; }
+.event-scene.event-mystery_box  { scene-deep: #5f5a7a; scene-accent: #8a4a1a; scene-edge: #b0884a; scene-wash: #fdf6e8; scene-glow: #f2c96a; }
+.event-scene.event-elder        { scene-deep: #6f8a5e; scene-accent: #3f6236; scene-edge: #8aa676; scene-wash: #f4f8ea; scene-glow: #d6e8a0; }
+
+/* 그림 위·아래만 살짝 어둡게 해 판과 글이 읽히게 하고 가운데는 그대로 둔다. */
+.event-scrim {
+    -fx-background-color: linear-gradient(to bottom,
+            rgba(30, 22, 14, 0.30) 0%, rgba(30, 22, 14, 0) 20%,
+            rgba(30, 22, 14, 0) 58%, rgba(30, 22, 14, 0.38) 100%);
 }
-.relic-clock:urgent { -fx-background-color: #ffe0b4; -fx-text-fill: #a23f24; }
-.button.relic-offer {
-    -fx-background-insets: 0;
-    -fx-background-radius: 15;
-    -fx-border-radius: 15;
+.event-title {
+    -fx-background-color: #fff8e8f0;
+    -fx-background-radius: 999;
+    -fx-border-color: scene-edge;
     -fx-border-width: 2;
-    -fx-padding: 9 12;
-    -fx-alignment: top-center;
+    -fx-border-radius: 999;
+    -fx-padding: 3 22;
+    -fx-font-size: 24px;
+    -fx-text-fill: scene-accent;
+    -fx-effect: dropshadow(gaussian, rgba(30, 22, 14, 0.25), 8, 0.1, 0, 2);
 }
-.button.relic-shield { -fx-background-color: #f9f3db; -fx-border-color: #8b9250; }
-.button.relic-campfire { -fx-background-color: #fff0d8; -fx-border-color: #bb8652; }
-.button.relic-offer:hover { -fx-translate-y: -4; -fx-border-color: #a17429; }
-.button.relic-offer:armed { -fx-translate-y: -1; }
-.button.relic-offer:focus-visible { -fx-border-color: focus-ring; }
-.button.relic-offer.event-picked { -fx-border-color: #52733c; -fx-border-width: 3; -fx-background-color: #f1f3dc; }
-.button.ambush-bypass { -fx-background-color: #f6f4dd; -fx-border-color: #9b8961; }
-.button.ambush-bypass .relic-name { -fx-text-fill: #50623a; }
-.button.ambush-fight { -fx-background-color: #fff0d8; -fx-border-color: #b58457; }
-.button.ambush-fight .relic-name { -fx-text-fill: #8e4f2b; }
-.button.ambush-bypass:hover, .button.ambush-fight:hover { -fx-border-color: #a17429; }
-.button.ambush-bypass:focus-visible, .button.ambush-fight:focus-visible { -fx-border-color: focus-ring; }
-.button.relic-offer:resolved { -fx-border-color: #d3a248; -fx-effect: dropshadow(gaussian, #f7d77d, 10, .14, 0, 0); }
-.relic-picture { -fx-background-radius: 10; -fx-background-color: #f3ead0; }
-.relic-name { -fx-font-size: 25px; -fx-text-fill: #533e26; }
-.relic-description { -fx-font-size: 17px; -fx-text-fill: #59482f; }
-.relic-voters { -fx-font-size: 15px; -fx-text-fill: #53603a; }
+.event-scene-line {
+    -fx-background-color: #fff8e8d0;
+    -fx-background-radius: 999;
+    -fx-padding: 2 14;
+    -fx-font-size: 15px;
+    -fx-text-fill: ink;
+}
+.event-clock, .event-instruction, .event-party-tag, .event-locked {
+    -fx-background-color: #fff8e8e6;
+    -fx-background-radius: 999;
+    -fx-border-color: scene-edge;
+    -fx-border-radius: 999;
+    -fx-padding: 2 12;
+    -fx-font-size: 13px;
+    -fx-text-fill: ink;
+}
+.event-instruction { -fx-text-fill: ink-soft; -fx-border-color: transparent; }
+.event-clock:urgent { -fx-background-color: #ffe0b4; -fx-border-color: berry; -fx-text-fill: #a23f24; }
+.event-locked { -fx-background-radius: 12; -fx-border-radius: 12; -fx-padding: 3 14; }
+.event-party-tag { -fx-padding: 3 11; }
+.event-scene .leave-button {
+    -fx-background-color: #f5e6c6; -fx-border-color: #b99a6f; -fx-text-fill: #6f4d30;
+    -fx-background-radius: 999; -fx-border-radius: 999; -fx-padding: 4 16; -fx-effect: null;
+}
+.event-scene .leave-button:hover { -fx-background-color: #fff1d7; -fx-translate-y: -1; }
+.event-scene .leave-button:armed { -fx-background-color: #e8d2aa; -fx-translate-y: 1; }
+
+/* 선택지 카드: 바탕은 장면의 연한 색, 테두리는 장면 색. 두 번째(과감한) 선택지는 테두리를 진하게. */
+.button.event-offer {
+    -fx-background-color: scene-wash;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: scene-edge;
+    -fx-border-width: 2;
+    -fx-border-radius: 14;
+    -fx-padding: 10 14;
+    -fx-alignment: top-center;
+    -fx-effect: dropshadow(gaussian, rgba(30, 22, 14, 0.30), 10, 0.1, 0, 3);
+}
+.button.event-offer.event-offer-second { -fx-border-color: scene-accent; }
+.button.event-offer:hover { -fx-translate-y: -3; -fx-border-color: scene-accent; -fx-effect: dropshadow(gaussian, scene-glow, 14, 0.35, 0, 0); }
+.button.event-offer:armed { -fx-translate-y: 0; -fx-background-color: derive(scene-wash, -6%); }
+.button.event-offer:focus-visible { -fx-border-color: focus-ring; -fx-border-width: 3; }
+.button.event-offer:disabled { -fx-opacity: 0.55; }
+.button.event-offer.event-picked { -fx-border-color: leaf-edge; -fx-border-width: 3; -fx-background-color: #f1f6df; }
+.button.event-offer:resolved { -fx-border-color: #d3a248; -fx-effect: dropshadow(gaussian, #f7d77d, 12, .2, 0, 0); }
+.event-offer-title { -fx-font-size: 19px; -fx-text-fill: scene-accent; }
+.event-offer-text { -fx-font-size: 14px; -fx-text-fill: ink-soft; }
+.event-offer-voters { -fx-font-size: 13px; -fx-text-fill: leaf-edge; }
+.event-relic-picture { -fx-background-color: #f3ead0; -fx-background-radius: 12; -fx-border-color: scene-edge; -fx-border-radius: 12; }
+
+/* 장면마다 카드 모양을 조금씩 다르게 */
+.event-merchant .button.event-offer { -fx-background-radius: 6 6 16 16; -fx-border-radius: 6 6 16 16; }
+.event-camp .button.event-offer { -fx-background-radius: 18; -fx-border-radius: 18; }
+.event-camp .button.event-offer:hover { -fx-effect: dropshadow(gaussian, scene-glow, 18, 0.45, 0, 0); }
+.event-ambush .button.event-offer { -fx-background-radius: 10; -fx-border-radius: 10; -fx-border-width: 2.5; }
+.event-relic .button.event-offer { -fx-background-radius: 16; -fx-border-radius: 16; -fx-effect: dropshadow(gaussian, scene-glow, 10, 0.25, 0, 0); }
+.event-spring .button.event-offer { -fx-background-radius: 24; -fx-border-radius: 24; }
+.event-shrine .button.event-offer { -fx-background-radius: 4; -fx-border-radius: 4; -fx-border-width: 2 2 5 2; }
+.event-acorn_nest .button.event-offer { -fx-background-radius: 22 6 22 6; -fx-border-radius: 22 6 22 6; }
+.event-spore_cave .button.event-offer { -fx-background-radius: 20; -fx-border-radius: 20; -fx-effect: dropshadow(gaussian, scene-glow, 12, 0.3, 0, 0); }
+.event-chimera_lair .button.event-offer { -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-width: 3; }
+.event-training .button.event-offer { -fx-background-radius: 6; -fx-border-radius: 6; -fx-border-width: 3; }
+.event-library .button.event-offer { -fx-background-radius: 3 12 12 3; -fx-border-radius: 3 12 12 3; -fx-border-width: 2 2 2 6; }
+.event-mystery_box .button.event-offer { -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-style: segments(7, 5); }
+.event-elder .button.event-offer { -fx-background-radius: 16 16 28 28; -fx-border-radius: 16 16 28 28; }
 .notice-relic, .notice-ambush_bypass, .notice-ambush_fight {
     -fx-background-color: #ffedb6;
     -fx-border-color: #c79635;
