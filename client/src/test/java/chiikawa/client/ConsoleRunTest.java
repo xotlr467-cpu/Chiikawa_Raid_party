@@ -1,6 +1,7 @@
 package chiikawa.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import chiikawa.client.ConsoleBattleTest.Console;
 import org.junit.jupiter.api.Test;
@@ -138,8 +139,8 @@ class ConsoleRunTest {
             console.sent.println("CHOICES kind=REWARD|options=r1:KONG,r2:TEARY_PUNCH+,r3:CHEER");
             console.await("보상 카드를 한 장 고르세요");
             assertEquals("  1. 콩 (기력 1) - 피해 5", console.await("1. 콩"));
-            assertEquals("  2. 울먹 펀치+ (기력 1) - 피해 7, 자신 보호막 6, 자신 회복 2 [희귀]", console.await("2. 울먹 펀치+"));
-            console.await("명령 안내: pick <1~3> / pick skip / leave");
+            assertEquals("  2. 울먹 펀치 +1 (기력 1) - 피해 7, 자신 보호막 6, 자신 회복 2 [희귀]", console.await("2. 울먹 펀치 +1"));
+            console.await("명령 안내: pick <1~3> (목록 순서) / pick skip / leave / deck");
             console.type("pick 4");
             console.await("1~3 중에서 고르거나 skip을 입력하세요");
             console.type("pick");
@@ -182,14 +183,21 @@ class ConsoleRunTest {
             assertEquals("강화할 카드를 고르는 중 (남은 시간 30초) · 아직: ts, jy", console.await("고르는 중"));
             console.sent.println("CHOICES kind=UPGRADE|options=c3:KONG,c7:GUARD");
             console.await("강화할 카드를 한 장 고르세요");
-            assertEquals("  1. c3 콩 → 콩+ (기력 1) - 피해 8", console.await("1. c3"));
-            assertEquals("  2. c7 막기 → 막기+ (기력 1) - 보호막 9", console.await("2. c7"));
-            console.type("pick 2");
+            assertEquals("  1. 3번 콩 → 콩 +1 (기력 1) - 피해 8", console.await("1. 3번"));
+            assertEquals("  2. 7번 막기 → 막기 +1 (기력 1) - 보호막 9", console.await("2. 7번"));
+            String help = console.await("명령 안내: pick");
+            assertTrue(help.contains("pick <1~2> (목록 순서)"), help);
+            assertTrue(help.contains("pick 3번"), help);
+            console.type("pick 2"); // 숫자만 쓰면 목록 순서다.
             assertEquals("CHOOSE option=c7", console.received.readLine());
             console.type("pick c3");
             assertEquals("CHOOSE option=c3", console.received.readLine());
+            console.type("pick 7번"); // "번"을 붙이면 카드번호다.
+            assertEquals("CHOOSE option=c7", console.received.readLine());
+            console.type("pick 7"); // 목록이 2개뿐이라 7은 선택번호로 거절되고 아무것도 보내지 않는다.
+            console.await("1~2 중에서 고르거나 skip을 입력하세요");
             console.sent.println("RUN_LOG event=UPGRADE|target=jy|value=GUARD+");
-            assertEquals("jy 카드 강화: 막기+", console.await("카드 강화"));
+            assertEquals("jy 카드 강화: 막기 +1", console.await("카드 강화"));
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
@@ -214,8 +222,8 @@ class ConsoleRunTest {
                     + "|monster=키메라:38:38:0:0:POUNCE"
                     + "|players=ts:USAGI:30:30:0:0:0:0:10:0:ALIVE,jy:CHIIKAWA:40:40:0:0:3:2:8:0:ALIVE"
                     + "|monsterKind=CHIMERA");
-            assertEquals("c3 콩+ (기력 1) - 피해 8", console.await("c3 콩+"));
-            assertEquals("c5 막기 (기력 1) - 보호막 6", console.await("c5 막기"));
+            assertEquals("3번 콩 +1 (기력 1) - 피해 8", console.await("3번 콩 +1"));
+            assertEquals("5번 막기 (기력 1) - 보호막 6", console.await("5번 막기"));
             console.type("leave"); assertEquals("LEAVE", console.received.readLine());
         }
     }
@@ -235,6 +243,15 @@ class ConsoleRunTest {
             }
             console.type("pick remove c3");
             assertEquals("CHOOSE option=SHOP_REMOVE_c3", console.received.readLine());
+            console.type("pick remove 7");
+            assertEquals("CHOOSE option=SHOP_REMOVE_c7", console.received.readLine());
+            console.type("pick remove 3번");
+            assertEquals("CHOOSE option=SHOP_REMOVE_c3", console.received.readLine());
+            console.type("pick remove 9");
+            console.await("덱에 있는 카드 번호를 입력하세요");
+            console.type("deck");
+            console.await("3번 콩");
+            console.await("7번 막기");
             console.type("leave");
             assertEquals("LEAVE", console.received.readLine());
         }

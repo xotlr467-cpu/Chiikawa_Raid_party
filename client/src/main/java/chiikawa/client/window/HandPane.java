@@ -61,8 +61,8 @@ public final class HandPane extends VBox {
             var choice = CardChoice.from(card, session.battle());
             var cost = new Label(String.valueOf(choice.cost()));
             cost.getStyleClass().add("hand-card-cost");
-            boolean maxLevel = choice.card().level() == chiikawa.common.model.CardRef.MAX_LEVEL;
-            var title = new Label(maxLevel ? choice.kind().displayName() : choice.name());
+            // 이름에는 강화 표기를 붙이지 않고, 강화 단계는 그림 오른쪽 위 배지로 따로 보인다.
+            var title = new Label(choice.kind().displayName());
             title.getStyleClass().add("hand-card-title");
             title.setMaxWidth(CARD_WIDTH - 84);
             title.setMinWidth(0);
@@ -78,14 +78,16 @@ public final class HandPane extends VBox {
             if (badgeText.isPresent()) StackPane.setAlignment(art, Pos.TOP_CENTER);
             picture.setMinHeight(PICTURE_HEIGHT);
             picture.getStyleClass().add("hand-card-picture");
-            if (maxLevel) {
-                var level = new Label("v3");
+            ChoiceText.badge(choice.card()).ifPresent(text -> {
+                var level = new Label(text);
                 level.getStyleClass().add("hand-card-level");
+                if (!choice.card().canUpgrade()) level.getStyleClass().add("hand-card-level-max");
+                level.setMouseTransparent(true);
                 StackPane.setAlignment(level, Pos.TOP_RIGHT);
                 StackPane.setMargin(level, new Insets(5));
                 picture.getChildren().add(level);
-            }
-            // 등급은 왼쪽 위: 오른쪽 위 v3, 아래쪽 예상 피해와 겹치지 않는다.
+            });
+            // 등급은 왼쪽 위: 오른쪽 위 강화 배지, 아래쪽 예상 피해와 겹치지 않는다.
             choice.rarityBadge().ifPresent(text -> {
                 var rarity = new Label(text);
                 rarity.getStyleClass().addAll("card-rarity", choice.rarity().styleClass());
@@ -129,13 +131,8 @@ public final class HandPane extends VBox {
             button.getStyleClass().add("hand-card");
             if (choice.upgraded()) button.getStyleClass().add("hand-card-upgraded");
             if (choice.rarity().special()) button.getStyleClass().add("hand-card-" + choice.rarity().styleClass());
-            var detailText = choice.damageDetail();
-            button.setAccessibleText(choice.id() + " " + choice.name()
-                    + choice.rarityBadge().map(text -> " " + text).orElse("")
-                    + " 기력 " + choice.cost() + " " + choice.description()
-                    + detailText.map(detail -> " " + detail).orElse(""));
-            detailText.ifPresent(detail -> button.setTooltip(
-                    new javafx.scene.control.Tooltip(choice.name() + " · " + choice.description().replace('×', 'x') + "\n" + detail)));
+            button.setAccessibleText(ChoiceText.handAccessible(choice));
+            button.setTooltip(new javafx.scene.control.Tooltip(ChoiceText.handTooltip(choice)));
             button.setMinSize(CARD_WIDTH, CARD_HEIGHT);
             button.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
             button.setMaxSize(CARD_WIDTH, CARD_HEIGHT);

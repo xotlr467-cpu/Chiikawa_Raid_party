@@ -20,7 +20,7 @@ class RunLogTextTest {
         assertEquals("지용 HP 9 회복", RunLogText.format(Message.runLog(LogEvent.HEAL, "지용", "9")));
         assertEquals("지용 HP 6으로 다시 일어남", RunLogText.format(Message.runLog(LogEvent.REVIVE, "지용", "6")));
         assertEquals("태식 카드 얻음: 날뛰기", RunLogText.format(Message.runLog(LogEvent.GAIN, "태식", "RAMPAGE")));
-        assertEquals("태식 카드 강화: 콩+", RunLogText.format(Message.runLog(LogEvent.UPGRADE, "태식", "KONG+")));
+        assertEquals("태식 카드 강화: 콩 +1", RunLogText.format(Message.runLog(LogEvent.UPGRADE, "태식", "KONG+")));
         assertEquals("지용 건너뜀", RunLogText.format(Message.runLog(LogEvent.SKIP, "지용", "")));
     }
 
@@ -38,7 +38,7 @@ class RunLogTextTest {
 
     @Test
     void 전투_기록의_강화_카드_이름에도_더하기가_붙는다() {
-        assertEquals("태식: 콩+ → 몬스터 피해 8", BattleLogText.format(Message.battleLog("태식", "KONG+",
+        assertEquals("태식: 콩 +1 → 몬스터 피해 8", BattleLogText.format(Message.battleLog("태식", "KONG+",
                 List.of(new chiikawa.common.protocol.BattleEntries.EffectEntry("@MONSTER", "DAMAGE", 8))), null));
     }
 }

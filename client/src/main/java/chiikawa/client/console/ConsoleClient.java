@@ -2,6 +2,7 @@ package chiikawa.client.console;
 import chiikawa.common.protocol.ShopActions;
 import chiikawa.common.model.RunRegion;
 
+import chiikawa.client.CardLabels;
 import chiikawa.client.RoomView;
 import chiikawa.client.BattleView;
 import chiikawa.client.BattleLogText;
@@ -232,8 +233,10 @@ public final class ConsoleClient {
                         output.println("사용법: play <번호> [닉네임]");
                     } else {
                         try {
-                            connection.send(command.length == 2 ? Message.play(command[1])
-                                    : Message.play(command[1], command[2]));
+                            // play 7·play 7번은 c7로 바꿔 보낸다. c7·RESCUE 같은 입력은 그대로 보낸다.
+                            String card = cardId(command[1]);
+                            connection.send(command.length == 2 ? Message.play(card)
+                                    : Message.play(card, command[2]));
                         } catch (MessageFormatException exception) {
                             output.println("메시지 형식이 올바르지 않습니다");
                         }
@@ -257,7 +260,7 @@ public final class ConsoleClient {
                                 : "내 덱 · " + cards.size() + "장"
                                         + run.gold().map(gold -> " · 내 골드 " + gold).orElse(""));
                         if (run.choiceKind().orElse(null) == ChoiceKind.SHOP) {
-                            cards.forEach(card -> output.println(card.id() + " " + card.card().displayName()));
+                            cards.forEach(card -> output.println(label(card.id()) + " " + card.card().displayName()));
                         } else {
                             chiikawa.client.DeckText.rows(cards).forEach(output::println);
                         }
@@ -613,11 +616,26 @@ public final class ConsoleClient {
         }
     }
 
-    /** pick 1~3은 받은 후보의 순서, pick r2·c7처럼 번호를 바로 써도 된다. 고를 수 있는지는 서버가 정한다. */
+    /** 화면용 카드번호(c7 → 7번). 통신에는 언제나 원래 id를 쓴다. */
+    private static String label(String id) {
+        return CardLabels.number(id);
+    }
+
+    /** 카드번호 입력(7·7번)을 서버 id(c7)로 바꾼다. 그 밖의 입력(c7·RESCUE 등)은 그대로 둔다. */
+    static String cardId(String token) {
+        String digits = token.endsWith("번") ? token.substring(0, token.length() - 1) : token;
+        return digits.matches("[0-9]+") ? "c" + digits : token;
+    }
+
+    /**
+     * pick 1~3은 받은 후보의 순서(선택번호)이다. 카드번호는 pick 7번·pick c7처럼 쓴다.
+     * 상점 제거는 pick remove 7·7번·c7 모두 카드번호이다. 고를 수 있는지는 서버가 정한다.
+     */
     private void pick(String[] command) throws IOException {
         boolean shop = run.choiceKind().orElse(null) == ChoiceKind.SHOP;
         if (shop && command.length == 3 && command[1].equalsIgnoreCase("remove")) {
-            var card = run.deck().stream().filter(entry -> entry.id().equals(command[2])).findFirst();
+            String wanted = cardId(command[2]);
+            var card = run.deck().stream().filter(entry -> entry.id().equals(wanted)).findFirst();
             if (card.isEmpty()) output.println("덱에 있는 카드 번호를 입력하세요");
             else connection.send(Message.choose(ShopActions.remove(card.get().id())));
             return;
@@ -630,6 +648,8 @@ public final class ConsoleClient {
         String option;
         if (choice.equalsIgnoreCase("skip")) {
             option = Message.SKIP;
+        } else if (choice.matches("[0-9]+번")) {
+            option = cardId(choice); // 카드번호: 선택번호와 섞이지 않게 "번"을 붙여야 한다.
         } else if (choice.matches("[0-9]+")) {
             int index;
             try { index = Integer.parseInt(choice); }
@@ -677,22 +697,25 @@ public final class ConsoleClient {
             if (!run.shopRefreshed()) output.println("pick refresh · 카드 새로고침 1회 " + ShopActions.REFRESH_PRICE + "골드 (구매 전)");
             output.println("pick heal · 최대 HP의 " + ShopActions.HEAL_PERCENT + "% 회복 " + ShopActions.HEAL_PRICE + "골드");
             run.shopRelic().ifPresent(item -> output.println("pick relic · " + item.title() + " " + ShopActions.RELIC_PRICE + "골드 · " + item.description()));
-            output.println("pick remove <카드번호> · 카드 제거 " + ShopActions.REMOVE_PRICE + "골드 · deck으로 번호 확인");
+            output.println("pick remove <카드번호> · 카드 제거 " + ShopActions.REMOVE_PRICE + "골드 · deck으로 번호 확인 (예: pick remove 3)");
         }
         int order = 1;
         for (ChoiceOption option : run.choices()) {
             var card = kind == ChoiceKind.UPGRADE ? option.card().upgrade() : option.card();
             String prefix = switch (kind) {
                 case REWARD, SHOP -> "";
-                case UPGRADE -> option.id() + " " + option.card().displayName() + " → ";
-                case REMOVE -> option.id() + " ";
+                case UPGRADE -> label(option.id()) + " " + option.card().displayName() + " → ";
+                case REMOVE -> label(option.id()) + " ";
             };
             String price = run.priceOf(option.id()).map(value -> " · " + value + "골드").orElse("");
             output.println("  " + order++ + ". " + prefix
                     + card.displayName() + " (기력 " + card.cost() + price + ") - " + card.description()
                     + (card.rarity().special() ? " [" + card.rarity().displayName() + "]" : ""));
         }
-        output.println("명령 안내: pick <1~" + run.choices().size() + "> / pick skip / leave / deck");
+        output.println("명령 안내: pick <1~" + run.choices().size() + "> (목록 순서)"
+                + (kind == ChoiceKind.UPGRADE || kind == ChoiceKind.REMOVE
+                        ? " / pick <카드번호>번 (예: pick " + label(run.choices().getFirst().id()) + ")" : "")
+                + " / pick skip / leave / deck");
     }
 
     private void printWaiting() {
@@ -727,7 +750,7 @@ public final class ConsoleClient {
         }
         for (var card : battle.hand()) {
             var ref = card.card(); // 강화된 카드는 "콩+"와 강화 효과로 보인다
-            output.println(card.id() + " " + ref.displayName() + " (기력 "
+            output.println(label(card.id()) + " " + ref.displayName() + " (기력 "
                     + ref.cost() + ") - " + ref.description()
                     + (ref.rarity().special() ? " [" + ref.rarity().displayName() + "]" : ""));
         }
